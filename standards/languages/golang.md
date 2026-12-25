@@ -9,10 +9,10 @@ static binary on a **distroless** image.
 ## 1. Toolchain & versions
 
 - **Pin the Go version with both directives** in `go.mod` (versions below are illustrative — pin
-  your current toolchain): `go 1.24.0` (minimum language version you support) and
-  `toolchain go1.24.4` (exact compiler everyone/CI builds with).
+  your current toolchain): `go 1.26.0` (minimum language version you support) and
+  `toolchain go1.27.5` (exact compiler everyone/CI builds with).
   ```bash
-  go get go@1.24.0 toolchain@go1.24.4   # e.g. — verify the current release
+  go get go@1.26.0 toolchain@go1.27.5   # e.g. — verify the current release
   ```
 - In CI set `GOTOOLCHAIN=local` (forbid surprise toolchain downloads) and use
   `actions/setup-go` with `go-version-file: go.mod`.

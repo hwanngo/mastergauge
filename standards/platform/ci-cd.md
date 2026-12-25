@@ -56,42 +56,54 @@ entry can substitute a dependency silently. See [security.md](../practices/secur
 
 ## 3. Monorepo CI
 
-Path-filtered triggers avoid running the full suite when unrelated directories change.
+Run only the jobs a change can affect, and filter at the **job** level.
 
-### Trigger filtering
+### Job-level filtering
 ```yaml
-on:
-  push:
-    paths:
-      - 'packages/api/**'
-      - 'packages/shared/**'
-  pull_request:
-    paths:
-      - 'packages/api/**'
+on: pull_request                    # no `paths:` here
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: read }
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+    steps:
+      - uses: actions/checkout@<sha>
+      - uses: dorny/paths-filter@<sha>
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'packages/api/**'
+              - 'packages/shared/**'
+  api:
+    needs: changes
+    if: ${{ needs.changes.outputs.api == 'true' }}
 ```
 
-Or use `dorny/paths-filter` for more expressive per-job conditions (generates output booleans
-checked in `if:` expressions on downstream jobs).
+**Never put `on.pull_request.paths` on a workflow that holds a required check.** When no path matches,
+the whole workflow is skipped, `ci-required` never reports, and the PR waits on "Pending" for good.
+Trigger-level `paths:` is fine for a workflow nothing requires.
 
 ### Selective builds
 
 | Tool | Mechanism |
 |---|---|
 | **Nx** | `nx affected --base=origin/main` — graph-aware, caches task outputs |
-| **Turborepo** | `turbo run build --filter=[HEAD^1]` — pipeline cache via remote cache |
-| **Bazel** | `bazel build //... --build_tag_filters=changed` — hermetic, content-addressed |
+| **Turborepo** | `turbo run build --filter=...[origin/main]` — pipeline cache via remote cache |
+| **Bazel** | `bazel query 'rdeps(//..., set(<changed targets>))'`, then build the result — hermetic, content-addressed ([monorepo.md](monorepo.md)) |
 
 Pick one and pin it. Mix only at the cost of two mental models.
 
 ### Why the `ci-required` aggregator is monorepo-safe
 
-A *skipped* required job reports **neutral** (not "success" and not "failure"). GitHub's branch
-protection evaluates neutral as passing — meaning a path-filtered job that was skipped would
-silently un-gate the PR if required directly.
+A job skipped by its `if:` reports **success**, so requiring a path-filtered job directly proves
+nothing: it passes whenever it does not run, including when the job it depends on has failed.
 
 The `ci-required` aggregator (§4) gates on `contains(needs.*.result, 'failure') ||
 contains(needs.*.result, 'cancelled')` — **skipped legs pass through cleanly** because "skipped"
-is neither failure nor cancelled. Require only the single aggregator check in branch protection;
+is neither failure nor cancelled. List `changes` in its `needs:` too, or a broken filter skips every
+job and the gate goes green. Require only the single aggregator check in branch protection;
 never require individual matrix legs or path-filtered jobs directly.
 
 ## 4. GitHub Actions hardening (non-negotiable)

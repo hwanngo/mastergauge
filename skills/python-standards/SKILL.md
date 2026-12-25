@@ -24,7 +24,7 @@ load-bearing rules so it stays useful even when installed standalone in `~/.clau
 - **Never remove "unused" imports from re-export/facade modules** — intentional (`per-file-ignores`); removing breaks consumers.
 - Harden pytest: `--strict-markers --strict-config`, `xfail_strict`, `filterwarnings=["error"]`, branch-coverage floor.
 - Changing deterministic output ⇒ regenerate the golden + explain.
-- `uvx pip-audit` clean.
+- `pip-audit` clean against the **exported lockfile** (`uv export … -o req.txt`, then `uvx pip-audit --disable-pip --require-hashes -r req.txt`); bare `uvx pip-audit` audits only itself.
 
 ## Done
 `ruff check` + `ruff format --check` clean · type-checker clean · `pytest` green (coverage ≥ floor) · `uv lock --check` passes.

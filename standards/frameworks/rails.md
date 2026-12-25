@@ -2,7 +2,7 @@
 
 Framework layer; language rules → [ruby.md](../languages/ruby.md).
 
-Current Rails (target the **7.2+** floor; verify the release) — omakase, convention-over-configuration, MVC on ActiveRecord.
+Current Rails (target **8.1**; 7.2 is end of life since 2026-08-09, and 8.0 follows on 2027-01-31) — omakase, convention-over-configuration, MVC on ActiveRecord.
 This doc owns only the Rails-shaped decisions. Cross-cutting concerns are **deferred, not repeated**:
 API contracts → [api-design.md](../design/api-design.md), schema/migrations →
 [database.md](../platform/database.md), retries/idempotency → [resilience.md](../design/resilience.md),

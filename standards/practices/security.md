@@ -45,7 +45,7 @@ Scan the **resolved dependency graph** against advisory DBs, per ecosystem, in C
 
 | Ecosystem | Tool | CI command |
 |---|---|---|
-| Python | **pip-audit** | `uvx pip-audit` (or against the exported lockfile) |
+| Python | **pip-audit** | `uv export --frozen --format requirements-txt --no-emit-project -o req.txt`, then `uvx pip-audit --disable-pip --require-hashes -r req.txt` (bare `uvx pip-audit` audits its own environment, so it always passes) |
 | Node | **pnpm audit** | `pnpm audit --prod --audit-level high` |
 | Go | **govulncheck** | `go run golang.org/x/vuln/cmd/govulncheck ./...` |
 | Containers | **Trivy / Grype** | scan the built image (see [docker.md](../platform/docker.md)) |
@@ -67,7 +67,7 @@ pnpm v11 ships a 24h install cooldown (`minimumReleaseAge`) on by default; keep 
 ### Lockfiles are the contract
 Commit lockfiles; CI installs `--frozen` / `--locked` and **fails on drift** (`uv lock --check`,
 `pnpm install --frozen-lockfile`). pnpm v10+ blocks dependency **lifecycle scripts** by
-default (`onlyBuiltDependencies`/`allowBuilds` allowlist) — keep it on; a compromised
+default (`allowBuilds` allowlist) — keep it on; a compromised
 transitive `postinstall` shouldn't execute on CI.
 
 ## 3. Static analysis (SAST) — your code *and* your CI

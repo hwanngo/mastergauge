@@ -2,7 +2,7 @@
 
 Framework layer; language rules → [csharp.md](../languages/csharp.md).
 
-ASP.NET Core on a current .NET LTS (verify the release; .NET 8 is the floor, .NET 10 the current LTS), hosted by the generic host (`WebApplication`). This doc covers only
+ASP.NET Core on a current .NET LTS (.NET 10 is the floor and the current LTS; .NET 8 and 9 reached end of life on 2026-11-10), hosted by the generic host (`WebApplication`). This doc covers only
 the framework-shaped decisions for HTTP services. Cross-cutting concerns are owned elsewhere and are
 **deferred, not repeated**: API contracts → [api-design.md](../design/api-design.md), schema/EF
 migrations → [database.md](../platform/database.md), authZ policy/OWASP →

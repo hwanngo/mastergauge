@@ -17,7 +17,7 @@ Managed with **pnpm**, linted/formatted with **Biome**, type-checked with **tsc*
 
 | Concern | Tool | Notes |
 |---|---|---|
-| Runtime | **Node, current LTS** | Pinned via `package.json` `engines` + `engine-strict=true` and CI. |
+| Runtime | **Node, current LTS** | Pinned via `package.json` `engines` + `engineStrict: true` (§3) and CI. |
 | Package manager | **pnpm** | Never `npm` or `yarn`. `pnpm-lock.yaml` is committed; pinned via `packageManager` (§3). |
 | Language | **TypeScript** (`strict`) | Strict family on (§4). `tsc --noEmit` is the gate. |
 | Run a `.ts` file | **tsx** | `tsx script.ts` / `tsx watch` — ESM-native, no `ts-node` loader flags. Dev/scripts only; bundle for prod. |
@@ -45,9 +45,11 @@ updated `package.json` **and** `pnpm-lock.yaml`. CI runs **`biome ci`** (§5) �
 
 - **Pin the package manager** so every machine and CI runner resolves identically:
   an exact `"packageManager": "pnpm@<version>"` (a pinned release, not a range) in `package.json`,
-  enabled by Corepack. A floating pnpm
-  version silently changes resolution and lockfile shape. **`engine-strict=true`** (`.npmrc`) +
-  `engines` makes a wrong Node/pnpm a hard install failure, not a warning nobody reads.
+  which pnpm itself reads and switches to. Install pnpm with its standalone installer, or
+  `pnpm/action-setup` in CI; Corepack no longer ships with Node (25+). A floating pnpm
+  version silently changes resolution and lockfile shape. **`engineStrict: true`**
+  (`pnpm-workspace.yaml`) + `engines` makes a wrong Node a hard install failure, not a warning nobody
+  reads. pnpm 11+ ignores `engine-strict` in `.npmrc`, which now holds only registry and auth settings.
 - **CI installs with `--frozen-lockfile`** — install must *fail* if `package.json` and the
   lockfile disagree, never silently re-resolve. Add `pnpm dedupe --check` to catch duplicate
   versions. The lockfile is the law (§13).
@@ -55,9 +57,9 @@ updated `package.json` **and** `pnpm-lock.yaml`. CI runs **`biome ci`** (§5) �
   run until you allowlist it. Keep the block on; allow the few that need it, version-scoped:
   ```yaml
   # pnpm-workspace.yaml
-  onlyBuiltDependencies:
-    - esbuild
-    - '@biomejs/biome'
+  engineStrict: true
+  allowBuilds:                     # pnpm 11+; replaces onlyBuiltDependencies
+    esbuild: true
   minimumReleaseAge: 1440          # install cooldown (mins): refuse a version <24h old
   ```
   `minimumReleaseAge` is a supply-chain seatbelt — it blunts the window where a freshly
@@ -120,8 +122,10 @@ updated `package.json` **and** `pnpm-lock.yaml`. CI runs **`biome ci`** (§5) �
       "rules": {
         "suspicious": {
           "noExplicitAny": "error",                       // ban `any` (§6) at the lint layer
-          "noFloatingPromises": "error",                  // type-aware: every promise awaited/handled (§9)
           "noConsole": { "level": "error", "options": { "allow": ["warn", "error"] } }
+        },
+        "nursery": {
+          "noFloatingPromises": "error"                   // type-aware: every promise awaited/handled (§9); moves group once stable
         },
         "style": {
           "useImportType": "error",                       // pairs with verbatimModuleSyntax (§4)

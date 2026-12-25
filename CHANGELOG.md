@@ -253,6 +253,20 @@ Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `h
   a byte-order mark before a key header.
 - **Two false denials removed:** `git commit -uno` (`-u` takes a value) and a `sudo` user named `git`.
 
+### Fixed — two scripts and seven pieces of advice an audit found wrong
+
+- **`init.sh --force` wrote through symlinks.** With `CLAUDE.md -> AGENTS.md` it replaced the repo's
+  rules with the generated stub, and a link out of the repo had its target overwritten. A symlink is now
+  replaced, and a folder that links outside the repo is skipped.
+- **`check-sync.sh` stayed green with a guard hook deleted.** A hook wired in `.claude/settings.json` that is
+  missing or not executable now fails the gate, and so does a missing `lib/secret-paths.sh`.
+- **The CI template's `pip-audit` step always passed**, because it audited its own environment. It now
+  audits the exported lockfile. **Adopters: copy this step; it may report real vulnerabilities.**
+- **The `.dockerignore` template missed nested secrets** such as `apps/api/.env`. **Adopters: re-copy it.**
+- Standards corrected: pnpm 11+ settings (`allowBuilds`, `engineStrict`, no Corepack), the Biome group of
+  `noFloatingPromises`, pytest's import mode, monorepo path filters that left a required check pending,
+  and end-of-life .NET, Rails and Go versions.
+
 ### Changed — GitHub Actions
 
 - `harden-runner` 2.24.1, `checkout` 7.0.1, `pnpm/action-setup` 6.1.1 and `setup-uv` 10.4.2, in place

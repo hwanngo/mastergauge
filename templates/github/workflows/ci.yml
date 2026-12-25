@@ -75,7 +75,9 @@ jobs:
       - run: uv run ruff format --check . --extend-exclude .touchstone
       - run: uvx pyright
       - run: uv run pytest --cov --cov-fail-under=80
-      - run: uvx pip-audit
+      # Audit the lockfile. A bare `uvx pip-audit` audits uvx's own environment and is always clean.
+      - run: uv export --frozen --format requirements-txt --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
+      - run: uvx pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
 
   node:
     runs-on: ubuntu-latest

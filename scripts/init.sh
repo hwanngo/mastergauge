@@ -4,7 +4,7 @@
 #                     [--with-skills] [--skill NAME]...
 # Detects the stack, drops in matching templates, copies AGENTS.md + editor configs,
 # writes a .touchstone.toml marker, and prints the next steps. Idempotent: existing files are
-# skipped unless --force. --with-skills installs the Claude Code skills matching the detected
+# skipped unless --force (which replaces a symlink, never its target). --with-skills installs the Claude Code skills matching the detected
 # stack; --skill adds one by name. See standards/self-audit.md to verify afterwards.
 set -euo pipefail
 
@@ -59,10 +59,30 @@ while [ $# -gt 0 ]; do
 done
 
 say() { printf '  %s\n' "$*"; }
+# exists DEST — anything already there, a dangling symlink included (`-e` alone follows the link)
+exists() { [ -e "$TARGET/$1" ] || [ -L "$TARGET/$1" ]; }
+# ready DEST — make DEST safe to write, or say why it is skipped. A symlink is replaced, never
+# written through: `CLAUDE.md -> AGENTS.md` is a common layout, and following it put the generated
+# stub in AGENTS.md. A folder that links out of the repo is left alone.
+ready() {
+  local dir root
+  dir="$(dirname "$TARGET/$1")"
+  while [ ! -d "$dir" ]; do dir="$(dirname "$dir")"; done
+  root="$(cd "$TARGET" && pwd -P)"
+  case "$(cd "$dir" && pwd -P)/" in
+  "${root%/}"/*) ;;
+  *)
+    say "skip   $1 (its folder links outside the repo)"
+    return 1
+    ;;
+  esac
+  mkdir -p "$(dirname "$TARGET/$1")"
+  if [ -L "$TARGET/$1" ]; then rm -f "$TARGET/$1"; fi
+}
 # copy SRC -> TARGET/DEST unless it exists (or --force); honors --dry-run
 place() {
   local src="$1" dest="$2" abs="$TARGET/$2"
-  if [ -e "$abs" ] && [ "$FORCE" -eq 0 ]; then
+  if exists "$dest" && [ "$FORCE" -eq 0 ]; then
     say "skip   $dest (exists)"
     return
   fi
@@ -70,7 +90,7 @@ place() {
     say "would  $dest"
     return
   fi
-  mkdir -p "$(dirname "$abs")"
+  ready "$dest" || return 0
   cp "$KIT/$src" "$abs"
   say "place  $dest"
 }
@@ -79,7 +99,7 @@ place() {
 # generated per-tool pointer files so the kit itself ships no root clutter — only AGENTS.md.
 gen() {
   local dest="$1" abs="$TARGET/$1"
-  if [ -e "$abs" ] && [ "$FORCE" -eq 0 ]; then
+  if exists "$dest" && [ "$FORCE" -eq 0 ]; then
     say "skip   $dest (exists)"
     cat >/dev/null
     return
@@ -89,7 +109,10 @@ gen() {
     cat >/dev/null
     return
   fi
-  mkdir -p "$(dirname "$abs")"
+  if ! ready "$dest"; then
+    cat >/dev/null
+    return
+  fi
   cat >"$abs"
   say "gen    $dest"
 }
@@ -115,11 +138,11 @@ case "$KIT_REL" in /* | "$KIT") KIT_REL=".touchstone" ;; esac
 # Verified against the shipped AGENTS.md: every standards/ occurrence is in one of those three
 # contexts, so there are no false positives. tests/gates/init-adopt-links.test.sh asserts on the
 # INSTALLED copy that none survives and that every rewritten target exists.
-if [ -e "$TARGET/AGENTS.md" ] && [ "$FORCE" -eq 0 ]; then
+if exists AGENTS.md && [ "$FORCE" -eq 0 ]; then
   say "skip   AGENTS.md (exists)"
 elif [ "$DRY" -eq 1 ]; then
   say "would  AGENTS.md"
-else
+elif ready AGENTS.md; then
   cp "$KIT/AGENTS.md" "$TARGET/AGENTS.md"
   sed -i.bak -E "s#(\]\(|\[|\`)standards/#\1${KIT_REL}/standards/#g" "$TARGET/AGENTS.md" && rm -f "$TARGET/AGENTS.md.bak"
   say "place  AGENTS.md (standards link targets, texts and code spans → ${KIT_REL}/standards/)"
@@ -239,7 +262,7 @@ if [ "$WITH_HOOKS" -eq 1 ]; then
     [ "$DRY" -eq 0 ] && chmod +x "$TARGET/$dest" 2>/dev/null
   done
   # never clobber an existing settings file — place if absent, else tell the user to merge
-  if [ -e "$TARGET/.claude/settings.json" ]; then
+  if exists .claude/settings.json; then
     say "note   merge templates/claude-settings.json into .claude/settings.json"
   else
     place templates/claude-settings.json .claude/settings.json
@@ -322,12 +345,11 @@ fi
 # shellcheck disable=SC2086 # word-split on purpose: a space-separated list of skill names
 for s in $(printf '%s\n' $SKILLS | LC_ALL=C sort -u); do
   dest=".claude/skills/$s/SKILL.md"
-  if [ -e "$TARGET/$dest" ] && [ "$FORCE" -eq 0 ]; then
+  if exists "$dest" && [ "$FORCE" -eq 0 ]; then
     say "skip   $dest (exists)"
   elif [ "$DRY" -eq 1 ]; then
     say "would  $dest"
-  else
-    mkdir -p "$TARGET/.claude/skills/$s"
+  elif ready "$dest"; then
     sed -E -e "s#\]\(\.\./\.\./standards/#](../../../${KIT_REL}/standards/#g" \
       -e "s#(\.\./\.\./)standards/#${KIT_REL}/standards/#g" \
       -e "s#(^|[^A-Za-z0-9./_-])standards/#\1${KIT_REL}/standards/#g" \
@@ -339,11 +361,11 @@ done
 # --- marker (idempotent: don't clobber a user's level/waivers on re-run) ---
 if [ "$DRY" -eq 1 ]; then
   say "would  .touchstone.toml"
-elif [ -e "$TARGET/.touchstone.toml" ] && [ "$FORCE" -eq 0 ]; then
+elif exists .touchstone.toml && [ "$FORCE" -eq 0 ]; then
   # refresh only the pinned version; preserve the user's level/waivers/stacks
   sed -i.bak -E "s/^version = .*/version = \"$VERSION\"/" "$TARGET/.touchstone.toml" && rm -f "$TARGET/.touchstone.toml.bak"
   say "update .touchstone.toml (version → $VERSION; level/waivers preserved)"
-else
+elif ready .touchstone.toml; then
   cat >"$TARGET/.touchstone.toml" <<EOF
 # Tracks which touchstone version/stacks/level this repo adopts. See touchstone/scripts/check-sync.sh.
 version = "$VERSION"

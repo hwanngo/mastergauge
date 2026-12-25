@@ -30,7 +30,7 @@ supply-chain scanning to [../practices/security.md](../practices/security.md), u
   SDKs satisfy the pin while blocking a surprise major:
   ```jsonc
   // pin your current SDK feature band — verify the current release
-  { "sdk": { "version": "8.0.400", "rollForward": "latestFeature" } }
+  { "sdk": { "version": "10.0.400", "rollForward": "latestFeature" } }
   ```
 - In CI use `actions/setup-dotnet` with `global-json-file: global.json` — the pin is the single
   source of truth, not a hardcoded workflow version.
@@ -54,7 +54,7 @@ dotnet publish -c Release                          # deterministic release artif
   ```xml
   <Project>
     <PropertyGroup>
-      <TargetFramework>net8.0</TargetFramework>
+      <TargetFramework>net10.0</TargetFramework>
       <Nullable>enable</Nullable>
       <ImplicitUsings>enable</ImplicitUsings>
       <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -174,7 +174,7 @@ The async rules are the language face of the timeout/cancellation contract in
 
 - **xUnit is the runner** (`[Fact]`/`[Theory]` + `[InlineData]`/`[MemberData]`), with
   `Microsoft.NET.Test.Sdk` and `coverlet.collector`. Tests are deterministic — no wall-clock, no live
-  network; inject an `IClock`/`TimeProvider` (built into .NET 8) instead of `DateTime.Now`.
+  network; inject an `IClock`/`TimeProvider` (built in since .NET 8) instead of `DateTime.Now`.
 - **Assertions:** **FluentAssertions** reads well, **but pin v7 deliberately** — v8 changed to a
   paid commercial license, so either stay on the last MIT v7, move to the free **AwesomeAssertions**
   fork, or use **Shouldly**. Don't let a transitive bump silently pull you into a license you can't

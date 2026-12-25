@@ -229,6 +229,28 @@ run_sync "$T"
 assert_eq "diverge entry for an unmanaged file: exits 1" "1" "$SYNC_RC"
 assert_contains "diverge entry for an unmanaged file: says so" "not a managed file" "$SYNC_OUT"
 
+# --- installed hooks: a wired hook that cannot run is a failure, not a file to skip ---------------
+H="$(new_adopter hooks)"
+bash "$H/.touchstone/scripts/init.sh" --target "$H" --with-hooks >/dev/null 2>&1
+assert_adopter "installed hooks" "$H" ".claude/settings.json" ".claude/hooks/guard-bash.sh" \
+  ".claude/hooks/nudge-ci.sh" ".claude/hooks/lib/secret-paths.sh"
+run_sync "$H"
+assert_eq "installed hooks: a fresh install exits 0" "0" "$SYNC_RC"
+mv "$H/.claude/hooks/guard-bash.sh" "$H/guard-bash.saved"
+run_sync "$H"
+assert_eq "installed hooks: a wired hook that is missing exits 1" "1" "$SYNC_RC"
+assert_contains "installed hooks: names the missing hook" ".claude/hooks/guard-bash.sh is wired in .claude/settings.json but missing" "$SYNC_OUT"
+mv "$H/guard-bash.saved" "$H/.claude/hooks/guard-bash.sh"
+chmod -x "$H/.claude/hooks/nudge-ci.sh"
+run_sync "$H"
+assert_eq "installed hooks: a hook that is not executable exits 1" "1" "$SYNC_RC"
+assert_contains "installed hooks: names the hook that is not executable" ".claude/hooks/nudge-ci.sh is wired in .claude/settings.json but not executable" "$SYNC_OUT"
+chmod +x "$H/.claude/hooks/nudge-ci.sh"
+rm "$H/.claude/hooks/lib/secret-paths.sh"
+run_sync "$H"
+assert_eq "installed hooks: a missing library exits 1" "1" "$SYNC_RC"
+assert_contains "installed hooks: names the missing library" ".claude/hooks/lib/secret-paths.sh is missing" "$SYNC_OUT"
+
 # --- 8. version mismatch still fails ------------------------------------------------------------
 V="$(new_adopter verbump)"
 assert_adopter "version mismatch" "$V" ".touchstone.toml"

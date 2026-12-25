@@ -239,6 +239,30 @@ if [ "$drift" -eq 0 ]; then
   if [ "$declared" -eq 0 ]; then echo "  (none)"; else echo "  (none undeclared)"; fi
 fi
 
+# Installed hooks have to be able to run. The loop above skips a managed file that is absent, which is
+# right for a stack the repo does not use and wrong for a guard .claude/settings.json still calls: a
+# deleted hook fails open, so the guard was off and this gate stayed green.
+settings=".claude/settings.json"
+if [ -f "$TARGET/$settings" ] && { [ "$skip_untracked" -eq 0 ] ||
+  git -C "$TARGET" ls-files --error-unmatch "$settings" >/dev/null 2>&1; }; then
+  wired="$(grep -oE '\.claude/hooks/[A-Za-z0-9_./-]+\.sh' "$TARGET/$settings" | LC_ALL=C sort -u || true)"
+  while IFS= read -r hook; do
+    [ -z "$hook" ] && continue
+    if [ ! -f "$TARGET/$hook" ]; then
+      echo "  ! $hook is wired in $settings but missing — re-run init.sh --with-hooks"
+      rc=1
+    elif [ ! -x "$TARGET/$hook" ]; then
+      echo "  ! $hook is wired in $settings but not executable — chmod +x $hook"
+      rc=1
+    fi
+  done <<<"$wired"
+  lib=".claude/hooks/lib/secret-paths.sh"
+  if grep -qE '/(guard-bash|block-secrets)\.sh$' <<<"$wired" && [ ! -f "$TARGET/$lib" ]; then
+    echo "  ! $lib is missing, so the guards that load it are off — re-run init.sh --with-hooks"
+    rc=1
+  fi
+fi
+
 # A declaration that names something the kit does not manage cannot be verified by anything above —
 # it would sit in the marker forever looking like a reviewed exception.
 while IFS= read -r line; do

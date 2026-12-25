@@ -13,7 +13,7 @@ Full standard: **`standards/languages/typescript.md`**. For framework specifics 
 Load-bearing rules:
 
 ## Always
-- **pnpm only** (pin `packageManager` + Corepack); commit `pnpm-lock.yaml`; CI `--frozen-lockfile`; keep lifecycle-script blocking on; `pnpm audit`.
+- **pnpm only** (pin `packageManager`; settings live in `pnpm-workspace.yaml`); commit `pnpm-lock.yaml`; CI `--frozen-lockfile`; keep lifecycle-script blocking on; `pnpm audit`.
 - **Biome** for lint+format (no ESLint/Prettier); enable `react`/`test` domains + `a11y`; CI runs **`biome ci`**.
 - **Strict `tsconfig`** + `noUncheckedIndexedAccess`, `verbatimModuleSyntax`, `isolatedModules`, `moduleDetection: force`. `tsc --noEmit` green in CI.
 - No `any` — `unknown` + narrowing, generics, or a schema. `import type` for type-only.

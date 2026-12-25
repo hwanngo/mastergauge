@@ -20,8 +20,9 @@ should follow.
    never build `ARG`s (§4).
 5. **One `.dockerignore` per build context, at its root.** Exclude deps (`node_modules`,
    `.venv`), `.git`, build output, tests, and **secrets** (`.env`, `*.pem`, `*.key`, `.npmrc`)
-   — keep `!.env.example`. (There is no per-directory `.dockerignore` — it's a single
-   context-root file.) Verify with `docker run --rm <img> ls -la /`.
+   — keep `!**/.env.example`. Prefix secret patterns with `**/`:
+   a bare `.env` matches only at the context root, so `apps/api/.env` would ship. (There is no
+   per-directory `.dockerignore` — it's a single context-root file.) Verify with `docker run --rm <img> ls -la /`.
 6. **Reproducible installs.** Use frozen/locked installs (`uv sync --frozen --no-dev`,
    `pnpm install --frozen-lockfile`). No unpinned `latest` *application* dependencies.
 7. **Healthchecks** on long-running services; order startup with

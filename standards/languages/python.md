@@ -133,7 +133,7 @@ group, which `uv sync` installs **by default**; other groups are opt-in.
 - **Harden the pytest config** — these are cheap, high-signal forcing functions:
   ```toml
   [tool.pytest.ini_options]
-  addopts = "-ra --strict-markers --strict-config"
+  addopts = "-ra --strict-markers --strict-config --import-mode=importlib"   # import mode → §6
   testpaths = ["tests"]
   xfail_strict = true              # an xfail that passes = failure (pairs with the tripwire rule)
   filterwarnings = ["error"]       # DeprecationWarnings become red CI before the dep removes them
@@ -169,11 +169,11 @@ group, which `uv sync` installs **by default**; other groups are opt-in.
   [tool.hatch.build.targets.wheel]
   packages = ["src/mypkg"]
   ```
-  Point pytest at the installed package with **`importmode=importlib`** (no `__init__.py` in
+  Point pytest at the installed package with **`--import-mode=importlib`** (no `__init__.py` in
   `tests/`, no `sys.path` shimming):
   ```toml
   [tool.pytest.ini_options]
-  importmode = "importlib"
+  addopts = "--import-mode=importlib"   # already in the §5 addopts; there is no `importmode` key
   ```
 - Keep request/IO handlers thin; push logic into well-named modules. Validate input at the
   boundary and **fail fast with the correct status code** before starting expensive work.
