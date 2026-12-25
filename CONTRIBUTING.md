@@ -87,7 +87,8 @@ short migration note. Cutting a release: move `[Unreleased]` → `[X.Y.Z]`, bump
 [release workflow](.github/workflows/release.yml) then runs the tests, publishes to npm, updates the
 `plugin` branch and creates the GitHub release.
 
-What ships is `files` in [`package.json`](package.json), for npm and for the `plugin` branch alike.
+What ships is `files` in [`package.json`](package.json), for npm and for the `plugin` branch, which leaves out
+the binaries. `npm pack` and `npm publish` build those first, so they need Go.
 The branch exists because the Claude plugin directory takes at most 512 files. Check it with
 `claude plugin validate <dir> --profile directory --strict` on an unpacked `npm pack`.
 

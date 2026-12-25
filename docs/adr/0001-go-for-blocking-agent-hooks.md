@@ -99,10 +99,16 @@ three are justified. The Go guards are therefore in use wherever `init.sh` can b
 guards stay as the entry point and the fallback, which drops the Go prerequisite listed below, at the
 price of keeping two implementations until prebuilt binaries exist. The order from here:
 
-1. Prebuilt binaries for macOS and Linux, so that the plugin and npm users get the Go guards too.
-2. Phase 2 in Go only: the bypasses both guards still share. Then delete the bash guards.
+1. Prebuilt binaries for macOS and Linux (done, 2026-12-25). `scripts/build-binaries.sh` makes them and
+   the npm package carries them; npm records the provenance of what the release workflow publishes. They
+   are not in git, so the vendored submodule has none, and not in the plugin, whose directory holds a
+   plugin with a compiled file in it for a manual review.
+2. Phase 2 in Go only: the bypasses both guards still share (done, 2026-12-25). The bash guards can go
+   once a clone without Go has another way to get the binary. That is the npm package, which has to be
+   published first, and the plugin needs an answer of its own.
 3. `check-links` and `check-sync` (done, 2026-12-25), then `init`, one at a time, each against its existing
-   tests. `check-sync.sh` stays until step 1 is done, because it runs in the CI of adopters without Go;
+   tests. `check-sync.sh` stays until the npm package is published and can take its place in the CI of
+   adopters without Go;
    every row of its tests compares the two. They are subcommands of a second binary, `cmd/mastergauge`, so that nothing added there can
    slow down or break a guard.
 

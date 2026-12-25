@@ -264,6 +264,36 @@ jobs:
       - name: Replay the block-secrets suite against the binary
         run: bash tests/tools/block-secrets-go-parity.sh
 
+  # The npm package carries binaries for four platforms, and a cross-compiled one is only known to work
+  # once it has run. `tests` covers Linux on amd64; this covers Linux on arm64 and macOS. The checksums
+  # it prints should be the same on both, and the same as a build of that commit on any other machine.
+  prebuilt:
+    name: Prebuilt binaries (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build
+        run: bash scripts/build-binaries.sh
+      # A skip fails here: this job exists to run these rows.
+      - name: Install from the package and use its binaries
+        run: |
+          set -eu
+          out="$(bash tests/run.sh tests/gates/package.test.sh)" || { printf '%s\n' "$out"; exit 1; }
+          printf '%s\n' "$out"
+          case "$out" in *" 0 skipped"*) ;; *) exit 1 ;; esac
+
   # Hard rule 9 is "never commit secrets". Until this job existed, NOTHING IN CI CHECKED: gitleaks
   # ran only from .pre-commit-config.yaml, at commit time, on a machine where the contributor had
   # run `pre-commit install`. A contributor who never ran it got no secret scanning anywhere, and
@@ -440,7 +470,7 @@ jobs:
   # `needs:` to fail it — a bare `needs:` list does not fail on a skipped or cancelled dependency.
   ci-required:
     name: ci-required
-    needs: [docs, skills, shell, tests, go, secrets, workflows]
+    needs: [docs, skills, shell, tests, go, prebuilt, secrets, workflows]
     if: always()
     runs-on: ubuntu-latest
     permissions: {} # aggregates results only — no checkout, no token
@@ -449,7 +479,7 @@ jobs:
         env:
           # Enum values only (success/failure/cancelled/skipped) — never attacker-controlled text.
           RESULTS: ${{ join(needs.*.result, ',') }}
-          EXPECTED: 7 # bump when a job is added to `needs:` above; a stale count fails loudly
+          EXPECTED: 8 # bump when a job is added to `needs:` above; a stale count fails loudly
         run: |
           set -f # RESULTS is split on commas below; keep the shell from globbing the fields
           echo "gate results: ${RESULTS:-<empty>}"

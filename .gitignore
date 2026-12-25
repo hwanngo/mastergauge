@@ -31,3 +31,4 @@ node_modules/
 
 # built hook binary (make / go build output)
 /bin/
+/prebuilt/

@@ -240,29 +240,37 @@ fi
 STACKS="$(echo "$STACKS" | xargs || true)"
 STACKS_DISPLAY="${STACKS:-(none detected — pass the templates you need manually)}"
 
-# build_go_guards — build the Go guards beside the bash ones, which then hand over to them. Best
-# effort: without Go, or if the build fails, the bash guards do the work themselves. Rebuilt on every
-# run, so a new pin never keeps an old binary. The folder ignores itself: a binary runs on one
-# platform only, so it must not reach a teammate through git.
-build_go_guards() {
-  local bin=".claude/hooks/bin"
-  if [ ! -d "$KIT/cmd/mastergauge-hook" ] || ! command -v go >/dev/null 2>&1; then
+# go_guards — put the Go guards beside the bash ones, which then hand over to them: built from the kit's
+# source where Go is installed, else the prebuilt binary of the npm package. With neither, the bash
+# guards do the work themselves. Replaced on every run, so a new pin never keeps an old binary. The
+# folder ignores itself: a binary runs on one platform only, so it must not reach a teammate through git.
+go_guards() {
+  local dir=".claude/hooks/bin" bin prebuilt from
+  bin="$dir/mastergauge-hook"
+  prebuilt="${MASTERGAUGE_PREBUILT:-$KIT/prebuilt}/mastergauge-hook-$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"
+  if [ -d "$KIT/cmd/mastergauge-hook" ] && command -v go >/dev/null 2>&1; then
+    from="built from the kit's source"
+  elif [ "$("$prebuilt" --version 2>/dev/null)" = "$VERSION" ]; then
+    from="prebuilt"
+  else
     say "note   using the bash guards (install Go and re-run for the stricter Go ones)"
     return
   fi
   if [ "$DRY" -eq 1 ]; then
-    say "would  $bin/mastergauge-hook (built from the kit's source)"
+    say "would  $bin ($from)"
     return
   fi
-  ready "$bin/mastergauge-hook" || return 0
-  rm -f "$TARGET/$bin/mastergauge-hook"
-  if (cd "$KIT" && CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=$VERSION" \
-    -o "$TARGET/$bin/mastergauge-hook" ./cmd/mastergauge-hook) >/dev/null 2>&1; then
-    echo '*' >"$TARGET/$bin/.gitignore"
-    say "build  $bin/mastergauge-hook"
-  else
+  ready "$bin" || return 0
+  rm -f "${TARGET:?}/${bin:?}"
+  if [ "$from" = prebuilt ]; then
+    cp "$prebuilt" "$TARGET/$bin"
+  elif ! (cd "$KIT" && CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=$VERSION" \
+    -o "$TARGET/$bin" ./cmd/mastergauge-hook) >/dev/null 2>&1; then
     say "note   the Go guards did not build, using the bash ones (see: cd $KIT_REL && go build ./cmd/mastergauge-hook)"
+    return
   fi
+  echo '*' >"$TARGET/$dir/.gitignore"
+  say "place  $bin ($from)"
 }
 
 # --- opt-in Claude Code agent hooks ---
@@ -282,7 +290,7 @@ if [ "$WITH_HOOKS" -eq 1 ]; then
     place "hooks/lib/$(basename "$h")" "$dest"
     [ "$DRY" -eq 0 ] && chmod +x "$TARGET/$dest" 2>/dev/null
   done
-  build_go_guards
+  go_guards
   # never clobber an existing settings file — place if absent, else tell the user to merge
   if exists .claude/settings.json; then
     say "note   merge templates/claude-settings.json into .claude/settings.json"

@@ -33,6 +33,7 @@
     "agents/",
     "!agents/README.md",
     "hooks/",
+    "prebuilt/",
     "scripts/bootstrap.sh",
     "scripts/check-sync.sh",
     "scripts/cli.sh",
@@ -41,6 +42,9 @@
     "standards/",
     "templates/"
   ],
+  "scripts": {
+    "prepack": "bash scripts/build-binaries.sh"
+  },
   "publishConfig": {
     "access": "public"
   }

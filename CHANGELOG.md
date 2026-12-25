@@ -297,6 +297,14 @@ Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `h
   10 s, lowercases every alphabet in an anchor (`## Đo lường` used to be reported as broken), and can check
   any repo rather than only the one it lives in. `just gates` now needs Go.
 
+### Added — prebuilt binaries
+
+- The npm package carries the Go commands for macOS and Linux, on arm64 and amd64.
+  `mastergauge adopt --with-hooks` places the Go guards from it where Go is not installed, and
+  `mastergauge check-sync` and `mastergauge check-links` run from it.
+- The plugin does not carry them and keeps the bash guards: Claude's plugin directory holds a plugin with
+  a compiled file in it for a manual review.
+
 ### Added — `mastergauge check-sync`
 
 - The drift check as a Go command. Run in an adopter's repo it finds the vendored kit by itself.

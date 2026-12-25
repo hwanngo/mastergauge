@@ -276,12 +276,14 @@ The two `PreToolUse` guards above also exist as one Go binary, `cmd/mastergauge-
 command with `mvdan.cc/sh` instead of matching its text. It catches spellings the bash guard lets
 through, such as a flag written in ANSI-C quoting. **`init.sh --with-hooks` builds it when Go is
 installed**, into `.claude/hooks/bin/`, and `guard-bash.sh` and `block-secrets.sh` hand over to it.
-Without Go they do the work themselves, so nobody needs a toolchain to be guarded.
+Without Go, adopting through the npm package places its prebuilt binary (macOS and Linux, arm64 and
+amd64). With neither, the bash guards do the work themselves.
 
-- The binary is git-ignored, because it runs on one platform. Each clone builds its own by running
+- The binary is git-ignored, because it runs on one platform. Each clone gets its own by running
   `init.sh --with-hooks`; until then that clone uses bash.
 - `check-sync.sh` reports a binary built from an older pin.
-- **The plugin and the npm package do not carry it.** The plugin's hooks are the bash guards.
+- **The plugin does not carry it**, so its hooks are the bash guards. Claude's plugin directory holds a
+  plugin with a compiled file in it for a manual review.
 
 | Document | Read it for |
 |---|---|

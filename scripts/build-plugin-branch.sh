@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # build-plugin-branch <remote> — commit the npm package's files on top of <remote>'s `plugin` branch
-# and print the commit id. Pushes nothing. The file list is package.json's `files`, so npm and the
-# Claude plugin directory can never be given different contents.
+# and print the commit id. Pushes nothing. The file list is package.json's `files` less prebuilt/: the
+# Claude plugin directory holds a plugin with a compiled file in it for a manual review.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 remote="${1:?usage: build-plugin-branch.sh <remote>}"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-npm pack --silent --pack-destination "$tmp" >/dev/null
-tar -xzf "$tmp"/mastergauge-*.tgz -C "$tmp"
+npm pack --ignore-scripts --silent --pack-destination "$tmp" >/dev/null
+tar -xzf "$tmp"/mastergauge-*.tgz -C "$tmp" --exclude package/prebuilt
 
 parent=()
 if git fetch --quiet --depth 1 "$remote" refs/heads/plugin 2>/dev/null; then
