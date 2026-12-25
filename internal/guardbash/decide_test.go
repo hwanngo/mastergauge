@@ -128,7 +128,7 @@ func TestEarlierInvocationWinsWhicheverRuleFires(t *testing.T) {
 //
 // NEWLINE-SEPARATED, not `&&`-joined, and the difference is a measurement rather than a taste:
 // `&&` nests in the AST, and the parser gives up past 10000 levels (see
-// TestDeepNestingAllowsWithANotice), so a 1 MiB `&&` chain measures the fail-open path and not
+// TestCommandTooLargeToCheckDenies), so a 1 MiB `&&` chain measures that limit and not
 // the work this row is about. Separated by newlines the same 1 MiB yields ~150k invocations, all
 // of them scanned. MEASURED, five consecutive calls timed around Decide alone on this exact
 // input: 103, 103, 113, 122, 124 ms. The row's own wall clock reads 0.13-0.16s because it also
@@ -168,39 +168,29 @@ func TestOneMiBCommandIsBounded(t *testing.T) {
 	}
 }
 
-// A DISCLOSED UNDER-DENY, pinned here so it is a known property rather than a surprise.
-//
-// mvdan.cc/sh refuses to parse past 10000 levels of nesting (syntax/parser.go:654, maxNesting, a
-// constant with no parser option to raise it), and `&&`, `||` and `|` all nest one level per
-// link. So a chain of more than 10000 of them is unparseable, and Decide fails open with a
-// notice. Measured, both sides, at 10001 links:
-//
-//	hooks/guard-bash.sh   deny   (its scan is per-segment and has no depth at all)
-//	Decide                allow + notice
-//
-// That is a bypass a crafted command can reach — ~100 KB of `echo x && ` padding switches the
-// Bash guard off for the force-push at the end. It is NOT silent: the notice says the guard is
-// off for this call, which is the whole reason fail-open carries one. Not closed here because the
-// fix is in Parse rather than in this file and would change its contract (RecoverErrors would
-// hand back a partial AST, i.e. deciding on text the shell would not have run); on Task 14's
-// ledger. No row of tests/hooks/guard-bash.test.sh has this shape, which is a measurement and not
-// an impression: logging every command string the suite feeds the hook (hookcase.sh's
-// HOOKCASE_LOG_FILE, NUL-separated) gives 346 records whose longest is 95 bytes.
-//
-// The deep-paren row is the same limit reached by a different route, and it checks that the
-// notice is not specific to the operator chain.
-func TestDeepNestingAllowsWithANotice(t *testing.T) {
-	for _, command := range []string{
-		strings.Repeat("echo x && ", 10001) + gitCmd + " push --force origin main",
-		strings.Repeat("echo x | ", 10001) + gitCmd + " push --force origin main",
+// A command the guard cannot read whole, but the shell would run, is denied: padding a command past
+// a limit must not be the way around every rule.
+func TestCommandTooLargeToCheckDenies(t *testing.T) {
+	for name, command := range map[string]string{
+		"deep && chain": strings.Repeat("echo x && ", 10001) + gitCmd + " push --force origin main",
+		"deep | chain":  strings.Repeat("echo x | ", 10001) + gitCmd + " push --force origin main",
+		"brace blow-up": "echo " + strings.Repeat("{a,b}", 40) + "; " + gitCmd + " push --force origin main",
+		"brace bytes":   "echo {1..90000}" + strings.Repeat("x", 100_000),
 	} {
 		reason, deny, notice := Decide(command, testStd)
-		if deny {
-			t.Fatalf("%d-byte nested command: the measurement says this ALLOWS; it denied with %q "+
-				"— if the parser's limit changed, re-measure and rewrite this row", len(command), reason)
+		if !deny || !strings.Contains(reason, "too large to check") || notice != "" {
+			t.Errorf("%s: got deny=%v reason=%q notice=%q, want a too-large deny", name, deny, reason, notice)
 		}
-		if notice == "" {
-			t.Fatalf("%d-byte nested command: fail open is not fall silent, got no notice", len(command))
+	}
+
+	for _, command := range []string{
+		strings.Repeat("echo x && ", 500) + "echo done",
+		"touch log-{1..5000}.txt",
+		// JSON is full of braces and commas, and quoted, so none of it expands.
+		`curl -d '` + strings.Repeat(`{"a":1,"b":2},`, 200) + `' https://example.com`,
+	} {
+		if reason, deny, notice := Decide(command, testStd); deny || notice != "" {
+			t.Errorf("%.40q: got deny=%v reason=%q notice=%q, want a silent allow", command, deny, reason, notice)
 		}
 	}
 }

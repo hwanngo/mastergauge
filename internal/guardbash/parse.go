@@ -1,9 +1,11 @@
 package guardbash
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
+	"mvdan.cc/sh/v3/expand"
 	"mvdan.cc/sh/v3/syntax"
 
 	"github.com/hwanngo/mastergauge/internal/ansic"
@@ -93,6 +95,27 @@ type Invocation struct {
 	Redirects []Redirect
 }
 
+// errTooLarge marks a command the shell would run and this package will not read to the end. Decide
+// denies it, where it allows a command that merely does not parse: otherwise padding a command past
+// a limit would be a way around every rule.
+var errTooLarge = errors.New("command is too large to check")
+
+// maxWords and maxWordBytes bound what one command may brace-expand to, because `{a,b}` repeated
+// forty times is a trillion words and a hook that times out is a hook that allowed.
+const (
+	maxWords     = 100_000
+	maxWordBytes = 16 << 20
+)
+
+// tooDeep recognises the parser's own nesting limit (10000, not configurable; `&&`, `||` and `|`
+// nest one level per link). It has no sentinel error to compare with. A dependency update that
+// rewords the message turns TestCommandTooLargeToCheckDenies red.
+func tooDeep(err error) bool {
+	var parseErr syntax.ParseError
+
+	return errors.As(err, &parseErr) && strings.Contains(parseErr.Text, "nesting is deeper than")
+}
+
 // Parse turns a Bash command string into the invocations a deny rule can read.
 //
 // This replaces the awk tokenizer of hooks/guard-bash.sh with a walk over a real shell AST, and
@@ -161,22 +184,31 @@ func Parse(command string) ([]Invocation, error) {
 	command = strings.ReplaceAll(command, "\x00", " ")
 
 	file, err := syntax.NewParser().Parse(strings.NewReader(command), "")
+	if tooDeep(err) {
+		return nil, errTooLarge
+	}
 	if err != nil {
 		return nil, fmt.Errorf("parse bash command: %w", err)
 	}
 
-	var invocations []Invocation
+	var (
+		invocations []Invocation
+		words       expander
+	)
 	syntax.Walk(file, func(node syntax.Node) bool {
 		stmt, isStmt := node.(*syntax.Stmt)
 		if !isStmt {
-			return true
+			return !words.overflow
 		}
-		if invocation, ok := invocationOf(stmt); ok {
+		if invocation, ok := words.invocationOf(stmt); ok {
 			invocations = append(invocations, invocation)
 		}
 
-		return true
+		return !words.overflow
 	})
+	if words.overflow {
+		return nil, errTooLarge
+	}
 
 	return invocations, nil
 }
@@ -199,12 +231,12 @@ func Parse(command string) ([]Invocation, error) {
 // `export HUSKY=0` is a *syntax.DeclClause rather than a CallExpr. It is reported as the argv it
 // reads like (`export`, `HUSKY=0`), because what it exports is still set for every later command:
 // see exportedAssigns in decide.go. Other declarations export nothing and are dropped.
-func invocationOf(stmt *syntax.Stmt) (Invocation, bool) {
+func (e *expander) invocationOf(stmt *syntax.Stmt) (Invocation, bool) {
 	var invocation Invocation
 
 	if call, isCall := stmt.Cmd.(*syntax.CallExpr); isCall {
 		for _, arg := range call.Args {
-			invocation.Args = append(invocation.Args, flattenWord(arg))
+			invocation.Args = append(invocation.Args, e.words(arg)...)
 		}
 		for _, assign := range call.Assigns {
 			if assign.Name == nil {
@@ -235,10 +267,10 @@ func invocationOf(stmt *syntax.Stmt) (Invocation, bool) {
 	}
 
 	for _, redirect := range stmt.Redirs {
-		invocation.Redirects = append(invocation.Redirects, Redirect{
-			Op:     redirect.Op.String(),
-			Target: flattenWord(redirect.Word),
-		})
+		// Bash refuses a target that expands to several files and zsh writes them all, so each counts.
+		for _, target := range e.words(redirect.Word) {
+			invocation.Redirects = append(invocation.Redirects, Redirect{Op: redirect.Op.String(), Target: target})
+		}
 	}
 
 	if len(invocation.Args) == 0 && len(invocation.Redirects) == 0 {
@@ -246,6 +278,49 @@ func invocationOf(stmt *syntax.Stmt) (Invocation, bool) {
 	}
 
 	return invocation, true
+}
+
+// expander turns AST words into argv words, counting what they add up to over one command.
+type expander struct {
+	count, bytes int
+	overflow     bool
+}
+
+// words returns the argv words one AST word becomes once its braces are expanded: `cp .env{,.bak}`
+// names two files, and `--forc{e,e}` is `--force` twice. The parser knows which braces are quoted, so
+// `'{.env,}'` stays one word.
+func (e *expander) words(word *syntax.Word) []Word {
+	// SplitBraces rewrites the word it is given, and Walk still has to visit this one.
+	split := syntax.Word{}
+	if word != nil {
+		split.Parts = word.Parts
+	}
+	if word == nil || !syntax.SplitBraces(&split) {
+		return []Word{flattenWord(word)}
+	}
+
+	var words []Word
+	for expanded, err := range expand.BracesSeq(nil, &split) {
+		if err != nil {
+			e.overflow = true
+
+			break
+		}
+		flat := flattenWord(expanded)
+		e.count++
+		e.bytes += len(flat.Text)
+		if e.count > maxWords || e.bytes > maxWordBytes {
+			e.overflow = true
+
+			break
+		}
+		// `{,x}` is one word: the shell drops an alternative that expands to nothing at all.
+		if flat != (Word{}) {
+			words = append(words, flat)
+		}
+	}
+
+	return words
 }
 
 // flattenWord renders one AST word as the single argv word a program would receive.

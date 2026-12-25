@@ -529,6 +529,10 @@ func TestBraceExpandedFlagDenies(t *testing.T) {
 	mustDeny(t, forceRule, gitCmd+" push --force{,} origin main")
 	mustDeny(t, noVerifyRule, gitCmd+" "+commitSub+" --no-{verify,verify} -m x")
 
+	mustDeny(t, forceRule, gitCmd+" push --{x,{y,force}} origin main")
+	mustDeny(t, forceRule, "{"+gitCmd+",push,--force}")
+
+	mustAllow(t, gitCmd+` push "--forc{e,e}" origin main`)
 	mustAllow(t, gitCmd+" push origin feature/{a,b}")
 	mustAllow(t, gitCmd+" push --force-with-lease{,} origin main")
 }

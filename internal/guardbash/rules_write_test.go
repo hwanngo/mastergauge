@@ -502,20 +502,25 @@ func TestDispatcherWriterDenies(t *testing.T) {
 	}
 }
 
-// ONE brace-expansion group is resolved before the target is judged, because `cp .env{,.bak}` is
-// everyday shell and really does write a .env-family file (bash suite rows GB-085 and GB-101).
-// Deliberately one group, no nesting and no ranges: an over-approximation would be free to invent
-// a secret-shaped name the shell would never produce, and this predicate only ever ADDS denials.
+// Braces are expanded before the target is judged, because `cp .env{,.bak}` is everyday shell and
+// really does write a .env-family file (bash suite rows GB-085 and GB-101).
 //
 // The UNEXPANDED token is never judged. `.env.example{,.bak}` matches `.env.*` with the brace text
 // still attached but misses the `*.example.*` allowlist, so testing it as written would deny a
 // template-to-backup copy — the exact false positive the allowlist exists to prevent.
-func TestBraceGroupResolvesOneExpansion(t *testing.T) {
+func TestBraceExpansionIsResolved(t *testing.T) {
 	for _, command := range []string{
 		"cp .env{,.bak}",
 		"cp secrets.txt {.env,}",
 		`echo "APP_KEY=abc" | tee .en{v,v}`,
 		"cat > .env{,.bak}",
+		// Nested groups, two groups in one word, and a letter range all expand to `.env` too.
+		"cat > {a,{b,.env}}",
+		"cp secrets.txt {a,b{c,/.env}}",
+		"tee {.,_}{env,x}",
+		"tee .en{u..w}",
+		// Escaping the `$` leaves the group live: it expands to `$a` and `$.env`, and `*.env` is protected.
+		`cat > \${a,.env}`,
 	} {
 		mustDenyWrite(t, command)
 	}
@@ -537,17 +542,20 @@ func TestBraceGroupResolvesOneExpansion(t *testing.T) {
 		mustAllowWrite(t, command)
 	}
 
-	// A QUOTED brace group is not expanded by the shell, so `cat > "{.env,}"` writes a file
-	// literally named `{.env,}` — and the two guards disagree about that, along with five other
-	// shapes. TestQuotedTargetDivergesBothWays carries the class and its measurements in both
-	// directions, including the quoted rows that reach this arm; they are asserted there and not
-	// duplicated here.
+	// A QUOTED group is not expanded by the shell: these write a file literally named `{.env,}`.
+	for _, command := range []string{
+		`cp secrets.txt '{.env,}'`,
+		`cp secrets.txt "{.env,}"`,
+		`tee '.en{v,v}'`,
+		`cat > '${a,.env}'`,
+		`cat > 'x{a,.env}'`,
+	} {
+		mustAllowWrite(t, command)
+	}
 }
 
 // DISCLOSED DIVERGENCE CLASS, NOT A CLOSURE CLAIM: a QUOTED or BACKSLASH-ESCAPED target whose
-// bytes leave the bash guard's raw-view whitelist. It runs in BOTH directions, so it cannot be
-// dismissed as the safe one, and it is not reachable from this file — telling a quoted word from a
-// bare one needs Word.Quoted, which phase 1 does not read.
+// bytes leave the bash guard's raw-view whitelist.
 //
 // hooks/guard-bash.sh:641 keeps a quoted span in the raw view as its content with every byte
 // outside `[A-Za-z0-9._/-]` rewritten to `_`. That rewrite CREATES secret-shaped names:
@@ -567,7 +575,7 @@ func TestBraceGroupResolvesOneExpansion(t *testing.T) {
 // as such rather than filed under "the safe direction". No bash suite row is in the class (every
 // write-target row was grepped: the only non-whitelist bytes in them are unquoted `{ } * |`,
 // which both guards treat identically). Task 14's ledger.
-func TestQuotedTargetDivergesBothWays(t *testing.T) {
+func TestQuotedTargetIsJudgedAsWritten(t *testing.T) {
 	// UNDER-DENY: bash denies all six (measured on the live hook), this allows all six.
 	for _, command := range []string{
 		`cat > '.env{x}'`,
@@ -579,26 +587,4 @@ func TestQuotedTargetDivergesBothWays(t *testing.T) {
 	} {
 		mustAllowWrite(t, command)
 	}
-
-	// OVER-DENY: bash allows all six (measured), this denies all six. The same byte mapping is
-	// doing it from the other side — a quoted `{`, `,` and `}` are mapped out of the bash's view,
-	// so no brace group remains there to expand, while the flattened word keeps them.
-	//
-	// The last two are also where the bash's `$`-before-brace arm would have applied, which
-	// isSecretTarget deliberately does not port: a quoted `$` reaches the predicate intact.
-	for _, command := range []string{
-		`cp secrets.txt '{.env,}'`,
-		`cp secrets.txt "{.env,}"`,
-		`tee '.en{v,v}'`,
-		`cat > "{.env,}"`,
-		`cat > '${a,.env}'`,
-		`cat > 'x{a,.env}'`,
-	} {
-		mustDenyWrite(t, command)
-	}
-
-	// The ESCAPED spelling of that last pair is PARITY, and only because the arm is absent: the
-	// bash's raw view rewrites the escaped `$` to `_`, which leaves its brace group intact and
-	// takes the expansion branch too. Both guards deny (measured).
-	mustDenyWrite(t, `cat > \${a,.env}`)
 }

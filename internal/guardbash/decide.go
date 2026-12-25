@@ -1,6 +1,7 @@
 package guardbash
 
 import (
+	"errors"
 	"slices"
 	"strings"
 )
@@ -30,18 +31,13 @@ import (
 // puts a fragment of the user's command into a message the agent will read back and may act on,
 // and the position it reports is of no use to someone who did not write the command by hand.
 //
-// A DISCLOSED UNDER-DENY LIVES HERE, and it is wider than "the user typed an unbalanced quote".
-// mvdan.cc/sh refuses to parse past 10000 levels of nesting (syntax/parser.go:654; maxNesting is
-// a constant with no parser option to raise it), and `&&`, `||` and `|` nest one level per link.
-// So ~100 KB of `echo x && ` padding is an unparseable command, and the force-push after it is
-// allowed here while hooks/guard-bash.sh denies it — both directions measured, at 10001 links.
-// It is not closed in this file: the fix would be in Parse and would change its contract (the
-// parser's RecoverErrors hands back a PARTIAL AST, i.e. deciding on text the shell would not have
-// run), so it is on Task 14's ledger. Pinned by TestDeepNestingAllowsWithANotice, which also
-// records that no row of tests/hooks/guard-bash.test.sh comes anywhere near the limit: logging
-// every command string the suite feeds the hook gives 346 records whose longest is 95 bytes.
+// This is only for text the shell would reject too. A command that is valid but larger than the guard
+// will read is denied instead: see errTooLarge in parse.go.
 const unparseableNotice = "mastergauge: this Bash command could not be parsed — " +
 	"the Bash guard is OFF for this call"
+
+// tooLargeReason is said when the command is valid but too deep or too wide to read whole.
+const tooLargeReason = "mastergauge: this command is too large to check. Put it in a script file, or split it up."
 
 // Decide reports whether one Bash command must be denied, with what reason, and — when the guard
 // could not act at all — with what notice. std is where the standards docs live (see
@@ -71,6 +67,9 @@ const unparseableNotice = "mastergauge: this Bash command could not be parsed �
 // TestEarlierInvocationWinsWhicheverRuleFires, and by nothing else in the repo.
 func Decide(command string, std string) (reason string, deny bool, notice string) {
 	invocations, err := Parse(command)
+	if errors.Is(err, errTooLarge) {
+		return tooLargeReason, true, ""
+	}
 	if err != nil {
 		return "", false, unparseableNotice
 	}

@@ -288,6 +288,8 @@ Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `h
   forbidden commands. Without Go nothing changes. Re-run `init.sh --with-hooks --force` to pick this up,
   because the two hook files changed; `--force` also rewrites the other placed files.
 - `check-sync.sh` reports a guard binary built from an older pin.
+- The Go guard expands braces the way the shell does, so `cat > {a,{b,.env}}` is denied and a quoted
+  `'{.env,}'` is not. It also denies a command too large for it to read, which used to be allowed.
 
 ### Added — npm package and plugin branch
 

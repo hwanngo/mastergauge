@@ -368,7 +368,7 @@ func subcommandArgv(args []Word, cursor int, subcommand string) []string {
 
 			continue
 		}
-		argv = append(argv, expandBraces(token)...)
+		argv = append(argv, token)
 		cursor++
 		if TakesValue(subcommand, token) && cursor < len(args) {
 			cursor++
@@ -376,30 +376,6 @@ func subcommandArgv(args []Word, cursor int, subcommand string) []string {
 	}
 
 	return argv
-}
-
-// expandBraces returns the words bash would expand token into, since braces are expanded before
-// git sees argv: `--forc{e,e}` IS `--force --force`. Same scope as isSecretTarget — one group,
-// comma required, no nesting.
-//
-// Word.Quoted is deliberately not consulted. It marks a word that is quoted ANYWHERE, so honouring
-// it would let `--forc{e,e}""` through; the cost is a deny on a quoted literal such as
-// `"--forc{e,e}"`, which git rejects as an unknown option anyway.
-func expandBraces(token string) []string {
-	group, pre, post, expands := braceGroup(token)
-	if !expands {
-		return []string{token}
-	}
-
-	var words []string
-	for _, alternative := range strings.Split(group, ",") {
-		// An empty expansion is no word at all to the shell.
-		if word := pre + alternative + post; word != "" {
-			words = append(words, word)
-		}
-	}
-
-	return words
 }
 
 // isNoVerify reports whether token is a spelling of git's `--no-verify`, which skips the

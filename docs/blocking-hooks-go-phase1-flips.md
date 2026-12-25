@@ -31,7 +31,9 @@ appearance in the differential above, and the 27-of-93-character whitelist count
 >
 > **Update 2026-12-25: H1, H2 and H4 are closed in both guards**, ahead of phase 2, and are pinned
 > as deny rows in `tests/hooks/guard-bash.test.sh`. The replay tallies are now `TS_TALLY 374 3 0` and
-> `TS_TALLY 74 0 0`. H3 and H5 are still open. Everything below is the phase-1 measurement as it was
+> `TS_TALLY 74 0 0`. H3 is closed in both guards as well. **U1, O2, O3 and H5 are closed in the Go guard
+> only:** it now expands braces the way the shell does, quoting included, and denies a command that is
+> too large to read. The bash guard, which is now the fallback, still has H5. Everything below is the phase-1 measurement as it was
 > taken, so its "both guards allow" entries for H1, H2 and H4 describe that commit, not this one.
 
 ## Read this first
@@ -182,7 +184,7 @@ Three entries below are sensitive to this environment and say so:
   and no `permissionDecision`. Fail open is not fall silent.
 - **Suite coverage:** no bash suite row has this shape (longest corpus record is 95 bytes — see
   [1.4](#14-what-the-corpus-can-and-cannot-reach)). Pinned by
-  `TestDeepNestingAllowsWithANotice` in `internal/guardbash/decide_test.go`, which asserts both
+  `TestCommandTooLargeToCheckDenies` in `internal/guardbash/decide_test.go`, which asserts both
   the allow and the presence of a notice.
 - **Leak:** **yes** — a crafted ~80 KB prefix switches the Bash guard off for the command that
   follows it. Mitigated only by being loud. This is the one under-deny in this document that is a
@@ -243,7 +245,7 @@ already lists among the guard's accepted limits; they are not flips.
   the whitelist's complement and nothing more.
 - **Suite coverage:** no bash suite row has this shape; the corpus's quoted targets are all
   whitelist-clean (`cat > '.env'`, `cat > ".env.example"`, …). Pinned by
-  `TestQuotedTargetDivergesBothWays` in `internal/guardbash/rules_write_test.go`, which carries
+  `TestQuotedTargetIsJudgedAsWritten` in `internal/guardbash/rules_write_test.go`, which carries
   all six as `mustAllowWrite`.
 - **Leak: no**, and here is the proof rather than the assertion. Sourcing the shared predicate and
   asking it directly:
@@ -411,7 +413,7 @@ None of these can leak. Each costs a false positive on a command the bash guard 
 - **Unquoted is parity:** `cat > {.env,}`, `cat > x{a,.env}` and `cp .env{,.bak}` all deny on both.
 - **Suite coverage:** the unquoted forms are suite rows (`cp .env{,.bak}`, `cp secrets.txt
   {.env,}` are both in the corpus); the quoted forms are not. Pinned by
-  `TestQuotedTargetDivergesBothWays`, which carries them as `mustDenyWrite`.
+  `TestQuotedTargetIsJudgedAsWritten`, which carries them as `mustDenyWrite`.
 - **Leak: no** (over-deny).
 
 ### O3: a quoted dollar sign in front of a brace group
@@ -438,7 +440,7 @@ None of these can leak. Each costs a false positive on a command the bash guard 
   Last two rows: a real parameter expansion, `Unknowable`, no text, allowed by both.
 - **Porting the arm would not close this**, only move which half diverges — the escaped spelling
   would start flipping instead.
-- **Suite coverage:** none in the bash suite. Pinned by `TestQuotedTargetDivergesBothWays`,
+- **Suite coverage:** none in the bash suite. Pinned by `TestQuotedTargetIsJudgedAsWritten`,
   including the escaped parity row.
 - **Leak: no** (over-deny).
 
@@ -906,15 +908,15 @@ the classes two readings found", never "these are the classes".
 
 | | Class | Direction | Suite row? | Go test? | Leak? |
 |---|---|---|---|---|---|
-| [U1](#u1-the-parser-nesting-limit) | Parser nesting limit (~80 KB chain) | under-deny | no — longest corpus record is 95 B | `TestDeepNestingAllowsWithANotice` | **yes**, loud |
-| [U2](#u2-the-quoted-target-byte-whitelist) | Quoted-target byte whitelist (27 of 93 chars) | under-deny | no | `TestQuotedTargetDivergesBothWays` | no — `is_secret_path` says not-secret |
+| [U1](#u1-the-parser-nesting-limit) | Parser nesting limit (~80 KB chain) | under-deny | no — longest corpus record is 95 B | `TestCommandTooLargeToCheckDenies` | **yes**, loud |
+| [U2](#u2-the-quoted-target-byte-whitelist) | Quoted-target byte whitelist (27 of 93 chars) | under-deny | no | `TestQuotedTargetIsJudgedAsWritten` | no — `is_secret_path` says not-secret |
 | [U3](#u3-a-nul-inside-a-token) | In-token NUL | under-deny | **impossible** — NUL cannot cross the harness | `TestNulEndsTheWholeFlattenedWord`, `TestNulKeepsBothSidesOfTheCommand` | no — git rejects `--fo` |
 | [U4](#u4-a-word-that-lands-in-a-value-slot-because-the-redirect-left) | Value-slot redirect, losing direction | under-deny | no | no | no — the flag becomes a value |
 | [U5](#u5-an-empty-text-word-in-the-subcommand-slot) | Empty-text word in the subcommand slot | under-deny | no | no (warning only, `rules_git.go:101`) | no — git rejects `''` |
 | [§4](#4-the-three-suite-rows-that-flip) | Heredoc body ×2, `git2>out` | under-deny | **yes** — `:413`, `:418`, `:167` | no — pinned by `guard-bash-go-expected-failures.txt` instead | no |
 | [O1](#o1-a-word-that-lands-in-a-value-slot-the-creating-direction) | Value-slot redirect, gaining direction | over-deny | no | no | no |
-| [O2](#o2-a-quoted-brace-group) | Quoted brace group | over-deny | no (unquoted forms only) | `TestQuotedTargetDivergesBothWays` | no |
-| [O3](#o3-a-quoted-dollar-sign-in-front-of-a-brace-group) | Quoted `$` before a brace group | over-deny | no | `TestQuotedTargetDivergesBothWays` | no |
+| [O2](#o2-a-quoted-brace-group) | Quoted brace group | over-deny | no (unquoted forms only) | `TestQuotedTargetIsJudgedAsWritten` | no |
+| [O3](#o3-a-quoted-dollar-sign-in-front-of-a-brace-group) | Quoted `$` before a brace group | over-deny | no | `TestQuotedTargetIsJudgedAsWritten` | no |
 | [O4](#o4-the-attached-fd-dup-spelling) | Attached `>&.env` | over-deny | no (spaced form at `:289`) | no | no |
 | [O5](#o5-a-nul-ending-a-flag-the-other-half-of-u3) | NUL ending a flag | over-deny | **impossible** | `TestNulEndsTheWholeFlattenedWord` | no |
 | [O6](#o6-the-kelvin-sign-fold-locale-dependent) | KELVIN SIGN fold under `LC_ALL=C` | over-deny | no | no | no |
