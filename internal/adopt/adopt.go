@@ -5,7 +5,6 @@
 package adopt
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -13,7 +12,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 )
 
@@ -181,57 +179,6 @@ func (in *installer) gitignore() error {
 	var exit *exec.ExitError
 	if errors.As(cmd.Run(), &exit) && exit.ExitCode() == 1 {
 		in.say("note   %s does not cover .env: merge templates/gitignore into it", file)
-	}
-
-	return nil
-}
-
-// nodeNotes says what the Node gates need and package.json does not have.
-func (in *installer) nodeNotes() {
-	manifest, _ := os.ReadFile(in.path("package.json")) // unreadable: everything is missing
-	if !bytes.Contains(manifest, []byte(`"@biomejs/biome"`)) {
-		in.say("note   the lint gate needs Biome: pnpm add -D -E @biomejs/biome")
-	}
-	var missing []string
-	for _, script := range []string{"typecheck", "test", "build"} {
-		if !regexp.MustCompile(`"` + script + `"\s*:`).Match(manifest) {
-			missing = append(missing, script)
-		}
-	}
-	if len(missing) > 0 {
-		in.say("note   the gates need these scripts in package.json: %s", strings.Join(missing, " "))
-	}
-}
-
-func (in *installer) stackFiles() error {
-	if in.reaches("pyproject.toml") || in.reaches("uv.lock") {
-		in.stacks = append(in.stacks, "python")
-		if err := in.place("templates/python-version", ".python-version"); err != nil {
-			return err
-		}
-		in.say("note   merge templates/pyproject-snippet.toml into pyproject.toml")
-	}
-	if in.reaches("package.json") {
-		in.stacks = append(in.stacks, "node")
-		if err := in.placeAll([][2]string{{"templates/biome.json", "biome.json"}, {"templates/nvmrc", ".nvmrc"}}); err != nil {
-			return err
-		}
-		in.nodeNotes()
-	}
-	if in.reaches("go.mod") {
-		in.stacks = append(in.stacks, "go")
-		if err := in.place("templates/golangci.yml", ".golangci.yml"); err != nil {
-			return err
-		}
-	}
-	entries, err := os.ReadDir(in.repo)
-	if err != nil {
-		return err
-	}
-	if slices.ContainsFunc(entries, func(e os.DirEntry) bool { return strings.HasPrefix(e.Name(), "Dockerfile") }) {
-		in.stacks = append(in.stacks, "docker")
-
-		return in.place("templates/dockerignore", ".dockerignore")
 	}
 
 	return nil
@@ -409,9 +356,6 @@ func (in *installer) has(file string) bool {
 
 	return err == nil
 }
-
-// reaches is has without the dangling symlinks.
-func (in *installer) reaches(file string) bool { return exists(in.path(file)) }
 
 // save writes a file of the repo. Who may read it is up to the umask, as for any file in a checkout.
 func save(name string, content []byte, perm os.FileMode) error {

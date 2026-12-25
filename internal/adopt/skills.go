@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strings"
 )
 
 // baseSkills are installed whatever the stack.
@@ -149,37 +148,14 @@ func (in *installer) detectSkills() []string {
 // hooks installed there would make every repo look like a shell project.
 var notTheRepos = []string{"node_modules", ".git", ".claude", vendoredKit, "vendor", ".venv"}
 
-// repoTree lists the repo's files, at most four levels down. What cannot be read is left out.
+// repoTree lists the repo's regular files.
 func (in *installer) repoTree() []string {
-	const maxDepth = 4
-	root, err := filepath.EvalSymlinks(in.repo)
-	if err != nil {
-		return nil
-	}
 	var files []string
-	walk := func(name string, entry fs.DirEntry, err error) error {
-		if name == root {
-			return err
-		}
-		if err != nil {
-			return nil //nolint:nilerr // an unreadable folder says nothing about the stack
-		}
-		rel, err := filepath.Rel(root, name)
-		if err != nil {
-			return err
-		}
-		depth := strings.Count(rel, string(filepath.Separator)) + 1
-		if entry.Type().IsRegular() {
+	for _, file := range in.tree(func(entry fs.DirEntry) bool { return slices.Contains(notTheRepos, entry.Name()) }) {
+		name := filepath.Join(in.repo, file)
+		if info, err := os.Lstat(name); err == nil && info.Mode().IsRegular() {
 			files = append(files, name)
 		}
-		if entry.IsDir() && (depth == maxDepth || slices.Contains(notTheRepos, entry.Name())) {
-			return fs.SkipDir
-		}
-
-		return nil
-	}
-	if err := filepath.WalkDir(root, walk); err != nil {
-		return nil
 	}
 
 	return files

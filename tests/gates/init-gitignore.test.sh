@@ -58,11 +58,11 @@ assert_eq "nothing is said once it is covered" "" "$(init "$TMP/own" | grep "doe
 
 # --- what the Node gates need -----------------------------------------------------------------------
 assert_contains "Biome missing: how to add it" "pnpm add -D -E @biomejs/biome" "$(init "$TMP/new")"
-assert_contains "the scripts the gates run are named" "scripts in package.json: typecheck test build" "$(init "$TMP/new")"
+assert_contains "the scripts the gates run are named" "package.json: the gates need these scripts: typecheck test build" "$(init "$TMP/new")"
 echo '{"scripts": {"test": "x", "build" : "x"}, "devDependencies": {"@biomejs/biome": "2"}}' >"$TMP/new/package.json"
 log="$(init "$TMP/new")"
 assert_eq "Biome present: nothing to add" "" "$(grep "pnpm add" <<<"$log")"
-assert_contains "only the missing script is named" "scripts in package.json: typecheck
+assert_contains "only the missing script is named" "package.json: the gates need these scripts: typecheck
 " "$log
 "
 

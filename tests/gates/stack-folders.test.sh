@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Gate: a stack that lives in a subfolder (web/package.json, api/pyproject.toml) is found by init.sh and
+# run by the justfile. Both looked at the repo's root only, so `just ci` passed such a repo without
+# having run anything. init-go.test.sh holds the Go version to what is asserted here on init.sh.
+set -uo pipefail
+
+DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
+. "$DIR/../lib/assert.sh"
+KIT="$(cd -P "$DIR/../.." && pwd)"
+TMP="$(cd -P "$(mktemp -d)" && pwd)"
+trap 'rm -rf "$TMP"' EXIT
+
+init() { bash "$KIT/scripts/init.sh" --target "$1" 2>&1; }
+
+# The last line of folders are not the repo's own projects: installed, generated, or test data.
+R="$TMP/nested repo"
+mkdir -p "$R/api/tools" "$R/web/packages/ui" "$R/web admin" "$R/svc/a" "$R/svc/b" \
+  "$R/node_modules/x" "$R/.mastergauge/x" "$R/tests/fixtures/x" "$R/svc/a/testdata" "$R/dist"
+for d in web web/packages/ui 'web admin' node_modules/x .mastergauge/x tests/fixtures/x dist; do echo '{}' >"$R/$d/package.json"; done
+touch "$R/api/pyproject.toml" "$R/api/tools/pyproject.toml" "$R/svc/a/go.mod" "$R/svc/b/go.mod" "$R/svc/a/testdata/go.mod" "$R/api/Dockerfile"
+log="$(init "$R")"
+
+assert_contains "every stack is detected" "Detected stacks: python node go docker" "$log"
+for f in biome.json .nvmrc .golangci.yml .dockerignore api/.python-version; do
+  assert_eq "$f is placed" yes "$([ -f "$R/$f" ] && echo yes)"
+done
+assert_eq "uv reads no .python-version above the project, so none is put there" no "$([ -e "$R/.python-version" ] && echo yes || echo no)"
+assert_contains "the snippet goes in the project's own file" "into api/pyproject.toml" "$log"
+assert_contains "what package.json lacks names the file" "web/package.json: the lint gate needs Biome" "$log"
+assert_contains "the CI job to point at the folder is named" "dir: [svc/a, svc/b] for the go job in .github/workflows/ci.yml" "$log"
+assert_contains "a build in the subfolder needs its own .dockerignore" "copy .dockerignore to api/" "$log"
+
+sed -i.bak 's#dir: \[\.\]\(.*go\.mod\)#dir: [svc/a, svc/b]\1#' "$R/.github/workflows/ci.yml"
+assert_eq "nothing is said once CI has it" "" "$(init "$R" | grep 'the go job')"
+
+mkdir "$TMP/root"
+echo '{}' >"$TMP/root/package.json"
+log="$(init "$TMP/root")"
+assert_eq "a manifest at the root asks for no change to CI" "" "$(grep 'dir: ' <<<"$log")"
+
+# --- the CI template ------------------------------------------------------------------------------
+for job in python node go; do
+  # shellcheck disable=SC2016 # a GitHub expression
+  assert_eq "ci.yml: the $job job runs in its dir" "1 1" "$(awk -v j="  $job:" '
+    /^  [a-z-]+:$/ { on = ($0 == j) }
+    on && /dir: \[\.\]/ { d++ }
+    on && /working-directory: \$\{\{ matrix\.dir \}\}$/ && !w { w++ }
+    END { print d + 0, w + 0 }' "$KIT/templates/github/workflows/ci.yml")"
+done
+
+# --- the justfile, with tools that only say where they ran ------------------------------------------
+if ! command -v just >/dev/null 2>&1; then
+  ts_skip "the justfile runs every folder" "just not available"
+  ts_report
+  exit 0
+fi
+mkdir "$TMP/bin"
+for t in uv pnpm go golangci-lint gofumpt pre-commit; do
+  # shellcheck disable=SC2016 # expands when the stub runs
+  printf '#!/bin/sh\necho "RAN ${PWD#"$REPO"} %s $*"\n[ "$FAIL" != "%s $1" ]\n' "$t" "$t" >"$TMP/bin/$t"
+done
+chmod +x "$TMP/bin/"*
+export PATH="$TMP/bin:$PATH" FAIL=
+# ran <repo> <recipe> — the commands it ran, each after the folder it ran in
+ran() { (cd "$1" && REPO="$1" just "$2" 2>&1 | sed -n 's/^RAN //p'); }
+
+assert_eq "test runs in every folder" "/api uv run pytest -q --ignore=.mastergauge
+/web admin pnpm test
+/web pnpm test
+/svc/a go test -race ./...
+/svc/b go test -race ./..." "$(ran "$R" test)"
+assert_eq "so does build" "/web admin pnpm build
+/web pnpm build
+/svc/a go build ./...
+/svc/b go build ./..." "$(ran "$R" build)"
+assert_eq "so does lint" "/api uv run ruff check . --extend-exclude .mastergauge
+/api uv run ruff format --check . --extend-exclude .mastergauge
+/web admin pnpm biome ci .
+/web pnpm biome ci .
+/svc/a golangci-lint run
+/svc/b golangci-lint run" "$(ran "$R" lint)"
+assert_contains "so does setup" "/web pnpm install" "$(ran "$R" setup)"
+assert_contains "so does fmt" "/web pnpm biome format --write ." "$(ran "$R" fmt)"
+assert_eq "a manifest at the root runs at the root, and only there" " pnpm test" "$(
+  mkdir -p "$TMP/root/web"
+  echo '{}' >"$TMP/root/web/package.json"
+  ran "$TMP/root" test
+)"
+for pair in "test:pnpm test" "build:go build" "lint:golangci-lint run" "fmt:pnpm biome" "setup:uv sync"; do
+  got=failed
+  if (cd "$R" && REPO="$R" FAIL="${pair#*:}" just "${pair%%:*}") >/dev/null 2>&1; then got=passed; fi
+  assert_eq "${pair%%:*}: a failure in a subfolder fails the recipe" "failed" "$got"
+done
+mkdir "$TMP/none"
+cp "$KIT/templates/justfile" "$TMP/none/"
+(cd "$TMP/none" && just ci) >/dev/null 2>&1
+assert_eq "a repo with no stack still passes" 0 "$?"
+
+ts_report

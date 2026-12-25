@@ -97,6 +97,18 @@ ignores_env() {
   ignores
   echo '.env' >>.gitignore
 }
+subfolders() {
+  mkdir -p api/tools 'web admin/packages/ui' svc/a svc/b svc/a/testdata tests/fixtures/x .hidden a/b/c/d dist
+  echo '{}' | tee 'web admin/package.json' 'web admin/packages/ui/package.json' tests/fixtures/x/package.json .hidden/package.json dist/package.json >a/b/c/d/package.json
+  touch api/uv.lock api/pyproject.toml api/tools/pyproject.toml svc/b/go.mod svc/a/testdata/go.mod api/Dockerfile.dev svc/a/Dockerfile
+  ln -s /nowhere/at-all svc/a/go.mod
+}
+subfolders_done() {
+  subfolders
+  mkdir -p .github/workflows
+  echo 'dir: [svc/a, svc/b]' >.github/workflows/ci.yml
+  touch api/.dockerignore
+}
 folders() { mkdir -p justfile CLAUDE.md .mastergauge.toml; }
 
 same "an empty repo" empty
@@ -112,6 +124,9 @@ same "a .claude that links out of the repo" claude_outside --with-hooks --with-s
 same "a .gitignore without .env, forced" ignores --force
 same "a .gitignore with .env" ignores_env
 same "folders where files go, forced" folders --force
+same "stacks in subfolders" subfolders
+same "stacks in subfolders, wired already" subfolders_done
+same "stacks in subfolders, dry run" subfolders --dry-run
 same "a relative target" stacks --with-hooks --target .
 assert_contains "and the guard lands in the repo" "place  .claude/hooks/bin/mastergauge-hook (built" "$(cat "$TMP/bash.log")"
 assert_eq "never in the kit" "" "$(find "$TMP/kit/.claude" 2>/dev/null)"

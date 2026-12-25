@@ -2,6 +2,7 @@
 # See standards/platform/ci-cd.md. BEFORE relying on this:
 #   1. Pin every action to a commit SHA:  pinact run
 #   2. Delete the jobs for stacks you don't use, and update `needs:` in `ci-required`.
+#   3. A stack that is not at the root: list its folders in the `dir:` of its job.
 #
 # Step 1 is not optional and it is not deferrable: the zizmor hook in .pre-commit-config.yaml
 # reports every tag-pinned `uses:` here as `unpinned-uses`, so the FIRST `git commit` after
@@ -57,6 +58,12 @@ jobs:
 
   python:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.] # the folders holding a pyproject.toml
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
     steps:
       - uses: step-security/harden-runner@v2 # egress-policy: block in prod (see ci-cd.md)
         with: { egress-policy: audit }
@@ -81,14 +88,21 @@ jobs:
 
   node:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.] # the folders holding a package.json
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
     steps:
       - uses: step-security/harden-runner@v2
         with: { egress-policy: audit }
       - uses: actions/checkout@v7
         with: { persist-credentials: false, submodules: true }
       - uses: pnpm/action-setup@v6
+        with: { package_json_file: "${{ matrix.dir }}/package.json" }
       - uses: actions/setup-node@v7
-        with: { node-version-file: .nvmrc, cache: pnpm }
+        with: { node-version-file: .nvmrc, cache: pnpm, cache-dependency-path: "${{ matrix.dir }}/pnpm-lock.yaml" }
       - run: pnpm install --frozen-lockfile
       # .mastergauge/ is excluded via biome.json `files.includes` — Biome has no CLI exclude flag,
       # and it aborts outright ("nested root configuration") if it walks the kit's templates/.
@@ -99,13 +113,19 @@ jobs:
 
   go:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.] # the folders holding a go.mod
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
     steps:
       - uses: step-security/harden-runner@v2
         with: { egress-policy: audit }
       - uses: actions/checkout@v7
         with: { persist-credentials: false, submodules: true }
       - uses: actions/setup-go@v7
-        with: { go-version-file: go.mod }
+        with: { go-version-file: "${{ matrix.dir }}/go.mod", cache-dependency-path: "${{ matrix.dir }}/go.sum" }
       # explicit file list, not `gofumpt -l .`: gofumpt has no exclude flag and would report the
       # vendored kit. `find -exec … +` runs it zero times when nothing matches.
       - name: gofumpt
@@ -114,6 +134,7 @@ jobs:
           unformatted="$(find . -name '*.go' -not -path './.mastergauge/*' -not -path './vendor/*' -exec gofumpt -l {} +)"
           if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi
       - uses: golangci/golangci-lint-action@v9
+        with: { working-directory: "${{ matrix.dir }}" }
       - run: go test -race -covermode=atomic ./...
       - run: go mod tidy && git diff --exit-code go.mod go.sum
 

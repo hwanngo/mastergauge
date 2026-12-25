@@ -16,6 +16,12 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
   does not cover `.env`.
 - **`init` in a Node repo** says when Biome, or a script the gates run, is missing from `package.json`.
 
+- **Stacks in subfolders.** `init` finds a `pyproject.toml`, `package.json`, `go.mod` or `Dockerfile` up to
+  four levels down, and `templates/justfile` runs its recipes in each of those folders. Only the root was
+  looked at before, so `just ci` passed a repo with its code in `web/` without checking it: expect new
+  findings after you take the new justfile. A manifest at the root still covers everything below it. In
+  `templates/github/workflows/ci.yml` each stack's job has a `dir:` list, and `init` says what to put in it.
+
 ### Changed
 
 - **The kit's own gates are Go commands.** `check-skills.sh`, `check-agents.sh`, `check-standards.sh`,

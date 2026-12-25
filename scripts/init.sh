@@ -236,30 +236,64 @@ STACKS=""
 detect() { STACKS="$STACKS $1"; }
 
 # --- per-stack ---
-if [ -e "$TARGET/pyproject.toml" ] || [ -e "$TARGET/uv.lock" ]; then
+# projects NAME… — the folders holding a file of that name: empty for the repo's root, else ending in a
+# slash. The topmost only, since a manifest covers the folders below it (a workspace). Folders of
+# installed, generated and test data are not the repo's own projects. templates/justfile has this too.
+projects() {
+  local names=(-name "$1")
+  if [ $# -gt 1 ]; then names+=(-o -name "$2"); fi
+  (cd "$TARGET" && find . -maxdepth 4 \( -name '.?*' -o -name node_modules -o -name vendor -o -name testdata \
+    -o -name fixtures -o -name dist -o -name build \) -prune -o ! -type d \( "${names[@]}" \) -print 2>/dev/null) |
+    sed 's#^\./##; s#[^/]*$##' | LC_ALL=C sort -u | awk 'NR == 1 || index($0, top) != 1 { print; top = $0 }'
+}
+# wire JOB DIRS — a stack outside the root: say which folders its CI job has to run in
+wire() {
+  local list
+  if [ -z "$(head -n1 <<<"$2")" ]; then return 0; fi
+  list="dir: [$(printf '%s\n' "$2" | sed 's#/$##' | paste -sd, - | sed 's/,/, /g')]"
+  if grep -qsF "$list" "$TARGET/.github/workflows/ci.yml"; then return 0; fi
+  say "note   set $list for the $1 job in .github/workflows/ci.yml, and its folders in .github/dependabot.yml"
+}
+# found NAME… — set $dirs to the projects, or fail when there are none
+found() { dirs="$(projects "$@" && echo .)" && dirs="${dirs%.}" && [ -n "$dirs" ] && dirs="${dirs%?}"; }
+
+if found pyproject.toml uv.lock; then
   detect python
-  place templates/python-version .python-version
-  say "note   merge templates/pyproject-snippet.toml into pyproject.toml"
+  while IFS= read -r dir; do
+    place templates/python-version "$dir.python-version" # uv looks no higher than the project
+    say "note   merge templates/pyproject-snippet.toml into ${dir}pyproject.toml"
+  done <<<"$dirs"
+  wire python "$dirs"
 fi
-if [ -e "$TARGET/package.json" ]; then
+if found package.json; then
   detect node
   place templates/biome.json biome.json
   place templates/nvmrc .nvmrc
-  grep -qs '"@biomejs/biome"' "$TARGET/package.json" ||
-    say "note   the lint gate needs Biome: pnpm add -D -E @biomejs/biome"
-  missing=""
-  for script in typecheck test build; do
-    grep -qsE "\"$script\"[[:space:]]*:" "$TARGET/package.json" || missing="$missing $script"
-  done
-  if [ -n "$missing" ]; then say "note   the gates need these scripts in package.json:$missing"; fi
+  while IFS= read -r dir; do
+    manifest="${dir}package.json"
+    grep -qs '"@biomejs/biome"' "$TARGET/$manifest" ||
+      say "note   $manifest: the lint gate needs Biome: pnpm add -D -E @biomejs/biome"
+    missing=""
+    for script in typecheck test build; do
+      grep -qsE "\"$script\"[[:space:]]*:" "$TARGET/$manifest" || missing="$missing $script"
+    done
+    if [ -n "$missing" ]; then say "note   $manifest: the gates need these scripts:$missing"; fi
+  done <<<"$dirs"
+  wire node "$dirs"
 fi
-if [ -e "$TARGET/go.mod" ]; then
+if found go.mod; then
   detect go
   place templates/golangci.yml .golangci.yml
+  wire go "$dirs"
 fi
-if ls "$TARGET"/Dockerfile* >/dev/null 2>&1 || [ -e "$TARGET/Dockerfile" ]; then
+if found 'Dockerfile*'; then
   detect docker
   place templates/dockerignore .dockerignore
+  while IFS= read -r dir; do
+    if [ -n "$dir" ] && ! exists "$dir.dockerignore"; then
+      say "note   copy .dockerignore to $dir if that folder is a build context"
+    fi
+  done <<<"$dirs"
 fi
 
 # keep the machine list (for the TOML marker) separate from the human banner — reusing one var

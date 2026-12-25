@@ -1,0 +1,182 @@
+package adopt
+
+import (
+	"bytes"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+func (in *installer) stackFiles() error {
+	for _, stack := range []struct {
+		name      string
+		manifests []string
+		setUp     func(dirs []string) error
+	}{
+		{"python", []string{"pyproject.toml", "uv.lock"}, in.python},
+		{"node", []string{"package.json"}, in.node},
+		{"go", []string{"go.mod"}, in.golang},
+		{"docker", []string{"Dockerfile*"}, in.docker},
+	} {
+		dirs := in.projects(stack.manifests...)
+		if len(dirs) == 0 {
+			continue
+		}
+		in.stacks = append(in.stacks, stack.name)
+		if err := stack.setUp(dirs); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (in *installer) python(dirs []string) error {
+	for _, dir := range dirs {
+		// uv looks no higher than the project.
+		if err := in.place("templates/python-version", dir+".python-version"); err != nil {
+			return err
+		}
+		in.say("note   merge templates/pyproject-snippet.toml into %spyproject.toml", dir)
+	}
+	in.wire("python", dirs)
+
+	return nil
+}
+
+func (in *installer) node(dirs []string) error {
+	if err := in.placeAll([][2]string{{"templates/biome.json", "biome.json"}, {"templates/nvmrc", ".nvmrc"}}); err != nil {
+		return err
+	}
+	for _, dir := range dirs {
+		file := dir + "package.json"
+		manifest, _ := os.ReadFile(in.path(file)) // unreadable: everything is missing
+		if !bytes.Contains(manifest, []byte(`"@biomejs/biome"`)) {
+			in.say("note   %s: the lint gate needs Biome: pnpm add -D -E @biomejs/biome", file)
+		}
+		var missing []string
+		for _, script := range []string{"typecheck", "test", "build"} {
+			if !regexp.MustCompile(`"` + script + `"\s*:`).Match(manifest) {
+				missing = append(missing, script)
+			}
+		}
+		if len(missing) > 0 {
+			in.say("note   %s: the gates need these scripts: %s", file, strings.Join(missing, " "))
+		}
+	}
+	in.wire("node", dirs)
+
+	return nil
+}
+
+func (in *installer) golang(dirs []string) error {
+	if err := in.place("templates/golangci.yml", ".golangci.yml"); err != nil {
+		return err
+	}
+	in.wire("go", dirs)
+
+	return nil
+}
+
+func (in *installer) docker(dirs []string) error {
+	if err := in.place("templates/dockerignore", ".dockerignore"); err != nil {
+		return err
+	}
+	for _, dir := range dirs {
+		if dir != "" && !in.has(dir+".dockerignore") {
+			in.say("note   copy .dockerignore to %s if that folder is a build context", dir)
+		}
+	}
+
+	return nil
+}
+
+// wire says which folders the CI job of a stack outside the repo's root has to run in.
+func (in *installer) wire(job string, dirs []string) {
+	const workflow = ".github/workflows/ci.yml"
+	if dirs[0] == "" {
+		return
+	}
+	names := make([]string, len(dirs))
+	for i, dir := range dirs {
+		names[i] = strings.TrimSuffix(dir, "/")
+	}
+	list := "dir: [" + strings.Join(names, ", ") + "]"
+	if text, err := os.ReadFile(in.path(workflow)); err == nil && bytes.Contains(text, []byte(list)) {
+		return
+	}
+	in.say("note   set %s for the %s job in %s, and its folders in .github/dependabot.yml", list, job, workflow)
+}
+
+// notProjects are folders of installed, generated and test data. Hidden folders are left out as well.
+var notProjects = []string{"node_modules", "vendor", "testdata", "fixtures", "dist", "build"}
+
+// projects lists the folders holding a file that matches one of the patterns: empty for the repo's root,
+// else ending in a slash. Only the topmost, since a manifest covers the folders below it (a workspace).
+// templates/justfile looks for them the same way.
+func (in *installer) projects(patterns ...string) []string {
+	var dirs []string
+	for _, file := range in.tree(func(entry fs.DirEntry) bool {
+		return strings.HasPrefix(entry.Name(), ".") || slices.Contains(notProjects, entry.Name())
+	}) {
+		if !slices.ContainsFunc(patterns, func(pattern string) bool {
+			ok, _ := filepath.Match(pattern, filepath.Base(file))
+
+			return ok
+		}) {
+			continue
+		}
+		dir := filepath.ToSlash(filepath.Dir(file)) + "/"
+		if dir == "./" {
+			dir = ""
+		}
+		dirs = append(dirs, dir)
+	}
+	slices.Sort(dirs)
+	var top []string
+	for _, dir := range dirs {
+		if len(top) == 0 || !strings.HasPrefix(dir, top[len(top)-1]) {
+			top = append(top, dir)
+		}
+	}
+
+	return top
+}
+
+// tree lists the repo's files, links included, at most four levels down, leaving out the folders skip
+// names and what cannot be read.
+func (in *installer) tree(skip func(fs.DirEntry) bool) []string {
+	const maxDepth = 4
+	root, err := filepath.EvalSymlinks(in.repo)
+	if err != nil {
+		return nil
+	}
+	var files []string
+	walk := func(name string, entry fs.DirEntry, err error) error {
+		if name == root {
+			return err
+		}
+		if err != nil {
+			return nil //nolint:nilerr // an unreadable folder says nothing about the stack
+		}
+		rel, err := filepath.Rel(root, name)
+		switch {
+		case err != nil:
+			return err
+		case !entry.IsDir():
+			files = append(files, rel)
+		case strings.Count(rel, string(filepath.Separator))+1 == maxDepth || skip(entry):
+			return fs.SkipDir
+		}
+
+		return nil
+	}
+	if err := filepath.WalkDir(root, walk); err != nil {
+		return nil
+	}
+
+	return files
+}

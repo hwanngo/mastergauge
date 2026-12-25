@@ -28,6 +28,25 @@
 default:
     @just --list
 
+# A stack runs in every folder that holds its manifest, so web/package.json needs nothing here. Only
+# the topmost: a manifest covers the folders below it (a workspace). Folders of installed, generated and
+# test data are skipped, and so are hidden ones, `.mastergauge/` among them. No such manifest: nothing
+# runs. The first failure fails the recipe.
+
+in_each := quote(just_executable()) + " --justfile " + quote(justfile()) + " _in_each"
+
+_in_each manifest cmd:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dirs="$(find . -maxdepth 4 \( -name '.?*' -o -name node_modules -o -name vendor -o -name testdata \
+      -o -name fixtures -o -name dist -o -name build \) -prune -o ! -type d -name {{ quote(manifest) }} -print |
+      sed 's#[^/]*$##' | LC_ALL=C sort -u | awk 'NR == 1 || index($0, top) != 1 { print; top = $0 }')"
+    if [ -z "$dirs" ]; then exit 0; fi
+    while IFS= read -r dir <&3; do
+      printf '%s: %s\n' "$dir" {{ quote(cmd) }} >&2
+      (cd "$dir" && sh -c {{ quote(cmd) }})
+    done 3<<<"$dirs"
+
 # install deps + git hooks. pre-commit is required in every mastergauge repo, so a missing one is a
 # real setup failure. The per-stack installers run only when the manifest AND the tool are both
 # present, and say so when they skip; an installer that runs and fails (stale lockfile, network,
@@ -36,9 +55,9 @@ default:
 # install deps + git hooks
 setup:
     pre-commit install
-    if [ -f pyproject.toml ]; then if command -v uv >/dev/null 2>&1; then uv sync; else echo "skip: uv not installed"; fi; fi
-    if [ -f package.json ]; then if command -v pnpm >/dev/null 2>&1; then pnpm install; else echo "skip: pnpm not installed"; fi; fi
-    if [ -f go.mod ]; then if command -v go >/dev/null 2>&1; then go mod download; else echo "skip: go not installed"; fi; fi
+    @{{ in_each }} pyproject.toml "if command -v uv >/dev/null 2>&1; then uv sync; else echo skip: uv not installed; fi"
+    @{{ in_each }} package.json "if command -v pnpm >/dev/null 2>&1; then pnpm install; else echo skip: pnpm not installed; fi"
+    @{{ in_each }} go.mod "if command -v go >/dev/null 2>&1; then go mod download; else echo skip: go not installed; fi"
 
 # Gates run STRICTLY for each stack that's present (a real failure fails the recipe → fails `ci`);
 # absent stacks are skipped. A linter that is missing while its stack IS present fails too, on
@@ -46,9 +65,9 @@ setup:
 
 # lint every stack present in this repo
 lint:
-    if [ -f pyproject.toml ]; then uv run ruff check . --extend-exclude .mastergauge && uv run ruff format --check . --extend-exclude .mastergauge; fi
-    if [ -f package.json ]; then pnpm biome ci .; fi
-    if [ -f go.mod ]; then golangci-lint run; fi
+    @{{ in_each }} pyproject.toml "uv run ruff check . --extend-exclude .mastergauge && uv run ruff format --check . --extend-exclude .mastergauge"
+    @{{ in_each }} package.json "pnpm biome ci ."
+    @{{ in_each }} go.mod "golangci-lint run"
 
 # fmt mutates files (convenience, not a gate), so a stack whose formatter is absent is skipped
 # rather than fatal — but a formatter that IS present and fails (e.g. on a file it cannot parse)
@@ -57,20 +76,20 @@ lint:
 
 # format every stack present in this repo
 fmt:
-    if [ -f pyproject.toml ]; then if command -v uv >/dev/null 2>&1; then uv run ruff format . --extend-exclude .mastergauge; else echo "skip: uv not installed"; fi; fi
-    if [ -f package.json ]; then if command -v pnpm >/dev/null 2>&1; then pnpm biome format --write .; else echo "skip: pnpm not installed"; fi; fi
-    if [ -f go.mod ]; then if command -v gofumpt >/dev/null 2>&1; then find . -name '*.go' -not -path './.git/*' -not -path './node_modules/*' -not -path './vendor/*' -not -path './.mastergauge/*' -exec gofumpt -w {} +; else echo "skip: gofumpt not installed"; fi; fi
+    @{{ in_each }} pyproject.toml "if command -v uv >/dev/null 2>&1; then uv run ruff format . --extend-exclude .mastergauge; else echo skip: uv not installed; fi"
+    @{{ in_each }} package.json "if command -v pnpm >/dev/null 2>&1; then pnpm biome format --write .; else echo skip: pnpm not installed; fi"
+    @{{ in_each }} go.mod "if command -v gofumpt >/dev/null 2>&1; then find . -name '*.go' -not -path './.git/*' -not -path './node_modules/*' -not -path './vendor/*' -not -path './.mastergauge/*' -exec gofumpt -w {} +; else echo skip: gofumpt not installed; fi"
 
 # run every test suite present in this repo
 test:
-    if [ -f pyproject.toml ]; then uv run pytest -q --ignore=.mastergauge; fi
-    if [ -f package.json ]; then pnpm test; fi
-    if [ -f go.mod ]; then go test -race ./...; fi
+    @{{ in_each }} pyproject.toml "uv run pytest -q --ignore=.mastergauge"
+    @{{ in_each }} package.json "pnpm test"
+    @{{ in_each }} go.mod "go test -race ./..."
 
 # build every stack present in this repo
 build:
-    if [ -f package.json ]; then pnpm build; fi
-    if [ -f go.mod ]; then go build ./...; fi
+    @{{ in_each }} package.json "pnpm build"
+    @{{ in_each }} go.mod "go build ./..."
 
 # what CI runs
 ci: lint test build
