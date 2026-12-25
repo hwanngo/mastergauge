@@ -6,12 +6,12 @@ set -uo pipefail
 HOOK_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # lib/secret-paths.sh is resolved relative to HOOK_DIR at runtime
 if ! . "$HOOK_DIR/lib/secret-paths.sh" 2>/dev/null; then
-  printf '%s\n' '{"systemMessage":"touchstone: hooks/lib/secret-paths.sh missing — secret-path checks are unavailable, the Write guard is OFF"}'
+  printf '%s\n' '{"systemMessage":"mastergauge: hooks/lib/secret-paths.sh missing — secret-path checks are unavailable, the Write guard is OFF"}'
   exit 0
 fi
 
 if ! command -v jq >/dev/null 2>&1; then
-  printf '%s\n' '{"systemMessage":"touchstone: jq not installed — the Write guard is OFF"}'
+  printf '%s\n' '{"systemMessage":"mastergauge: jq not installed — the Write guard is OFF"}'
   exit 0
 fi
 
@@ -21,12 +21,12 @@ fi
 # manages the pairs), and there the docs live in the vendored submodule with no root `standards/`,
 # so every deny message pointed into thin air in the one environment the hooks are installed for.
 # Resolved from the hook's own location, not $PWD, so running an agent from a subdirectory cannot
-# flip it. Same runtime branch as hooks/touchstone-context.sh, for the same reason.
+# flip it. Same runtime branch as hooks/mastergauge-context.sh, for the same reason.
 STD="standards"
 _ts_repo="$(git -C "$HOOK_DIR" rev-parse --show-toplevel 2>/dev/null)" || _ts_repo=""
 [ -n "$_ts_repo" ] || _ts_repo="$HOOK_DIR/../.."
-if [ ! -d "$_ts_repo/standards" ] && [ -d "$_ts_repo/.touchstone/standards" ]; then
-  STD=".touchstone/standards"
+if [ ! -d "$_ts_repo/standards" ] && [ -d "$_ts_repo/.mastergauge/standards" ]; then
+  STD=".mastergauge/standards"
 fi
 
 input="$(cat)"
@@ -55,7 +55,7 @@ deny() {
 }
 
 if [ -n "$path" ] && is_secret_path "$path"; then
-  deny "touchstone: don't write a real .env/secret file — commit only *.example templates ($STD/practices/security.md)."
+  deny "mastergauge: don't write a real .env/secret file — commit only *.example templates ($STD/practices/security.md)."
 fi
 
 # is_fixture_path <path> — a throwaway test key under a fixtures/testdata DIRECTORY. Crypto, TLS
@@ -109,7 +109,7 @@ if ! is_fixture_path "$path"; then
     grep -qE -- "$PEM_RE" <<<"$glued" ||
     grep -qE -- "$PPK_RE" <<<"$content" ||
     grep -qE -- "$PPK_RE" <<<"$glued"; then
-    deny "touchstone: that looks like a private key — never write secrets into the repo ($STD/practices/security.md)."
+    deny "mastergauge: that looks like a private key — never write secrets into the repo ($STD/practices/security.md)."
   fi
 fi
 

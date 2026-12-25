@@ -1,6 +1,6 @@
 ---
 name: alpha-standards
-description: Use when writing alpha code in a touchstone repo.
+description: Use when writing alpha code in a mastergauge repo.
 license: MIT
 metadata:
   version: 0.1.0

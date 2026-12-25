@@ -1,15 +1,15 @@
 ---
 name: app-security-standards
-description: Use when writing or reviewing authentication, authorization, sessions/tokens (JWT/OAuth/OIDC), input validation, or anything touching the application attack surface in a touchstone repo. Invoke before adding a login/permission check, an API endpoint that handles user data, or when threat-modeling a new feature.
+description: Use when writing or reviewing authentication, authorization, sessions/tokens (JWT/OAuth/OIDC), input validation, or anything touching the application attack surface in a mastergauge repo. Invoke before adding a login/permission check, an API endpoint that handles user data, or when threat-modeling a new feature.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Application Security
 
-Full standard: **`standards/practices/app-security.md`** in the touchstone repo. (Supply-chain/secrets/
+Full standard: **`standards/practices/app-security.md`** in the mastergauge repo. (Supply-chain/secrets/
 CI live in `standards/practices/security.md`.) Load-bearing rules:
 
 ## Always

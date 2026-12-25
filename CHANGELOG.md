@@ -1,10 +1,10 @@
 # Changelog
 
-All notable changes to touchstone are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+All notable changes to mastergauge are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning: [SemVer](https://semver.org) applied to the *standards* — see [CONTRIBUTING.md](CONTRIBUTING.md#releases)
 for what bumps major/minor/patch.
 
-Consumers pin a version (`touchstone@vX.Y.Z`) and read this file when re-syncing to see what changed.
+Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncing to see what changed.
 
 ## [Unreleased]
 
@@ -55,21 +55,21 @@ found that failure mode **six times in its own eval system** before it found one
 All six agents in `agents/` are read-only reporters; `scripts/check-agents.sh` — which shipped in
 v0.2.0, not this cycle — validates every definition and fails on zero agents examined.
 
-### Changed — `level` is a conformance claim, not a target (read this if you already vendor touchstone)
+### Changed — `level` is a conformance claim, not a target (read this if you already vendor mastergauge)
 
 `standards/self-audit.md`'s "Maturity levels" section said *"Declare your **target** in
-`.touchstone.toml` (`level`)"*, while the rest of that file, and `agents/standards-auditor.md`, already
+`.mastergauge.toml` (`level`)"*, while the rest of that file, and `agents/standards-auditor.md`, already
 read the field as a statement of fact. One field, two meanings, and the permissive one is the one
 adopters copied. It now has a single definition:
 
-> `.touchstone.toml`'s `level` is a **conformance claim**, not a target: it declares the highest level
+> `.mastergauge.toml`'s `level` is a **conformance claim**, not a target: it declares the highest level
 > at which every applicable item is already ✅, **and it is false the moment that stops being true.**
 
 - **`0` is now a legal value**, meaning "conforms at no level". The maturity table defines L1–L4 only,
   so a repo with an open ❌ in L1 previously had nothing honest to write; the guidance is to say so
   plainly rather than rounding up to L1 because it is close.
 - **The kit's own `level` went 4 → 0.** Re-derived item-by-item against the L1 checklist; four open,
-  unwaived L1 fails, each now named inline in `.touchstone.toml`. The previous `4` was chosen under an
+  unwaived L1 fails, each now named inline in `.mastergauge.toml`. The previous `4` was chosen under an
   `UNREVIEWED` marker and had never been derived from anything.
 - **`scripts/init.sh` now scaffolds `level = 0` for new adopters, not `1`.** `init.sh` writes config;
   it verifies nothing, so `1` was a claim the tool had no basis to make on the adopter's behalf.
@@ -94,7 +94,7 @@ a migration note rather than a line in a list.
   `repo/`; `check-evals.sh`'s new leak check stops this from recurring silently, in this case or any
   other. No agent definition was edited — nothing proved `adoption-doctor` itself broken.
 - The same case's answer key matched on coincidence twice: a `required` entry that any justfile
-  finding mentioning both "justfile" and ".touchstone" could satisfy regardless of which defect it
+  finding mentioning both "justfile" and ".mastergauge" could satisfy regardless of which defect it
   described, and later an `optional` entry that absorbed three unrelated absence-findings because
   they happened to cite the same file path mid-sentence. Both tightened to substrings specific to
   their intended finding's actual wording.
@@ -225,10 +225,10 @@ positive), no other decision moved.
 ### Added — skills and plugin packaging
 
 - **`init.sh --with-skills`** installs a base set of skills plus the ones matching the repo's
-  manifests; `--skill NAME` adds one. Their `standards/` paths are rewritten to `.touchstone/`, which
+  manifests; `--skill NAME` adds one. Their `standards/` paths are rewritten to `.mastergauge/`, which
   a plain copy left pointing at files an adopter does not have.
 - **The plugin now carries the hooks** (`hooks/hooks.json`), active only in repos with a
-  `.touchstone.toml`, and the repo is its own marketplace (`.claude-plugin/marketplace.json`).
+  `.mastergauge.toml`, and the repo is its own marketplace (`.claude-plugin/marketplace.json`).
 
 ### Added — context management for agents
 
@@ -253,6 +253,16 @@ Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `h
   a byte-order mark before a key header.
 - **Two false denials removed:** `git commit -uno` (`-u` takes a value) and a `sudo` user named `git`.
 
+### Changed — the kit is now called mastergauge
+
+- **Renamed from touchstone**, before the first tagged release: several other coding-agent tools already
+  use that name. A master gauge is the reference that working gauges are checked against. Sections below
+  for 0.2.0 and 0.1.0 keep the old name.
+- **Adopters of an earlier commit:** rename `.touchstone.toml` to `.mastergauge.toml` and the `.touchstone/`
+  submodule to `.mastergauge/` (`git mv` both), then re-run `init.sh --force`. Review the diff: `--force`
+  also resets `level`, `waivers` and any file you customised. The plugin installs as
+  `mastergauge@mastergauge`; remove the old one first.
+
 ### Fixed — two scripts and seven pieces of advice an audit found wrong
 
 - **`init.sh --force` wrote through symlinks.** With `CLAUDE.md -> AGENTS.md` it replaced the repo's
@@ -270,7 +280,7 @@ Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `h
 ### Changed — GitHub Actions
 
 - `harden-runner` 2.24.1, `checkout` 7.0.1, `pnpm/action-setup` 6.1.1 and `setup-uv` 10.4.2, in place
-  of [#5](https://github.com/hwanngo/touchstone/pull/5). The CI template moves to `setup-uv` 10.4.2
+  of [#5](https://github.com/hwanngo/mastergauge/pull/5). The CI template moves to `setup-uv` 10.4.2
   and CodeQL Action v4 (v3 is deprecated this month).
 
 ### Added — evals for the other three agents, and decoys
@@ -294,7 +304,7 @@ Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `h
 ### Changed — the warn-only hooks cost less
 
 - **`nudge-ci`** speaks only when the working tree changed since its last reminder, not on every turn.
-- **`touchstone-context`** injects the hard rules at SessionStart only, not on every prompt.
+- **`mastergauge-context`** injects the hard rules at SessionStart only, not on every prompt.
 - **`audit-touched`** audits the edited file instead of all of them. `check-skills.sh` and
   `check-standards.sh` take an optional single target for this.
 - **Adopters: `templates/claude-settings.json` changed**, so `check-sync.sh` will report

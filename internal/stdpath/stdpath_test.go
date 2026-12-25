@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/hwanngo/touchstone/internal/stdpath"
+	"github.com/hwanngo/mastergauge/internal/stdpath"
 )
 
 // layoutAt builds <root>/<hookPath> plus the given directories directly under <root>, and returns
@@ -15,9 +15,9 @@ import (
 // hookPath is passed in because THE TWO INSTALLED DEPTHS DIFFER, and a helper that hard-codes one
 // of them hides the other from every gate. A hook SCRIPT sits at .claude/hooks/x.sh, two levels
 // below the repo root (hooks/block-secrets.sh's own `HOOK_DIR/../..`); the BINARY sits at
-// .claude/hooks/bin/touchstone-hook, THREE levels below it (docs/adr/0001-go-for-blocking-agent-
+// .claude/hooks/bin/mastergauge-hook, THREE levels below it (docs/adr/0001-go-for-blocking-agent-
 // hooks.md). The fallback was ported from the bash at two levels and answered `standards` for a
-// vendored adopter, where the bash hook beside it answered `.touchstone/standards`.
+// vendored adopter, where the bash hook beside it answered `.mastergauge/standards`.
 func layoutAt(t *testing.T, hookPath string, dirs ...string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -38,16 +38,16 @@ func layout(t *testing.T, dirs ...string) string {
 // The rows that would have caught the depth bug: the binary one level deeper than the scripts.
 // Reproduced in a built adopter layout with no resolvable git root before it was fixed — the
 // binary cited `standards/practices/collaboration.md` in its deny messages while the bash hook
-// in the directory above cited `.touchstone/standards/practices/collaboration.md`.
+// in the directory above cited `.mastergauge/standards/practices/collaboration.md`.
 func TestResolveFromTheBinaryDirThreeLevelsDown(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		dirs []string
 		want string
 	}{
-		{"adopter: vendored submodule only", []string{".touchstone/standards"}, ".touchstone/standards"},
+		{"adopter: vendored submodule only", []string{".mastergauge/standards"}, ".mastergauge/standards"},
 		{"kit: root standards only", []string{"standards"}, "standards"},
-		{"both present prefers standards", []string{"standards", ".touchstone/standards"}, "standards"},
+		{"both present prefers standards", []string{"standards", ".mastergauge/standards"}, "standards"},
 		{"neither present defaults to standards", nil, "standards"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -65,13 +65,13 @@ func TestResolveKitLayout(t *testing.T) {
 }
 
 func TestResolveAdopterLayout(t *testing.T) {
-	if got := stdpath.Resolve(layout(t, ".touchstone/standards")); got != ".touchstone/standards" {
+	if got := stdpath.Resolve(layout(t, ".mastergauge/standards")); got != ".mastergauge/standards" {
 		t.Fatalf("got %q", got)
 	}
 }
 
 func TestResolveBothPresentPrefersStandards(t *testing.T) {
-	if got := stdpath.Resolve(layout(t, "standards", ".touchstone/standards")); got != "standards" {
+	if got := stdpath.Resolve(layout(t, "standards", ".mastergauge/standards")); got != "standards" {
 		t.Fatalf("got %q", got)
 	}
 }
@@ -85,7 +85,7 @@ func TestResolveNeitherDefaultsToStandards(t *testing.T) {
 func TestResolveIgnoresWorkingDirectory(t *testing.T) {
 	hookDir := layout(t, "standards")
 	elsewhere := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(elsewhere, ".touchstone", "standards"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(elsewhere, ".mastergauge", "standards"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(elsewhere)

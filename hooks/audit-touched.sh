@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PostToolUse(Write|Edit|MultiEdit): when an agent edits a skills/*/SKILL.md or a
-# standards/<domain>/*.md, run the matching touchstone auditor and surface any violations right away —
+# standards/<domain>/*.md, run the matching mastergauge auditor and surface any violations right away —
 # the gap a commit-time gate can't cover, since an agent can write a malformed instruction file long
 # before a commit. Warn-only, fail-open: a missing auditor, jq, or any error lets the action proceed.
 # Only the edited file is audited; the full sweep is `just gates`, and takes seconds per run.
@@ -32,5 +32,5 @@ case "$path" in
 esac
 
 [ -n "$warn" ] || exit 0
-jq -n --arg w "$warn" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: ("touchstone audit — the instruction file you just edited has template/spec violations:\n" + $w + "\nFix them so the skill/standard stays conformant (scripts/check-skills.sh · scripts/check-standards.sh).")}}'
+jq -n --arg w "$warn" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: ("mastergauge audit — the instruction file you just edited has template/spec violations:\n" + $w + "\nFix them so the skill/standard stays conformant (scripts/check-skills.sh · scripts/check-standards.sh).")}}'
 exit 0

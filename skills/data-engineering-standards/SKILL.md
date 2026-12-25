@@ -1,15 +1,15 @@
 ---
 name: data-engineering-standards
-description: "Use when building analytics pipelines, dbt models, Airflow/Dagster DAGs, or warehouse/lakehouse SQL in a touchstone repo — medallion layering, ELT, idempotent/backfillable transforms, dimensional modeling, data tests/contracts, lineage, and PII governance. Triggers on dbt models, Dagster/Airflow DAGs, BigQuery/Snowflake/Databricks/DuckDB SQL, Iceberg/Delta tables, Kafka+Flink streaming. Boundary: OLTP schema/migrations/indexing live in database-standards; this owns analytical data movement."
+description: "Use when building analytics pipelines, dbt models, Airflow/Dagster DAGs, or warehouse/lakehouse SQL in a mastergauge repo — medallion layering, ELT, idempotent/backfillable transforms, dimensional modeling, data tests/contracts, lineage, and PII governance. Triggers on dbt models, Dagster/Airflow DAGs, BigQuery/Snowflake/Databricks/DuckDB SQL, Iceberg/Delta tables, Kafka+Flink streaming. Boundary: OLTP schema/migrations/indexing live in database-standards; this owns analytical data movement."
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Data Engineering
 
-Full standard: **`standards/platform/data-engineering.md`** in the touchstone repo. Defers async
+Full standard: **`standards/platform/data-engineering.md`** in the mastergauge repo. Defers async
 *architecture* to [standards/design/event-driven.md](../../standards/design/event-driven.md), pipeline instrumentation to
 [standards/platform/observability.md](../../standards/platform/observability.md), and PII rules to
 [standards/practices/data-privacy.md](../../standards/practices/data-privacy.md). Load-bearing rules:

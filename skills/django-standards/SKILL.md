@@ -1,10 +1,10 @@
 ---
 name: django-standards
-description: Use when building or reviewing a Django 5.x app in a touchstone repo — apps, settings, the ORM, DRF APIs, async, tasks, admin. Triggers on `django` in deps, `manage.py`, `settings.py`, `models.py`, `APIView`/viewsets. Language rules live in the python skill; this is the framework layer.
+description: Use when building or reviewing a Django 5.x app in a mastergauge repo — apps, settings, the ORM, DRF APIs, async, tasks, admin. Triggers on `django` in deps, `manage.py`, `settings.py`, `models.py`, `APIView`/viewsets. Language rules live in the python skill; this is the framework layer.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Django (framework)

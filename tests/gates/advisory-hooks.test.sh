@@ -96,7 +96,7 @@ assert_eq "audit-touched: quiet on a conforming skill" "" "$(audit "$K/skills/ru
 # --- wiring -------------------------------------------------------------------------------------
 S="$KIT/templates/claude-settings.json"
 assert_eq "settings: nothing is injected on every prompt" "null" "$(jq -c '.hooks.UserPromptSubmit' "$S")"
-assert_contains "settings: the hard rules still arrive at SessionStart" "touchstone-context.sh" "$(jq -c '.hooks.SessionStart' "$S")"
+assert_contains "settings: the hard rules still arrive at SessionStart" "mastergauge-context.sh" "$(jq -c '.hooks.SessionStart' "$S")"
 assert_contains "settings: nudge-ci records its baseline at SessionStart" "nudge-ci.sh" "$(jq -c '.hooks.SessionStart' "$S")"
 
 # The plugin wires the same hooks; only the command prefix may differ, or the two installs drift.
@@ -109,13 +109,13 @@ plugin_guard() { # <project dir> -> what the plugin's Bash guard says about a ba
     CLAUDE_PROJECT_DIR="$1" CLAUDE_PLUGIN_ROOT="$KIT" sh -c "$cmd"
 }
 mkdir -p "$TMP/adopted repo"
-: >"$TMP/adopted repo/.touchstone.toml"
-assert_contains "plugin guard denies in a repo that adopted touchstone" '"deny"' "$(plugin_guard "$TMP/adopted repo")"
+: >"$TMP/adopted repo/.mastergauge.toml"
+assert_contains "plugin guard denies in a repo that adopted mastergauge" '"deny"' "$(plugin_guard "$TMP/adopted repo")"
 assert_eq "plugin guard stays out of any other repo" "" "$(plugin_guard "$TMP/plain")"
 listed="$(jq -r '.agents[]' "$KIT/.claude-plugin/plugin.json" | sort)"
 shipped="$(cd "$KIT" && find ./agents -name '*.md' ! -name README.md | sort)"
 assert_eq "plugin.json lists every agent, and not agents/README.md" "$shipped" "$listed"
-assert_eq "marketplace.json offers this repo as the plugin" "touchstone ./" \
+assert_eq "marketplace.json offers this repo as the plugin" "mastergauge ./" \
   "$(jq -r '.plugins[] | "\(.name) \(.source)"' "$KIT/.claude-plugin/marketplace.json")"
 
 ts_report

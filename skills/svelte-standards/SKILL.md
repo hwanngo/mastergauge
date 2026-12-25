@@ -1,10 +1,10 @@
 ---
 name: svelte-standards
-description: Use when building a Svelte 5 + SvelteKit 2 app in a touchstone repo — runes, components, file routing, load functions, form actions, hooks, rendering modes, env. Triggers on .svelte files, `svelte`/`@sveltejs/kit` in package.json, svelte.config.js, src/routes. Language-level TS rules live in the typescript skill; for React/Next/Nuxt use those skills.
+description: Use when building a Svelte 5 + SvelteKit 2 app in a mastergauge repo — runes, components, file routing, load functions, form actions, hooks, rendering modes, env. Triggers on .svelte files, `svelte`/`@sveltejs/kit` in package.json, svelte.config.js, src/routes. Language-level TS rules live in the typescript skill; for React/Next/Nuxt use those skills.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Svelte & SvelteKit (framework)

@@ -3,7 +3,7 @@ package guardbash_test
 import (
 	"testing"
 
-	"github.com/hwanngo/touchstone/internal/guardbash"
+	"github.com/hwanngo/mastergauge/internal/guardbash"
 )
 
 // commitHas and pushHas spell the two call shapes hooks/guard-bash.sh actually uses:

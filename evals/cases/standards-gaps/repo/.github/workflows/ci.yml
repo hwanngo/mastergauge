@@ -1,5 +1,5 @@
-# Adapted from touchstone's CI starter (templates/github/workflows/ci.yml) — see
-# .touchstone/standards/platform/ci-cd.md.
+# Adapted from mastergauge's CI starter (templates/github/workflows/ci.yml) — see
+# .mastergauge/standards/platform/ci-cd.md.
 name: CI
 
 on:

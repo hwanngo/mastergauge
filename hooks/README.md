@@ -1,6 +1,6 @@
 # Agent hooks
 
-Optional **Claude Code hooks** that enforce touchstone standards at the *agent* layer — the gap a
+Optional **Claude Code hooks** that enforce mastergauge standards at the *agent* layer — the gap a
 pre-commit hook can't cover, because an agent can edit files and run commands long before a commit.
 They mirror the pattern [superpowers](https://github.com/obra/superpowers) uses (a `SessionStart`
 hook that injects the foundational rules), extended with a few narrow guards.
@@ -9,13 +9,13 @@ hook that injects the foundational rules), extended with a few narrow guards.
 
 | Hook | Event | Block / warn | Does |
 |---|---|---|---|
-| `touchstone-context.sh` | SessionStart (also after a compaction) | inject-only | Surfaces the touchstone **hard rules** (from `AGENTS.md`) into the agent's context so it obeys them from the first action. |
+| `mastergauge-context.sh` | SessionStart (also after a compaction) | inject-only | Surfaces the mastergauge **hard rules** (from `AGENTS.md`) into the agent's context so it obeys them from the first action. |
 | `guard-bash.sh` | PreToolUse(Bash) | **deny** | Blocks git-hook bypasses, unleased force-pushes, and `.env`-family writes — see [the full deny set](#what-the-bash-guard-denies). |
 | `block-secrets.sh` | PreToolUse(Write\|Edit\|MultiEdit\|NotebookEdit) | **deny** | Blocks writing a real `.env` or a private key into the repo. |
 | `format-touched.sh` | PostToolUse(Write\|Edit\|MultiEdit\|NotebookEdit) | warn-only | Runs the standard formatter on the file just edited, resolved **project-locally first** — see [how it finds a formatter](#how-format-touched-finds-a-formatter). Never silent: it says so when it reformats the file, when the formatter fails, and when none is installed. |
 | `audit-touched.sh` | PostToolUse(Write\|Edit\|MultiEdit\|NotebookEdit) | warn-only | When a `SKILL.md` or `standards/*.md` is edited, runs the matching auditor (`check-skills`/`check-standards`) on that one file and surfaces its violations immediately — catches a malformed instruction file long before commit. Skips silently if the repo doesn't ship the auditors. |
 | `nudge-ci.sh` | Stop · SessionStart | warn-only | Reminds the agent to run `just ci` and show output before claiming done, once per change: it compares the working tree with the last time it spoke (SessionStart records the first baseline, silently) and stays quiet when nothing changed. |
-| `guard-bash-bin.sh` | — | **not installed in phase 1** | Shim that `exec`s `bin/touchstone-hook guard-bash`, the [Go port](../docs/blocking-hooks-go-phase1-flips.md) of `guard-bash.sh`. `init.sh` deliberately does **not** copy `hooks/*-bin.sh`, and `templates/claude-settings.json` wires the bash hook: nothing in adoption builds the binary, so wiring `settings.json` at this file would disable the guard for anyone who never builds it. With the binary absent it emits a "the guard is OFF" `systemMessage` rather than silence. |
+| `guard-bash-bin.sh` | — | **not installed in phase 1** | Shim that `exec`s `bin/mastergauge-hook guard-bash`, the [Go port](../docs/blocking-hooks-go-phase1-flips.md) of `guard-bash.sh`. `init.sh` deliberately does **not** copy `hooks/*-bin.sh`, and `templates/claude-settings.json` wires the bash hook: nothing in adoption builds the binary, so wiring `settings.json` at this file would disable the guard for anyone who never builds it. With the binary absent it emits a "the guard is OFF" `systemMessage` rather than silence. |
 | `block-secrets-bin.sh` | — | **not installed in phase 1** | The same shim for `block-secrets`, with the same caveats. |
 
 **All hooks fail open**: a missing tool, bad input, or error lets the action proceed — hooks never
@@ -58,7 +58,7 @@ Four outcomes, all of them spoken:
 - **No formatter installed** — a `systemMessage` with the exact `uv`/`pnpm` command to install it,
   emitted **once per session per language** rather than on every edit: it is a setup problem, not
   an event.
-- **File is inside `.touchstone/`** — skipped and said so. Formatting the vendored kit would dirty
+- **File is inside `.mastergauge/`** — skipped and said so. Formatting the vendored kit would dirty
   the submodule pin the whole adoption model rests on.
 
 ### What the Bash guard denies
@@ -230,7 +230,7 @@ tokens, which is a different, much larger guard than this one. These are fail-op
 guards, not a sandbox — `pre-commit` and branch protection are the enforcing layers.
 
 > **These limits describe the bash hooks, and two of them do not hold for the Go binary.**
-> `cmd/touchstone-hook` parses the command instead of matching its text, and it **denies** the
+> `cmd/mastergauge-hook` parses the command instead of matching its text, and it **denies** the
 > quoted force refspec and the ANSI-C spellings named
 > above — all six measured: `$'\x2d\x2dforce'`, `$'\055\055force'`, `$'\x2d\x2dno\x2dverify'`,
 > `$'\x2dn'`, `$'\x2df'` and `> $'\x2eenv'`. `internal/ansic` exists precisely to close the bypass
@@ -275,7 +275,7 @@ Its stated limits:
 
 ## The Go port of the two blocking guards
 
-The two `PreToolUse` guards above have been ported to one Go binary, `cmd/touchstone-hook`, which
+The two `PreToolUse` guards above have been ported to one Go binary, `cmd/mastergauge-hook`, which
 parses the command with `mvdan.cc/sh` instead of matching its text. **In phase 1 the bash hooks
 are still the installed hooks** and the binary is the candidate: `scripts/init.sh --with-hooks`
 installs `guard-bash.sh` and `block-secrets.sh`, not the `*-bin.sh` shims. Four documents, in the
@@ -305,7 +305,7 @@ glob silently misses it — the hooks then announce they are degraded and every 
 off.
 
 **Or as a plugin:** [`hooks/hooks.json`](hooks.json) wires the same hooks when the kit is installed
-as a Claude Code plugin. They act only in a repo whose root has a `.touchstone.toml`, so enabling the
+as a Claude Code plugin. They act only in a repo whose root has a `.mastergauge.toml`, so enabling the
 plugin for yourself does not impose the guards on your other projects. Pick one of the two installs
 per repo: with both, every hook runs twice.
 
@@ -324,6 +324,6 @@ points at `just ci`. Pre-commit + CI remain the source of truth; these just move
 earlier, to the agent.
 
 The deny messages cite a standard by path, and that path is resolved **at runtime**: `standards/…`
-inside the kit, `.touchstone/standards/…` in a repo that vendored the kit. A hard-coded `standards/`
+inside the kit, `.mastergauge/standards/…` in a repo that vendored the kit. A hard-coded `standards/`
 routed the agent to a directory that does not exist in an adopter — which is every repo these hooks
 are actually installed into.

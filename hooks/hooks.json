@@ -1,5 +1,5 @@
 {
-  "description": "touchstone guardrails — active only in repos that carry a .touchstone.toml",
+  "description": "mastergauge guardrails — active only in repos that carry a .mastergauge.toml",
   "hooks": {
     "SessionStart": [
       {
@@ -7,12 +7,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.touchstone.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/touchstone-context.sh\"",
+            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.mastergauge.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/mastergauge-context.sh\"",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.touchstone.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/nudge-ci.sh\"",
+            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.mastergauge.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/nudge-ci.sh\"",
             "timeout": 5
           }
         ]
@@ -24,7 +24,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.touchstone.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.sh\"",
+            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.mastergauge.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-bash.sh\"",
             "timeout": 5
           }
         ]
@@ -34,7 +34,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.touchstone.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/block-secrets.sh\"",
+            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.mastergauge.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/block-secrets.sh\"",
             "timeout": 5
           }
         ]
@@ -46,12 +46,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.touchstone.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/format-touched.sh\"",
+            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.mastergauge.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/format-touched.sh\"",
             "timeout": 30
           },
           {
             "type": "command",
-            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.touchstone.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/audit-touched.sh\"",
+            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.mastergauge.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/audit-touched.sh\"",
             "timeout": 20
           }
         ]
@@ -62,7 +62,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.touchstone.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/nudge-ci.sh\"",
+            "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.mastergauge.toml\" ] || \"${CLAUDE_PLUGIN_ROOT}/hooks/nudge-ci.sh\"",
             "timeout": 5
           }
         ]

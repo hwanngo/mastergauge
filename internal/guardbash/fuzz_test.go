@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/hwanngo/touchstone/internal/guardbash"
+	"github.com/hwanngo/mastergauge/internal/guardbash"
 )
 
 // seedFloor is the fewest corpus files that may run as subtests. It is a floor on a corpus of

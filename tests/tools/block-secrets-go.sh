@@ -10,4 +10,4 @@
 set -uo pipefail
 
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec "${TOUCHSTONE_HOOK_BIN:-$DIR/../../bin/touchstone-hook}" block-secrets
+exec "${MASTERGAUGE_HOOK_BIN:-$DIR/../../bin/mastergauge-hook}" block-secrets

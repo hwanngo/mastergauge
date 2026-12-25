@@ -1,10 +1,10 @@
 ---
 name: rails-standards
-description: Use when building or reviewing a Ruby on Rails 8 app in a touchstone repo — structure, ActiveRecord, strong params, routing, Hotwire, jobs, caching, security. Triggers on `rails`/`railties` in the Gemfile, `config/routes.rb`, `app/models`, `app/controllers`, `db/migrate`. Ruby-language rules live in the ruby skill; this is the framework layer.
+description: Use when building or reviewing a Ruby on Rails 8 app in a mastergauge repo — structure, ActiveRecord, strong params, routing, Hotwire, jobs, caching, security. Triggers on `rails`/`railties` in the Gemfile, `config/routes.rb`, `app/models`, `app/controllers`, `db/migrate`. Ruby-language rules live in the ruby skill; this is the framework layer.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Ruby on Rails (framework)

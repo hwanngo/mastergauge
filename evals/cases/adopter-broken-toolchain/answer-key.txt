@@ -1,7 +1,7 @@
 required|.pre-commit-config.yaml|hook id
 required|justfile|vendored kit
 optional|git|not a git repository
-optional|.touchstone:|absent
+optional|.mastergauge:|absent
 optional|AGENTS.md|resolve
 optional|AGENTS.md|routing rules
 optional|scripts/init.sh|absent

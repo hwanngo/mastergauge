@@ -1,10 +1,10 @@
 ---
 name: fastapi-standards
-description: Use when building a FastAPI service in a touchstone repo — routers, dependencies, pydantic schemas, async endpoints, serving. Triggers on `fastapi` in pyproject/imports, `APIRouter`, `app = FastAPI()`. Language rules live in the python skill.
+description: Use when building a FastAPI service in a mastergauge repo — routers, dependencies, pydantic schemas, async endpoints, serving. Triggers on `fastapi` in pyproject/imports, `APIRouter`, `app = FastAPI()`. Language rules live in the python skill.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # FastAPI (framework)

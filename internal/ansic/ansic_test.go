@@ -3,7 +3,7 @@ package ansic_test
 import (
 	"testing"
 
-	"github.com/hwanngo/touchstone/internal/ansic"
+	"github.com/hwanngo/mastergauge/internal/ansic"
 )
 
 // decodeCases is shared with FuzzDecodeNeverPanics, which seeds itself from every input here:

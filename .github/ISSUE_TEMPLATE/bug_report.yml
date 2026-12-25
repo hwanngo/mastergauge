@@ -1,4 +1,4 @@
-# touchstone's own bug form. Adapted from templates/github/ISSUE_TEMPLATE/bug_report.yml:
+# mastergauge's own bug form. Adapted from templates/github/ISSUE_TEMPLATE/bug_report.yml:
 # the kit is bash + markdown, so the fields that matter are which surface misbehaved, the pinned
 # kit version, and the shell/OS — macOS still ships bash 3.2, which is the kit's floor and the
 # source of most portability bugs.
@@ -10,7 +10,7 @@ body:
     attributes:
       value: |
         Security issues do **not** belong here — report them privately via
-        [Report a vulnerability](https://github.com/hwanngo/touchstone/security/advisories/new).
+        [Report a vulnerability](https://github.com/hwanngo/mastergauge/security/advisories/new).
   - type: dropdown
     id: surface
     attributes:
@@ -43,8 +43,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: touchstone version
-      description: The VERSION file or the tag your .touchstone.toml pins.
+      label: mastergauge version
+      description: The VERSION file or the tag your .mastergauge.toml pins.
     validations: { required: true }
   - type: input
     id: env

@@ -12,7 +12,7 @@ before the first line of application code lands.
 ## Decision
 
 We will build on FastAPI, managed end-to-end with `uv` per
-[`standards/languages/python.md`](../../.touchstone/standards/README.md).
+[`standards/languages/python.md`](../../.mastergauge/standards/README.md).
 
 ## Consequences
 

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hwanngo/touchstone/internal/guardbash"
+	"github.com/hwanngo/mastergauge/internal/guardbash"
 )
 
 // mustParse parses command and fails the test if it does not parse. Every table below states an

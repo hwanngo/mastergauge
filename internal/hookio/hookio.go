@@ -1,4 +1,4 @@
-// Package hookio is the payload codec every touchstone-hook subcommand reads and writes through.
+// Package hookio is the payload codec every mastergauge-hook subcommand reads and writes through.
 //
 // Claude Code hands a PreToolUse hook one JSON object on stdin and reads the decision from
 // stdout. Allow is expressed as writing nothing, so there is deliberately no Allow function:

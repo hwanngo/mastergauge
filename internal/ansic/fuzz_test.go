@@ -3,7 +3,7 @@ package ansic_test
 import (
 	"testing"
 
-	"github.com/hwanngo/touchstone/internal/ansic"
+	"github.com/hwanngo/mastergauge/internal/ansic"
 )
 
 // FuzzDecodeNeverPanics guards the two properties a decoder on a hook's hot path must have on

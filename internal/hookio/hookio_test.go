@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hwanngo/touchstone/internal/hookio"
+	"github.com/hwanngo/mastergauge/internal/hookio"
 )
 
 func decode(t *testing.T, s string) hookio.Payload {

@@ -1,10 +1,10 @@
 ---
 name: nuxt-standards
-description: Use when building a Nuxt (Vue 3) app in a touchstone repo — pages/composables, rendering modes, data fetching, Nitro server routes, state. Triggers on `nuxt` in package.json, nuxt.config, pages/ + composables/. Language rules live in the typescript skill.
+description: Use when building a Nuxt (Vue 3) app in a mastergauge repo — pages/composables, rendering modes, data fetching, Nitro server routes, state. Triggers on `nuxt` in package.json, nuxt.config, pages/ + composables/. Language rules live in the typescript skill.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Nuxt (Vue 3 meta-framework)

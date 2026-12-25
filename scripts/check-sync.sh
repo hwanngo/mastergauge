@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# touchstone drift check — does a consuming repo still match the kit it adopted?
+# mastergauge drift check — does a consuming repo still match the kit it adopted?
 #   ./scripts/check-sync.sh [--target DIR] [--print-diverge DEST]
-# Compares the repo's pinned version (.touchstone.toml) and its copied template files against this
+# Compares the repo's pinned version (.mastergauge.toml) and its copied template files against this
 # kit. Exits non-zero if behind or drifted — wire it into CI to catch silent rot.
 #
 # Declared divergences. A managed file whose copy intentionally differs from the kit's source can be
-# declared in .touchstone.toml's optional `diverge` list, one entry per file, pinning the sha256 of
+# declared in .mastergauge.toml's optional `diverge` list, one entry per file, pinning the sha256 of
 # BOTH sides plus a human reason. That keeps the gate meaningful rather than turning it off: editing
 # either side breaks a pinned hash and fails until a human re-declares, a declaration whose two
 # files have become identical fails as stale, and undeclared drift fails exactly as before. Use
@@ -91,7 +91,7 @@ hooks/block-secrets.sh::.claude/hooks/block-secrets.sh
 hooks/format-touched.sh::.claude/hooks/format-touched.sh
 hooks/audit-touched.sh::.claude/hooks/audit-touched.sh
 hooks/nudge-ci.sh::.claude/hooks/nudge-ci.sh
-hooks/touchstone-context.sh::.claude/hooks/touchstone-context.sh
+hooks/mastergauge-context.sh::.claude/hooks/mastergauge-context.sh
 hooks/lib/secret-paths.sh::.claude/hooks/lib/secret-paths.sh
 "
 managed_list="$(printf '%s\n' "$managed" | sed '/^$/d')"
@@ -111,7 +111,7 @@ EOF
   return 0
 }
 
-marker="$TARGET/.touchstone.toml"
+marker="$TARGET/.mastergauge.toml"
 
 # The diverge list, one raw "dest :: destsha :: srcsha :: reason" string per line. A marker without
 # a `diverge` key yields the empty string, so adopters that never declare anything are untouched.
@@ -162,7 +162,7 @@ if [ -n "$PRINT_DIVERGE" ]; then
 fi
 
 if [ ! -f "$marker" ]; then
-  echo "no .touchstone.toml in $TARGET — run scripts/init.sh first" >&2
+  echo "no .mastergauge.toml in $TARGET — run scripts/init.sh first" >&2
   exit 2
 fi
 repo_ver="$(grep -E '^version' "$marker" | head -1 | sed -E 's/.*"([^"]+)".*/\1/')"

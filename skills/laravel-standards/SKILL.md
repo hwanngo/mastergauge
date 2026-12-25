@@ -1,10 +1,10 @@
 ---
 name: laravel-standards
-description: Use when building or reviewing a Laravel 11/12 app in a touchstone repo — structure, Eloquent, Form Requests, API Resources, queues, frontend, testing. Triggers on `laravel/framework` in composer.json, `artisan`, `app/Http/`, `routes/web.php|api.php`, `*FormRequest`/`JsonResource`. PHP-language rules live in the php skill; this is the framework layer.
+description: Use when building or reviewing a Laravel 11/12 app in a mastergauge repo — structure, Eloquent, Form Requests, API Resources, queues, frontend, testing. Triggers on `laravel/framework` in composer.json, `artisan`, `app/Http/`, `routes/web.php|api.php`, `*FormRequest`/`JsonResource`. PHP-language rules live in the php skill; this is the framework layer.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Laravel (framework)

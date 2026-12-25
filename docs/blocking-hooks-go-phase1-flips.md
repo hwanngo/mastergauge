@@ -3,7 +3,7 @@
 **Date:** 2026-12-10 · **Status:** phase 1 measured · **Spec:** [blocking-hooks-go-design.md](blocking-hooks-go-design.md)
 
 This is the ledger a maintainer reads before deciding whether to trust
-`cmd/touchstone-hook` in place of `hooks/guard-bash.sh` and `hooks/block-secrets.sh`. Every number
+`cmd/mastergauge-hook` in place of `hooks/guard-bash.sh` and `hooks/block-secrets.sh`. Every number
 and every decision below was re-measured on the commit this document lands in, against the live
 bash hooks and a freshly built binary. Nothing here is inherited from an earlier round's notes.
 
@@ -138,7 +138,7 @@ test's comment records a bash measurement, that measurement was re-run here.
 | parser | `mvdan.cc/sh/v3 v3.15.0` (`maxNesting = 10_000`) |
 | jq (the bash hooks' JSON) | jq-1.8.2 |
 | git (for "what does the real tool do") | git 2.54.0 (Apple Git-157) |
-| touchstone | VERSION 0.2.0 |
+| mastergauge | VERSION 0.2.0 |
 
 Three entries below are sensitive to this environment and say so:
 [O6](#o6-the-kelvin-sign-fold-locale-dependent) (locale),
@@ -174,7 +174,7 @@ Three entries below are sensitive to this environment and say so:
   still **deny**; 10 000 chained commands (9 999 `&&`, 80 020 bytes) **allow**. The 500-link chain
   the spec used as a negative control denies on both.
 - **It is a loud allow.** The binary emits
-  `{"systemMessage":"touchstone: this Bash command could not be parsed — the Bash guard is OFF for this call"}`
+  `{"systemMessage":"mastergauge: this Bash command could not be parsed — the Bash guard is OFF for this call"}`
   and no `permissionDecision`. Fail open is not fall silent.
 - **Suite coverage:** no bash suite row has this shape (longest corpus record is 95 bytes — see
   [1.4](#14-what-the-corpus-can-and-cannot-reach)). Pinned by

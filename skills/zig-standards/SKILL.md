@@ -1,15 +1,15 @@
 ---
 name: zig-standards
-description: Use when writing, reviewing, testing, formatting, or configuring any Zig code (.zig files, build.zig, build.zig.zon) in a touchstone repo — exact-version-pinned compiler (Zig is pre-1.0 and moving), zig fmt, zig build/test, comptime generics, explicit allocators, error unions, cross-compilation. Invoke before adding deps, touching memory/allocators, choosing a release mode, or wiring C interop. Not for cross-cutting supply-chain (security-standards) or pipeline (ci-cd-standards) concerns.
+description: Use when writing, reviewing, testing, formatting, or configuring any Zig code (.zig files, build.zig, build.zig.zon) in a mastergauge repo — exact-version-pinned compiler (Zig is pre-1.0 and moving), zig fmt, zig build/test, comptime generics, explicit allocators, error unions, cross-compilation. Invoke before adding deps, touching memory/allocators, choosing a release mode, or wiring C interop. Not for cross-cutting supply-chain (security-standards) or pipeline (ci-cd-standards) concerns.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Zig Standards
 
-Full standard: **`standards/languages/zig.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/languages/zig.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

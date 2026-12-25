@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for AI coding agents
 
 Tool-agnostic guidance for any AI assistant (Claude Code, Codex, Cursor, Copilot, Gemini, …)
-working in a repo that follows **touchstone**. Humans: see [`standards/`](standards/README.md).
+working in a repo that follows **mastergauge**. Humans: see [`standards/`](standards/README.md).
 
 > **The canonical standards live in [`standards/`](standards/README.md). Read the relevant one
 > before changing code.** This file is a summary, not a replacement.
@@ -33,7 +33,7 @@ working in a repo that follows **touchstone**. Humans: see [`standards/`](standa
    regenerating it and failing on any diff (e.g. `skills/CATALOG.md`). Shared, reviewed rule
    files (`AGENTS.md` + the per-tool pointers) ARE committed — see
    [standards/practices/collaboration.md](standards/practices/collaboration.md).
-10. **Don't disable the guardrails.** If this repo ships touchstone agent hooks (`.claude/hooks/`),
+10. **Don't disable the guardrails.** If this repo ships mastergauge agent hooks (`.claude/hooks/`),
     leave them on; never use `git --no-verify` or a bare `git push --force`.
 
 ## Before you say "done"

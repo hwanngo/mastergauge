@@ -71,7 +71,7 @@ Expected: FAIL — package does not compile, `Decode` undefined.
 
 - [ ] **Step 3: Write `go.mod`**
 
-Module path `github.com/hwanngo/touchstone`. `go 1.27.0`, `toolchain go1.27.4`. No require block yet.
+Module path `github.com/hwanngo/mastergauge`. `go 1.27.0`, `toolchain go1.27.4`. No require block yet.
 
 - [ ] **Step 4: Implement `hookio.go`**
 
@@ -146,21 +146,21 @@ git commit -m "feat(hooks): port the .env-family predicate to Go"
 
 ### Task 3: `internal/stdpath`
 
-Port of the `STD` resolution both bash guards duplicate: deny messages must point at the standards docs as they exist in an *adopting* repo, where they live under `.touchstone/standards`.
+Port of the `STD` resolution both bash guards duplicate: deny messages must point at the standards docs as they exist in an *adopting* repo, where they live under `.mastergauge/standards`.
 
 **Files:**
 - Create: `internal/stdpath/stdpath.go`, `internal/stdpath/stdpath_test.go`
 
 **Interfaces:**
-- Produces: `func Resolve(hookDir string) string` — returns `"standards"` or `".touchstone/standards"`.
+- Produces: `func Resolve(hookDir string) string` — returns `"standards"` or `".mastergauge/standards"`.
 
-Behaviour, from `hooks/block-secrets.sh:26-32`: find the repo root with `git -C <hookDir> rev-parse --show-toplevel`; on failure fall back to `<hookDir>/../..`; if that root has no `standards/` **and** does have `.touchstone/standards/`, return `".touchstone/standards"`, else `"standards"`. Resolved from the hook's own directory, never `$PWD`, so running the agent from a subdirectory cannot flip it.
+Behaviour, from `hooks/block-secrets.sh:26-32`: find the repo root with `git -C <hookDir> rev-parse --show-toplevel`; on failure fall back to `<hookDir>/../..`; if that root has no `standards/` **and** does have `.mastergauge/standards/`, return `".mastergauge/standards"`, else `"standards"`. Resolved from the hook's own directory, never `$PWD`, so running the agent from a subdirectory cannot flip it.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```go
 func TestResolveKitLayout(t *testing.T)          // t.TempDir with standards/ -> "standards"
-func TestResolveAdopterLayout(t *testing.T)      // .touchstone/standards/ only -> ".touchstone/standards"
+func TestResolveAdopterLayout(t *testing.T)      // .mastergauge/standards/ only -> ".mastergauge/standards"
 func TestResolveNeitherDefaultsToStandards(t *testing.T) // empty dir -> "standards"
 func TestResolveIgnoresWorkingDirectory(t *testing.T)    // t.Chdir elsewhere, result unchanged
 ```
@@ -191,7 +191,7 @@ git commit -m "feat(hooks): resolve the standards docs path for deny messages"
 ### Task 4: `internal/blocksecrets` and its subcommand
 
 **Files:**
-- Create: `internal/blocksecrets/blocksecrets.go`, `internal/blocksecrets/blocksecrets_test.go`, `cmd/touchstone-hook/main.go`
+- Create: `internal/blocksecrets/blocksecrets.go`, `internal/blocksecrets/blocksecrets_test.go`, `cmd/mastergauge-hook/main.go`
 - Create: `tests/tools/block-secrets-go.sh`
 - Read for reference: `hooks/block-secrets.sh`, `tests/hooks/block-secrets.test.sh`
 
@@ -199,7 +199,7 @@ git commit -m "feat(hooks): resolve the standards docs path for deny messages"
 - Consumes: `hookio.Payload`, `hookio.Deny`, `secretpath.IsSecret`, `stdpath.Resolve`.
 - Produces:
   - `func Decide(p hookio.Payload, std string) (reason string, deny bool)`
-  - `cmd/touchstone-hook` dispatching `block-secrets`; unknown subcommand ⇒ `hookio.Notice` and exit 0.
+  - `cmd/mastergauge-hook` dispatching `block-secrets`; unknown subcommand ⇒ `hookio.Notice` and exit 0.
   - `--version`, printing the `main.version` value the build stamps in. Task 12's install test asserts it matches the `VERSION` file, so it must exist here.
 
 Two rules, in order. First: a secret **path** (`.tool_input.file_path` or `.notebook_path`) denies with the `security.md` message from `hooks/block-secrets.sh:68`. Second: unless the path has a `fixtures`/`testdata`/`test-fixtures`/`__fixtures__` **path component**, a private key in the content denies with the message from `hooks/block-secrets.sh:106`. Content is matched in two views of `Payload.Content` — joined with `"\n"` and joined with `""` — and **both views against both patterns**. Testing the glued view against only one pattern was a live defect; `hooks/block-secrets.sh` records it.
@@ -246,7 +246,7 @@ Three lines: locate the built binary relative to the script, `exec` it with `blo
 
 - [ ] **Step 6: Replay the existing bash suite against the binary**
 
-Run: `go build -o /tmp/th ./cmd/touchstone-hook && HOOK=tests/tools/block-secrets-go.sh bash tests/hooks/block-secrets.test.sh`
+Run: `go build -o /tmp/th ./cmd/mastergauge-hook && HOOK=tests/tools/block-secrets-go.sh bash tests/hooks/block-secrets.test.sh`
 Expected: every row passes. Any row that does not is a port bug, not a finding.
 
 - [ ] **Step 7: Commit**
@@ -520,7 +520,7 @@ The parity gate.
 
 **Files:**
 - Create: `internal/guardbash/decide.go`, `internal/guardbash/decide_test.go`, `tests/tools/guard-bash-go.sh`
-- Modify: `cmd/touchstone-hook/main.go`
+- Modify: `cmd/mastergauge-hook/main.go`
 
 **Interfaces:**
 - Produces: `func Decide(command string, std string) (reason string, deny bool, notice string)` — `notice` is non-empty when the command could not be parsed.
@@ -549,7 +549,7 @@ Same three-line shape as Task 4's shim, with `guard-bash`.
 
 - [ ] **Step 5: Replay the full decision table against the binary**
 
-Run: `go build -o /tmp/th ./cmd/touchstone-hook && HOOK=tests/tools/guard-bash-go.sh bash tests/hooks/guard-bash.test.sh`
+Run: `go build -o /tmp/th ./cmd/mastergauge-hook && HOOK=tests/tools/guard-bash-go.sh bash tests/hooks/guard-bash.test.sh`
 Expected: all 343 rows pass (196 deny, 147 allow), and no row reports a `STDERR:` sentinel.
 
 Any failing row is a port bug. Do not reclassify one as an intended improvement here — Task 14 is where flips are triaged, against the whole corpus rather than one row.
@@ -618,11 +618,11 @@ git commit -m "test(hooks): fuzz the Bash guard from the existing corpus"
 - Create: `hooks/guard-bash-bin.sh`, `hooks/block-secrets-bin.sh`
 
 **Interfaces:**
-- Consumes: `cmd/touchstone-hook`.
+- Consumes: `cmd/mastergauge-hook`.
 
-`justfile` gains `build` (and `fmt` and `setup` while there, which `standards/practices/collaboration.md` §5 requires and `.touchstone.toml` lists as an open L1 failure). `build` runs `go build` with the flags from Global Constraints.
+`justfile` gains `build` (and `fmt` and `setup` while there, which `standards/practices/collaboration.md` §5 requires and `.mastergauge.toml` lists as an open L1 failure). `build` runs `go build` with the flags from Global Constraints.
 
-`init.sh --with-hooks` builds the binary from the kit into `.claude/hooks/bin/touchstone-hook` — never inside `.touchstone/`, because dirtying the submodule breaks the pin the adoption model rests on. Go missing is a **warning that names the install command**, and `init.sh` continues: hooks are opt-in and the rest of init is still useful.
+`init.sh --with-hooks` builds the binary from the kit into `.claude/hooks/bin/mastergauge-hook` — never inside `.mastergauge/`, because dirtying the submodule breaks the pin the adoption model rests on. Go missing is a **warning that names the install command**, and `init.sh` continues: hooks are opt-in and the rest of init is still useful.
 
 The two `*-bin.sh` shims are what `settings.json` points at, and they exist for exactly one reason: a missing binary must not hand Claude Code silence. Each is four lines — binary present ⇒ `exec` it with its subcommand; absent ⇒ print the fixed `systemMessage` that the guard is OFF, exit 0. The message is a constant string, so no `jq` re-enters the blocking path.
 
@@ -633,7 +633,7 @@ The two `*-bin.sh` shims are what `settings.json` points at, and they exist for 
 #   - `just build` produces a binary that answers `--version` with the VERSION file's contents
 #   - the shim allows (empty stdout, exit 0) and emits a systemMessage when the binary is absent
 #   - the shim's decision matches the binary's when it is present
-#   - init.sh --with-hooks --dry-run never names a path inside .touchstone/
+#   - init.sh --with-hooks --dry-run never names a path inside .mastergauge/
 ```
 
 - [ ] **Step 2: Run it to verify it fails**
@@ -664,7 +664,7 @@ git commit -m "build(hooks): build the hook binary during adoption"
 ### Task 13: CI
 
 **Files:**
-- Modify: `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.touchstone.toml`
+- Modify: `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.mastergauge.toml`
 
 A `go` job following the six existing jobs' conventions exactly: `step-security/harden-runner`, `actions/checkout` and `actions/setup-go`, **each pinned by SHA with a trailing version comment** — the repo's own `workflows` job runs zizmor and pinact, so an unpinned action fails the kit's own gate. `setup-go` takes its version from `go.mod`, so CI and local builds agree by construction.
 
@@ -672,7 +672,7 @@ Steps: `gofumpt -l` (empty output), `golangci-lint` from `templates/golangci.yml
 
 Two changes that are easy to miss and silent when missed:
 - Add `go` to `ci-required`'s `needs:` **and** bump its `EXPECTED: 6` to `7`. The counter exists so a stale value fails loudly; a job absent from `needs:` is green and gates nothing.
-- `.github/dependabot.yml` gains the `gomod` ecosystem. That file is a declared `diverge` entry against the adopter template, so re-declare it with `bash scripts/check-sync.sh --print-diverge .github/dependabot.yml` and paste the emitted line into `.touchstone.toml`. The same applies to `ci.yml` and `justfile`.
+- `.github/dependabot.yml` gains the `gomod` ecosystem. That file is a declared `diverge` entry against the adopter template, so re-declare it with `bash scripts/check-sync.sh --print-diverge .github/dependabot.yml` and paste the emitted line into `.mastergauge.toml`. The same applies to `ci.yml` and `justfile`.
 
 - [ ] **Step 1: Add the `go` job to `.github/workflows/ci.yml`**
 
@@ -682,7 +682,7 @@ Four steps in the job: `gofumpt -l`, `golangci-lint`, `go test ./...`, and the t
 
 - [ ] **Step 3: Add the `gomod` ecosystem to `.github/dependabot.yml`, then re-declare its divergence**
 
-Run: `bash scripts/check-sync.sh --print-diverge .github/dependabot.yml` and paste the emitted line into `.touchstone.toml`, replacing the stale entry. Do the same for `ci.yml`.
+Run: `bash scripts/check-sync.sh --print-diverge .github/dependabot.yml` and paste the emitted line into `.mastergauge.toml`, replacing the stale entry. Do the same for `ci.yml`.
 
 - [ ] **Step 4: Verify the aggregator count locally**
 
@@ -697,7 +697,7 @@ Expected: `(none undeclared)`
 - [ ] **Step 6: Commit and push, then confirm CI is green**
 
 ```bash
-git add .github/ .touchstone.toml
+git add .github/ .mastergauge.toml
 git commit -m "ci(hooks): lint, test and replay the Go hook binary"
 git push
 ```
@@ -717,7 +717,7 @@ The phase-1 exit gate. Everything before this proves the Go guard passes the tes
 
 - [ ] **Step 1: Run the differential harness**
 
-Run: `go build -o /tmp/th ./cmd/touchstone-hook && bash tests/tools/diff-decisions.sh hooks/guard-bash.sh tests/tools/guard-bash-go.sh`
+Run: `go build -o /tmp/th ./cmd/mastergauge-hook && bash tests/tools/diff-decisions.sh hooks/guard-bash.sh tests/tools/guard-bash-go.sh`
 Expected: a list of inputs whose decisions differ — possibly empty.
 
 Confirm the harness's own positive controls fired: it must report a corpus above `MIN_CORPUS`, at least `MIN_DENIES` denials from revision B, and a `CONTROL_CMD` denied by **both**. A run that reports none of these compared nothing, and an empty diff from it is vacuous.

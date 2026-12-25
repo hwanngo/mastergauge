@@ -1,15 +1,15 @@
 ---
 name: event-driven-standards
-description: "Use when designing message/queue/stream flows, producers or consumers, an outbox, or event schemas in a touchstone repo — picking a broker, delivery semantics, idempotency, ordering, DLQs, and schema evolution. Triggers on Kafka/SQS/SNS/RabbitMQ/Pulsar, consumer/producer code, outbox tables, CloudEvents/Avro/Protobuf schemas. Boundary: retry/backoff/DLQ *mechanics* live in resilience-standards; this owns the messaging architecture."
+description: "Use when designing message/queue/stream flows, producers or consumers, an outbox, or event schemas in a mastergauge repo — picking a broker, delivery semantics, idempotency, ordering, DLQs, and schema evolution. Triggers on Kafka/SQS/SNS/RabbitMQ/Pulsar, consumer/producer code, outbox tables, CloudEvents/Avro/Protobuf schemas. Boundary: retry/backoff/DLQ *mechanics* live in resilience-standards; this owns the messaging architecture."
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Event-Driven & Messaging
 
-Full standard: **`standards/design/event-driven.md`** in the touchstone repo. Layers on
+Full standard: **`standards/design/event-driven.md`** in the mastergauge repo. Layers on
 [standards/design/architecture.md](../../standards/design/architecture.md) (sync vs async) and defers failure mechanics
 to [standards/design/resilience.md](../../standards/design/resilience.md). Load-bearing rules:
 

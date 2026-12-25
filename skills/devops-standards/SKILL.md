@@ -1,15 +1,15 @@
 ---
 name: devops-standards
-description: Use when writing or editing infrastructure-as-code (Terraform/OpenTofu), Kubernetes manifests, GitOps/Argo/Flux config, Helm/Kustomize, deployment pipelines, or observability/SRE setup in a repo that follows touchstone. Invoke before changing how a service is deployed or run.
+description: Use when writing or editing infrastructure-as-code (Terraform/OpenTofu), Kubernetes manifests, GitOps/Argo/Flux config, Helm/Kustomize, deployment pipelines, or observability/SRE setup in a repo that follows mastergauge. Invoke before changing how a service is deployed or run.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # DevOps / Platform / SRE Standards
 
-Full standard: **`standards/platform/devops.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/platform/devops.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

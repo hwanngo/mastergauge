@@ -6,7 +6,7 @@ import (
 
 	"mvdan.cc/sh/v3/syntax"
 
-	"github.com/hwanngo/touchstone/internal/ansic"
+	"github.com/hwanngo/mastergauge/internal/ansic"
 )
 
 // Word is one argv word of one command, flattened to the text a program would receive.

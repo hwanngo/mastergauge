@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Assertion primitives for the touchstone test suite.
+# Assertion primitives for the mastergauge test suite.
 # Sourced by tests/**/*.test.sh — never executed directly.
 # Counters live in the sourcing shell so a test file's final ts_report is accurate.
 

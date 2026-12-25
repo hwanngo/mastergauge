@@ -19,8 +19,8 @@ target-version = "py312"   # gates UP/FA rewrites to your supported floor
 line-length = 88
 # The vendored kit is a pinned submodule gated by its own CI. ruff formats Python inside Markdown
 # fences too, so without this a `ruff format .` rewrites tracked files inside the pin. `just lint`
-# and `just fmt` pass `--extend-exclude .touchstone` as well; this covers a bare `ruff` invocation.
-extend-exclude = [".touchstone"]
+# and `just fmt` pass `--extend-exclude .mastergauge` as well; this covers a bare `ruff` invocation.
+extend-exclude = [".mastergauge"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "C4", "UP", "SIM", "PT", "S", "RUF",
@@ -32,7 +32,7 @@ select = ["E", "F", "W", "I", "B", "C4", "UP", "SIM", "PT", "S", "RUF",
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config"
-testpaths = ["tests"]                # never collect out of .touchstone/ — the vendored kit
+testpaths = ["tests"]                # never collect out of .mastergauge/ — the vendored kit
 xfail_strict = true              # an xfail that passes = failure
 filterwarnings = ["error"]       # deprecations become red CI (add a documented allowlist as needed)
 markers = [

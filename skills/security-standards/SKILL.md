@@ -1,15 +1,15 @@
 ---
 name: security-standards
-description: Use when handling secrets, dependencies, CI/supply-chain, SBOM/signing, or web-app security in a repo that follows touchstone. Invoke before adding a dependency, wiring CI, handling credentials, or shipping a build artifact.
+description: Use when handling secrets, dependencies, CI/supply-chain, SBOM/signing, or web-app security in a repo that follows mastergauge. Invoke before adding a dependency, wiring CI, handling credentials, or shipping a build artifact.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Security & Supply-Chain Standards
 
-Full standard: **`standards/practices/security.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/practices/security.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

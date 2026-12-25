@@ -1,10 +1,10 @@
 ---
 name: demo-standards
-description: Use when editing demo code in a touchstone fixture repo, a deliberately ordinary description that is long enough to clear the forty character minimum.
+description: Use when editing demo code in a mastergauge fixture repo, a deliberately ordinary description that is long enough to clear the forty character minimum.
 license: MIT
 metadata:
   version: 0.1.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # demo standards

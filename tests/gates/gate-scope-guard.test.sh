@@ -4,15 +4,15 @@
 #
 # The defect, found only by adopting the kit into an outside repo: check-{agents,links,skill-quality,
 # skills,standards}.sh each `cd "$(dirname "$0")/.."` and scan the repo they live in. Run the way an
-# adopter naturally would — `./.touchstone/scripts/check-links.sh` from the consuming repo — they
+# adopter naturally would — `./.mastergauge/scripts/check-links.sh` from the consuming repo — they
 # walked the vendored kit and printed "All internal links resolve." while the adopter's own
 # deliberately-broken link sat unexamined a directory away. Every one of those gates was green, and
 # every one of them was green about somebody else's files.
 #
 # WHY THE GUARD IS POSITIONAL, AND WHY THAT MATTERS HERE. The obvious implementation — "refuse
-# unless I am the real touchstone repo" — would also refuse inside every temp fixture tree the rest
+# unless I am the real mastergauge repo" — would also refuse inside every temp fixture tree the rest
 # of this suite builds by copying a gate into one, taking hundreds of rows red for a reason that has
-# nothing to do with the defect. So the guard keys on POSITION: a root named `.touchstone`, or a root
+# nothing to do with the defect. So the guard keys on POSITION: a root named `.mastergauge`, or a root
 # sitting inside another git work tree. Rows 3 and 4 below assert each of those two signals fires on
 # its OWN, and rows 5-6 assert the fixture shape (neither signal) still runs — that last pair is the
 # control which proves this gate cannot silently become "refuse always".
@@ -72,7 +72,7 @@ run_gate() {
     GATE_RC=99
     return 0
   fi
-  GATE_OUT="$(cd "$TMP" && TOUCHSTONE_ALLOW_NESTED="$allow" bash "$root/scripts/$gate.sh" 2>&1)"
+  GATE_OUT="$(cd "$TMP" && MASTERGAUGE_ALLOW_NESTED="$allow" bash "$root/scripts/$gate.sh" 2>&1)"
   GATE_RC=$?
 }
 
@@ -89,32 +89,32 @@ assert_refuses() {
 }
 
 # --- rows 1-2: the real adopter shape — BOTH signals present -------------------------------------
-# A git repo containing a `.touchstone` directory: exactly what bootstrap.sh produces.
+# A git repo containing a `.mastergauge` directory: exactly what bootstrap.sh produces.
 HOST="$TMP/host"
 mkdir -p "$HOST"
 git init -q "$HOST"
 for g in $GATES; do
-  plant "$HOST/.touchstone" "$g"
+  plant "$HOST/.mastergauge" "$g"
 done
 for g in $GATES; do
-  assert_refuses "adopter layout: $g" "$HOST/.touchstone" "$g"
+  assert_refuses "adopter layout: $g" "$HOST/.mastergauge" "$g"
 done
 
-# --- row 3: the NAME signal alone — a `.touchstone` dir with no host repo above it ---------------
+# --- row 3: the NAME signal alone — a `.mastergauge` dir with no host repo above it ---------------
 # Proves the basename test is load-bearing on its own, so a vendored copy is caught even where the
 # host is not a git work tree (a tarball export, a worktree-less deployment).
-NAMEONLY="$TMP/nogit/.touchstone"
+NAMEONLY="$TMP/nogit/.mastergauge"
 plant "$NAMEONLY" check-links
-assert_refuses "name signal alone (.touchstone, no host repo): check-links" "$NAMEONLY" check-links
+assert_refuses "name signal alone (.mastergauge, no host repo): check-links" "$NAMEONLY" check-links
 
 # --- row 4: the NESTING signal alone — an ordinarily-named dir inside another git work tree ------
-# Proves an adopter that vendors the kit under some other path (vendor/touchstone, tools/kit) is
+# Proves an adopter that vendors the kit under some other path (vendor/mastergauge, tools/kit) is
 # caught too, rather than the guard only recognising one hard-coded directory name.
 NESTHOST="$TMP/nesthost"
 mkdir -p "$NESTHOST"
 git init -q "$NESTHOST"
-plant "$NESTHOST/vendor/touchstone" check-links
-assert_refuses "nesting signal alone (vendor/touchstone in a host repo): check-links" "$NESTHOST/vendor/touchstone" check-links
+plant "$NESTHOST/vendor/mastergauge" check-links
+assert_refuses "nesting signal alone (vendor/mastergauge in a host repo): check-links" "$NESTHOST/vendor/mastergauge" check-links
 
 # --- rows 5-6: THE CONTROL — a plain fixture tree must still run ---------------------------------
 # This is the row that keeps the guard honest. Every other gate test in this suite copies a gate
@@ -128,7 +128,7 @@ refused="no"
 case "$GATE_OUT" in
 *"$REFUSAL"*) refused="yes" ;;
 esac
-assert_eq "control: a bare fixture tree (no .touchstone name, no host repo) is NOT refused" "no" "$refused"
+assert_eq "control: a bare fixture tree (no .mastergauge name, no host repo) is NOT refused" "no" "$refused"
 assert_eq "control: it fails on its own terms instead (no markdown to check)" "1" "$GATE_RC"
 
 # A fixture tree that is ITSELF a git repo — the other shape tests build (check-sync's fixtures do
@@ -146,13 +146,13 @@ assert_eq "control: a fixture tree that is its own git repo is NOT refused" "no"
 # --- row 7: the documented escape hatch ----------------------------------------------------------
 # For the one honest case position cannot distinguish: a kit clone that merely happens to sit inside
 # an unrelated git repo. Asserted so it cannot rot into a flag that does nothing.
-run_gate "$NESTHOST/vendor/touchstone" check-links 1
+run_gate "$NESTHOST/vendor/mastergauge" check-links 1
 escaped="no"
 case "$GATE_OUT" in
 *"$REFUSAL"*) escaped="no" ;;
 *) escaped="yes" ;;
 esac
-assert_eq "TOUCHSTONE_ALLOW_NESTED=1 overrides the refusal" "yes" "$escaped"
+assert_eq "MASTERGAUGE_ALLOW_NESTED=1 overrides the refusal" "yes" "$escaped"
 
 # --- row 8: the adopter-facing gate is NOT caught by any of this ---------------------------------
 # check-sync.sh takes a --target and is meant to be run from the adopter; if the guard had been

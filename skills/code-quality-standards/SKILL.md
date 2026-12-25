@@ -1,15 +1,15 @@
 ---
 name: code-quality-standards
-description: "Use when writing, refactoring, or reviewing any code in a touchstone repo regardless of language — naming, function/file size, single responsibility, simplicity (KISS/YAGNI/DRY), guard clauses, error-handling philosophy, comments, and anti-sprawl. Boundary: per-language formatting/linting lives in the language skills (python/go/shell/…); PR/review process in code-review; test doubles in testing-strategy."
+description: "Use when writing, refactoring, or reviewing any code in a mastergauge repo regardless of language — naming, function/file size, single responsibility, simplicity (KISS/YAGNI/DRY), guard clauses, error-handling philosophy, comments, and anti-sprawl. Boundary: per-language formatting/linting lives in the language skills (python/go/shell/…); PR/review process in code-review; test doubles in testing-strategy."
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Code Quality (practice)
 
-Full standard: **`standards/practices/code-quality.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/practices/code-quality.md`** in the mastergauge repo. This skill inlines the
 load-bearing, language-agnostic rules so it stays useful when installed standalone in
 `~/.claude/skills/`:
 

@@ -1,15 +1,15 @@
 ---
 name: observability-standards
-description: Use when adding instrumentation, OpenTelemetry/OTLP/Collector config, metrics or structured logging, distributed tracing, dashboards, alert rules, or SLOs/error budgets in a touchstone repo — covers the three signals, cardinality discipline, and burn-rate alerting. Invoke before wiring telemetry or paging. NOT the deploy-time infra (Prometheus/Grafana operators, k8s) — that's devops-standards.
+description: Use when adding instrumentation, OpenTelemetry/OTLP/Collector config, metrics or structured logging, distributed tracing, dashboards, alert rules, or SLOs/error budgets in a mastergauge repo — covers the three signals, cardinality discipline, and burn-rate alerting. Invoke before wiring telemetry or paging. NOT the deploy-time infra (Prometheus/Grafana operators, k8s) — that's devops-standards.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Observability Standards
 
-Full standard: **`standards/platform/observability.md`** in the touchstone repo (canonical home for
+Full standard: **`standards/platform/observability.md`** in the mastergauge repo (canonical home for
 telemetry; infra wiring lives in `standards/platform/devops.md`). This skill inlines the
 load-bearing rules so it stays useful standalone in `~/.claude/skills/`:
 

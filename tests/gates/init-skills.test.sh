@@ -10,14 +10,14 @@ ROOT="$(cd -P "$DIR/../.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-new_repo() { # <name> — a repo with the working-tree kit vendored at .touchstone
-  mkdir -p "$TMP/$1/.touchstone"
+new_repo() { # <name> — a repo with the working-tree kit vendored at .mastergauge
+  mkdir -p "$TMP/$1/.mastergauge"
   (cd "$ROOT" && tar -cf - VERSION AGENTS.md .editorconfig .gitattributes templates hooks scripts standards skills) |
-    (cd "$TMP/$1/.touchstone" && tar -xf -)
+    (cd "$TMP/$1/.mastergauge" && tar -xf -)
 }
-init() { bash "$TMP/$1/.touchstone/scripts/init.sh" --target "$TMP/$1" "${@:2}" 2>&1; }
+init() { bash "$TMP/$1/.mastergauge/scripts/init.sh" --target "$TMP/$1" "${@:2}" 2>&1; }
 skills_in() { (cd "$TMP/$1/.claude/skills" 2>/dev/null && find . -name SKILL.md | sed 's#^\./##; s#/SKILL.md##; s#-standards$##' | LC_ALL=C sort | xargs); }
-BASE="ci-cd code-quality git-workflow security testing-strategy touchstone"
+BASE="ci-cd code-quality git-workflow mastergauge security testing-strategy"
 
 new_repo empty
 init empty >/dev/null
@@ -26,7 +26,7 @@ init empty --with-skills --dry-run >/dev/null
 assert_eq "--dry-run writes no skill" "" "$(skills_in empty)"
 out="$(init empty --with-skills --with-hooks)"
 assert_eq "no stack: the base set only (the installed hooks do not count as a shell project)" "$BASE" "$(skills_in empty)"
-assert_contains "the install is reported" "place  .claude/skills/touchstone/SKILL.md" "$out"
+assert_contains "the install is reported" "place  .claude/skills/mastergauge/SKILL.md" "$out"
 
 new_repo web
 mkdir -p "$TMP/web/apps/api" "$TMP/web/node_modules/x"
@@ -35,7 +35,7 @@ printf '[project]\ndependencies = ["fastapi>=0.1", "django-stubs"]\n' >"$TMP/web
 printf 'module x\n' >"$TMP/web/node_modules/x/go.mod"
 init web --with-skills --skill caching-standards >/dev/null
 assert_eq "monorepo: detected stacks, nested ones included, plus --skill" \
-  "accessibility caching ci-cd code-quality fastapi git-workflow next python react security testing-strategy touchstone typescript" "$(skills_in web)"
+  "accessibility caching ci-cd code-quality fastapi git-workflow mastergauge next python react security testing-strategy typescript" "$(skills_in web)"
 printf 'mine\n' >"$TMP/web/.claude/skills/react-standards/SKILL.md"
 init web --with-skills >/dev/null
 assert_eq "a re-run keeps an edited skill" "mine" "$(cat "$TMP/web/.claude/skills/react-standards/SKILL.md")"
@@ -67,7 +67,7 @@ for f in .claude/skills/*/SKILL.md; do
     [ -n "$p" ] || continue
     links=$((links + 1))
     [ -e "$p" ] || dead="$dead $f:$p"
-  done <<<"$(grep -oE '(^|[^/])\.touchstone/standards/[A-Za-z0-9/_-]+\.md' "$f" | sed 's/^[^.]*//')"
+  done <<<"$(grep -oE '(^|[^/])\.mastergauge/standards/[A-Za-z0-9/_-]+\.md' "$f" | sed 's/^[^.]*//')"
 done
 assert_eq "every rewritten link and path opens a file in the adopter" "" "$dead"
 assert_eq "…and there were paths to check" "yes" "$([ "$links" -ge 100 ] && echo yes || echo "no ($links)")"

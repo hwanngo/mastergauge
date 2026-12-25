@@ -35,7 +35,7 @@ fingerprint() (
 )
 
 now="$(fingerprint)" || now=""
-state="${TMPDIR:-/tmp}/touchstone-nudge.$session"
+state="${TMPDIR:-/tmp}/mastergauge-nudge.$session"
 last="$(cat "$state" 2>/dev/null)" || last=""
 
 if [ "$event" = "SessionStart" ]; then

@@ -3,7 +3,7 @@ package secretpath_test
 import (
 	"testing"
 
-	"github.com/hwanngo/touchstone/internal/secretpath"
+	"github.com/hwanngo/mastergauge/internal/secretpath"
 )
 
 func TestIsSecret(t *testing.T) {

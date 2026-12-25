@@ -1,6 +1,6 @@
 # Security Policy
 
-touchstone is a repository of engineering standards, agent hooks, and quality gates that other
+mastergauge is a repository of engineering standards, agent hooks, and quality gates that other
 repositories adopt as a pinned submodule. It runs no service and holds no user data — but it does
 ship code that executes on developer machines and in CI, and that code is what this policy covers.
 
@@ -9,7 +9,7 @@ ship code that executes on developer machines and in CI, and that code is what t
 **Do not open a public issue for a security report.**
 
 Use GitHub's private vulnerability reporting:
-[**Report a vulnerability**](https://github.com/hwanngo/touchstone/security/advisories/new)
+[**Report a vulnerability**](https://github.com/hwanngo/mastergauge/security/advisories/new)
 (repository → *Security* → *Advisories* → *Report a vulnerability*).
 
 No email address is published here on purpose. Private reporting keeps the report, the discussion,

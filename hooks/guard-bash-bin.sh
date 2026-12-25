@@ -14,7 +14,7 @@
 # THE BINARY. Nothing in adoption builds it: `just build` does, and init.sh does not run it, so
 # an adopter who switched the wiring over today would get this message in place of a guard. That
 # switch is a phase-2 step, and building the binary during adoption has to come first.
-BIN="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/bin/touchstone-hook"
+BIN="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/bin/mastergauge-hook"
 [ -x "$BIN" ] && exec "$BIN" guard-bash
-printf '%s\n' '{"systemMessage":"touchstone: the guard-bash hook binary is missing, so the Bash guard is OFF. Build it into .claude/hooks/bin/touchstone-hook (see cmd/touchstone-hook)"}'
+printf '%s\n' '{"systemMessage":"mastergauge: the guard-bash hook binary is missing, so the Bash guard is OFF. Build it into .claude/hooks/bin/mastergauge-hook (see cmd/mastergauge-hook)"}'
 exit 0

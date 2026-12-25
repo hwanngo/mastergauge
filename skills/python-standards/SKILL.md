@@ -1,15 +1,15 @@
 ---
 name: python-standards
-description: Use when writing, reviewing, testing, formatting, or configuring any Python code in a repo that follows touchstone (uv, ruff, pytest, Pyright). Invoke before adding deps, editing tests, touching imports/sys.path, or changing deterministic output.
+description: Use when writing, reviewing, testing, formatting, or configuring any Python code in a repo that follows mastergauge (uv, ruff, pytest, Pyright). Invoke before adding deps, editing tests, touching imports/sys.path, or changing deterministic output.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Python Standards
 
-Full standard: **`standards/languages/python.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/languages/python.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

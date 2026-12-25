@@ -3,7 +3,7 @@
 #
 # Two defects, both found only from outside the kit:
 #
-# P1-7 templates/github/workflows/ci.yml checked out with no `submodules:` key, so `.touchstone/`
+# P1-7 templates/github/workflows/ci.yml checked out with no `submodules:` key, so `.mastergauge/`
 #   did not exist in an adopter's CI. The README tells adopters to wire check-sync.sh into CI and
 #   the template had no such job — and worse, the stack gates walked a different tree in CI than on
 #   a developer's machine, so CI went green on exactly the paths that failed locally. A green badge
@@ -47,26 +47,26 @@ assert_eq "ci.yml: the template really has checkout steps to inspect" "at least 
 assert_eq "ci.yml: every checkout fetches the vendored kit" "$checkouts" "$with_subs"
 
 # The drift gate the README tells adopters to wire in.
-assert_eq "ci.yml: there is a touchstone-sync job" "1" \
-  "$(awk '/^[ \t]+touchstone-sync:[ \t]*$/ { n++ } END { print n + 0 }' "$CI")"
+assert_eq "ci.yml: there is a mastergauge-sync job" "1" \
+  "$(awk '/^[ \t]+mastergauge-sync:[ \t]*$/ { n++ } END { print n + 0 }' "$CI")"
 assert_eq "ci.yml: the sync job runs check-sync.sh" "at least 1" \
   "$(
-    n="$(awk '/\.touchstone\/scripts\/check-sync\.sh/ { n++ } END { print n + 0 }' "$CI")"
+    n="$(awk '/\.mastergauge\/scripts\/check-sync\.sh/ { n++ } END { print n + 0 }' "$CI")"
     if [ "$n" -ge 1 ]; then echo "at least 1"; else echo "none"; fi
   )"
 
-# A missing .touchstone/ must fail loudly. `check-sync.sh || true`, or a bare invocation that a
+# A missing .mastergauge/ must fail loudly. `check-sync.sh || true`, or a bare invocation that a
 # shell would skip, would put the job back to reporting success on a tree it never saw.
-assert_contains "ci.yml: a missing .touchstone/ fails the sync job rather than passing it" \
-  "exit 1" "$(awk '/touchstone-sync:/,/^  python:/' "$CI")"
+assert_contains "ci.yml: a missing .mastergauge/ fails the sync job rather than passing it" \
+  "exit 1" "$(awk '/mastergauge-sync:/,/^  python:/' "$CI")"
 
 # The aggregator is the one required status check; a job outside its `needs:` gates nothing.
 needs_line="$(awk '/^[ \t]+needs:[ \t]*\[/ { print }' "$CI" | tail -1)"
-assert_contains "ci.yml: ci-required gates on the sync job too" "touchstone-sync" "$needs_line"
+assert_contains "ci.yml: ci-required gates on the sync job too" "mastergauge-sync" "$needs_line"
 
 # The Python job must lint the same tree `just lint` does, or CI and local disagree again.
 assert_eq "ci.yml: the python job scopes ruff the way the justfile does" "2" \
-  "$(awk '/uv run ruff/ && /--extend-exclude .touchstone/ { n++ } END { print n + 0 }' "$CI")"
+  "$(awk '/uv run ruff/ && /--extend-exclude .mastergauge/ { n++ } END { print n + 0 }' "$CI")"
 
 # Every `uses:` must name a ref that EXISTS. The kit ships these tag-pinned by design, so the
 # adopter can run `pinact run` once and get SHAs resolved against their own repo — but pinact stops
@@ -139,6 +139,6 @@ assert_eq "pyproject-snippet.toml: every dev dependency carries a version floor"
 
 # ruff must not be able to walk the vendored kit even when invoked bare.
 assert_eq "pyproject-snippet.toml: [tool.ruff] excludes the vendored kit" "1" \
-  "$(awk '/^extend-exclude/ && /\.touchstone/ { n++ } END { print n + 0 }' "$SNIP")"
+  "$(awk '/^extend-exclude/ && /\.mastergauge/ { n++ } END { print n + 0 }' "$SNIP")"
 
 ts_report

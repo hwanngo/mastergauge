@@ -1,10 +1,10 @@
 ---
 name: demo-standards
-description: "Use when editing demo code in a touchstone fixture repo. Boundary: the closing quote is backslash-escaped, so this scalar is never terminated.\"
+description: "Use when editing demo code in a mastergauge fixture repo. Boundary: the closing quote is backslash-escaped, so this scalar is never terminated.\"
 license: MIT
 metadata:
   version: 0.1.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # demo standards

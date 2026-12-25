@@ -11,7 +11,7 @@ layout, the policy substrate, how parity is proven, and what lands in which phas
 |---|---|
 | `hooks/guard-bash.sh` (1117 lines) | `hooks/format-touched.sh` (183) |
 | `hooks/block-secrets.sh` (107) | `hooks/audit-touched.sh` (35) |
-| `hooks/lib/secret-paths.sh` (58) | `hooks/touchstone-context.sh` (33) |
+| `hooks/lib/secret-paths.sh` (58) | `hooks/mastergauge-context.sh` (33) |
 | | `hooks/nudge-ci.sh` (13) |
 
 1282 lines in, 264 left in bash. The two in-scope hooks are exactly the two that **deny**; the
@@ -40,7 +40,7 @@ does not close it, because the guard still never executes the command).
 
 ```text
 go.mod                          module path + Go/toolchain pin (§4)
-cmd/touchstone-hook/main.go     subcommand dispatch, stdin→stdout, recover() → fail-open
+cmd/mastergauge-hook/main.go     subcommand dispatch, stdin→stdout, recover() → fail-open
 internal/hookio/                payload decode + decision encode; replaces all jq use
 internal/secretpath/            the .env-family definition; one source for both guards
 internal/guardbash/             Bash-command policy over the mvdan.cc/sh AST
@@ -50,8 +50,8 @@ internal/blocksecrets/          Write/Edit/MultiEdit/NotebookEdit path + content
 Invocation, one subcommand per hook event:
 
 ```text
-touchstone-hook guard-bash       # PreToolUse(Bash)
-touchstone-hook block-secrets    # PreToolUse(Write|Edit|MultiEdit|NotebookEdit)
+mastergauge-hook guard-bash       # PreToolUse(Bash)
+mastergauge-hook block-secrets    # PreToolUse(Write|Edit|MultiEdit|NotebookEdit)
 ```
 
 The I/O contract is unchanged from the bash hooks: read the hook payload as JSON on stdin, write
@@ -75,7 +75,7 @@ decision JSON on stdout, **always exit 0**. Two invariants carry over verbatim f
   ecosystem moves it from then on.
 - Build flags are not optional, they are the standard's: `CGO_ENABLED=0`, `-trimpath`,
   `-ldflags "-s -w -X main.version=<VERSION>"`, with `VERSION` read from the kit's `VERSION` file
-  so `touchstone-hook --version` matches the submodule pin an adopter vendored.
+  so `mastergauge-hook --version` matches the submodule pin an adopter vendored.
 
 ## 5. Policy substrate: what the AST changes
 
@@ -169,7 +169,7 @@ an unpinned action fails the kit's own gate.
 
 `justfile` grows `build` (and `fmt`/`setup` while there), which is also what
 `standards/practices/collaboration.md` §5's task-runner contract requires of every repo and which
-`.touchstone.toml` lists as an open L1 failure. `.github/dependabot.yml` gains the `gomod`
+`.mastergauge.toml` lists as an open L1 failure. `.github/dependabot.yml` gains the `gomod`
 ecosystem; because the kit's dependabot config is a declared `diverge` entry against the adopter
 template, that change must be re-declared with `scripts/check-sync.sh --print-diverge`.
 
@@ -179,12 +179,12 @@ template, that change must be re-declared with `scripts/check-sync.sh --print-di
 adopter's `.claude/hooks/`. It gains a build step:
 
 ```text
-.touchstone/ (pinned submodule, source)  →  go build  →  .claude/hooks/bin/touchstone-hook
+.mastergauge/ (pinned submodule, source)  →  go build  →  .claude/hooks/bin/mastergauge-hook
 ```
 
 Four requirements on that step, each for a stated reason:
 
-- **Output never goes inside `.touchstone/`.** Writing into the submodule dirties the pin the
+- **Output never goes inside `.mastergauge/`.** Writing into the submodule dirties the pin the
   adoption model rests on — the same reason `format-touched.sh` refuses to format files there.
 - **`.claude/hooks/bin/` is gitignored in the adopter repo.** It is a build artifact.
 - **Go missing is a warning, not a failure.** `init.sh` prints the exact install command and
@@ -199,7 +199,7 @@ Four requirements on that step, each for a stated reason:
 
 ## 9. What this closes, and what it does not
 
-`.touchstone.toml` names four open L1 conformance failures holding the kit at `level = 0`:
+`.mastergauge.toml` names four open L1 conformance failures holding the kit at `level = 0`:
 
 | L1 failure | Effect of this work |
 |---|---|
@@ -243,4 +243,4 @@ The bash hooks remain, as the differential baseline.
 **Phase 2** — command substitution and ANSI-C quoting analyzed; the deferred flips from phase 1
 landed as intended changes, each documented with its corpus input; `hooks/README.md`'s "NOT
 analyzed" paragraph rewritten to say what *is* now analyzed and what still is not; the three bash
-files deleted; `.touchstone.toml` re-derived.
+files deleted; `.mastergauge.toml` re-derived.

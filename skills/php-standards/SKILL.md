@@ -1,15 +1,15 @@
 ---
 name: php-standards
-description: Use when writing, reviewing, testing, formatting, or configuring any modern PHP (8.3/8.4) code in a touchstone repo — covers Composer, strict_types, PHPStan, Pint, Pest, and PHP-FPM/OPcache. Triggers on .php files, composer.json/composer.lock, phpstan.neon, pint.json. Not Laravel/Symfony framework specifics or the OWASP Top 10 (see app-security).
+description: Use when writing, reviewing, testing, formatting, or configuring any modern PHP (8.3/8.4) code in a mastergauge repo — covers Composer, strict_types, PHPStan, Pint, Pest, and PHP-FPM/OPcache. Triggers on .php files, composer.json/composer.lock, phpstan.neon, pint.json. Not Laravel/Symfony framework specifics or the OWASP Top 10 (see app-security).
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # PHP Standards
 
-Full standard: **`standards/languages/php.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/languages/php.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

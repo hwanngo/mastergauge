@@ -38,15 +38,15 @@ import (
 // these were extracted from the bash file rather than retyped, and the extraction was diffed
 // against the rendered Go strings.
 const (
-	envBypassReason = "touchstone: don't disable git hooks via the environment (HUSKY=0/SKIP=…) — " +
+	envBypassReason = "mastergauge: don't disable git hooks via the environment (HUSKY=0/SKIP=…) — " +
 		"fix the failing gate instead (%s/practices/collaboration.md)."
-	hooksPathReason = "touchstone: don't bypass git hooks by pointing core.hooksPath elsewhere — " +
+	hooksPathReason = "mastergauge: don't bypass git hooks by pointing core.hooksPath elsewhere — " +
 		"fix the failing gate instead (%s/practices/collaboration.md)."
-	noVerifyReason = "touchstone: don't bypass git hooks with --no-verify — " +
+	noVerifyReason = "mastergauge: don't bypass git hooks with --no-verify — " +
 		"fix the failing gate instead (%s/practices/collaboration.md)."
-	shortNReason = "touchstone: don't bypass git hooks with -n — " +
+	shortNReason = "mastergauge: don't bypass git hooks with -n — " +
 		"fix the failing gate instead (%s/practices/collaboration.md)."
-	forceReason = "touchstone: use 'git push --force-with-lease', " +
+	forceReason = "mastergauge: use 'git push --force-with-lease', " +
 		"never a bare --force/-f or a +refspec (%s/practices/collaboration.md)."
 )
 

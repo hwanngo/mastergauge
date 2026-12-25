@@ -93,7 +93,7 @@ jobs:
           diff -q /tmp/catalog.md skills/CATALOG.md \
             || { echo "skills/CATALOG.md is stale — run: bash scripts/gen-skill-catalog.sh > skills/CATALOG.md"; exit 1; }
 
-      # The kit self-adopts (.touchstone.toml at the root), so its own drift gate has to run here
+      # The kit self-adopts (.mastergauge.toml at the root), so its own drift gate has to run here
       # too — self-adoption that only `just ci` verifies locally is theatre. Last in the job: the
       # steps above regenerate and validate content this one then hashes.
       - name: Self-adoption drift gate
@@ -174,7 +174,7 @@ jobs:
       - name: Run test suite
         run: bash tests/run.sh
 
-  # The Go hook binary (cmd/touchstone-hook). `just test` above is bash-only, so nothing in the
+  # The Go hook binary (cmd/mastergauge-hook). `just test` above is bash-only, so nothing in the
   # `tests` job runs the binary: the two parity replays below are what checks that the Go
   # port decides the way the bash hooks do. They need the built binary, hence build-then-replay in
   # one job. Tool versions are pinned (gofumpt v0.12.0, golangci-lint v2.16.0, the versions this
@@ -220,7 +220,7 @@ jobs:
       # the recipe produces. The replays exit nonzero on any divergence and pin their pass counts,
       # so a suite that quietly ran fewer rows fails rather than passing.
       - name: Build the hook binary
-        run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o bin/touchstone-hook ./cmd/touchstone-hook
+        run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o bin/mastergauge-hook ./cmd/mastergauge-hook
 
       # The install gate, which ran NOWHERE in CI until this step existed. It gated its binary
       # rows on `command -v just`, `just` is not on ubuntu-latest, and tests/run.sh (the `tests`
@@ -228,7 +228,7 @@ jobs:
       # work, that `--version` equals VERSION, or that `init.sh --with-hooks` keeps the shims out
       # of an adopter's .claude/hooks/. It belongs in this job because this job already has Go and
       # has just built the binary with the same flags `just build` uses; the gate finds that
-      # binary at bin/touchstone-hook and runs its rows without needing `just` at all.
+      # binary at bin/mastergauge-hook and runs its rows without needing `just` at all.
       #
       # Driven through tests/run.sh, not `bash <file>`, for two reasons: the test files end in
       # `ts_report`, whose printf exits 0 whatever the tally says, so a direct invocation is green

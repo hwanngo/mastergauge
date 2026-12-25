@@ -1,10 +1,10 @@
 ---
 name: spring-boot-standards
-description: Use when building a Spring Boot 3.x service (Java or Kotlin) in a touchstone repo — structure, DI, typed config, web/validation, JPA, transactions, security, testing. Triggers on `org.springframework.boot` deps, `@SpringBootApplication`, `application.yml`/`application.properties`. JVM language rules live in the java-kotlin skill.
+description: Use when building a Spring Boot 3.x service (Java or Kotlin) in a mastergauge repo — structure, DI, typed config, web/validation, JPA, transactions, security, testing. Triggers on `org.springframework.boot` deps, `@SpringBootApplication`, `application.yml`/`application.properties`. JVM language rules live in the java-kotlin skill.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Spring Boot (framework)

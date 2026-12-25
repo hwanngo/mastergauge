@@ -1,15 +1,15 @@
 ---
-name: touchstone
-description: Use at the START of any non-trivial task in a repository that follows touchstone (look for AGENTS.md + a standards/ folder, or a .touchstone marker). Establishes the universal hard rules and routes to the right per-stack standard. Invoke before editing code, config, CI, or committing.
+name: mastergauge
+description: Use at the START of any non-trivial task in a repository that follows mastergauge (look for AGENTS.md + a standards/ folder, or a .mastergauge marker). Establishes the universal hard rules and routes to the right per-stack standard. Invoke before editing code, config, CI, or committing.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
-# touchstone — universal rules & router
+# mastergauge — universal rules & router
 
-This repo follows **touchstone**. Read `AGENTS.md` and the relevant `standards/*.md`. The hard rules
+This repo follows **mastergauge**. Read `AGENTS.md` and the relevant `standards/*.md`. The hard rules
 below apply to every task regardless of stack; the per-stack skills carry the details.
 
 ## Hard rules (always)

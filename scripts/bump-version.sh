@@ -27,10 +27,10 @@ done
 [ -f templates/SKILL.md ] && { sed -i.bak -E "/^---[[:space:]]*\$/,/^---[[:space:]]*\$/ s/^([[:space:]]+version:[[:space:]]*).*/\1$new/" templates/SKILL.md && rm -f templates/SKILL.md.bak; }
 [ -f .claude-plugin/plugin.json ] && { sed -i.bak -E "s/(\"version\":[[:space:]]*\")[^\"]*(\")/\1$new\2/" .claude-plugin/plugin.json && rm -f .claude-plugin/plugin.json.bak; }
 
-# .touchstone.toml is the self-adoption marker check-sync.sh keys on, and its own comment promises
+# .mastergauge.toml is the self-adoption marker check-sync.sh keys on, and its own comment promises
 # this script keeps the version in lockstep. Until this line existed that promise was false, and the
 # first bump after self-adoption would have left the marker on the old version.
-[ -f .touchstone.toml ] && { sed -i.bak -E "s/^(version[[:space:]]*=[[:space:]]*\")[^\"]*(\")/\1$new\2/" .touchstone.toml && rm -f .touchstone.toml.bak; }
+[ -f .mastergauge.toml ] && { sed -i.bak -E "s/^(version[[:space:]]*=[[:space:]]*\")[^\"]*(\")/\1$new\2/" .mastergauge.toml && rm -f .mastergauge.toml.bak; }
 
 # skills/CATALOG.md is GENERATED and embeds the version once per skill, and
 # .github/workflows/ci.yml regenerates it and `diff -q`s it against the committed copy. Bumping

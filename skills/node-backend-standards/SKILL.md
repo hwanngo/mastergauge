@@ -1,10 +1,10 @@
 ---
 name: node-backend-standards
-description: Use when building or reviewing a Node.js backend service in TypeScript in a touchstone repo — Fastify/NestJS/Express APIs, layering, config, validation, errors, graceful shutdown, streams, security, testing. Triggers on `fastify`/`@nestjs/*`/`express` in package.json and server-side `.ts` (server.ts, app.ts, route/service/repository files). For React/Next/Nuxt UIs use those skills; TS-language rules live in the typescript skill.
+description: Use when building or reviewing a Node.js backend service in TypeScript in a mastergauge repo — Fastify/NestJS/Express APIs, layering, config, validation, errors, graceful shutdown, streams, security, testing. Triggers on `fastify`/`@nestjs/*`/`express` in package.json and server-side `.ts` (server.ts, app.ts, route/service/repository files). For React/Next/Nuxt UIs use those skills; TS-language rules live in the typescript skill.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Node.js Backend (framework)

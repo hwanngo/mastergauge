@@ -20,30 +20,30 @@
 # check-links.sh: it always scans the repo it lives in. Run it FROM a fixture directory and it
 # still walks the repo the script physically sits inside — so tests/gates/check-evals.test.sh
 # copies this script INTO each fixture tree before invoking it, exactly the way an adopting repo
-# carries its own copy under .touchstone/scripts/. Running the gate against a fixture without
+# carries its own copy under .mastergauge/scripts/. Running the gate against a fixture without
 # relocating it first would silently re-certify this kit instead of the fixture under test.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 
 # --- scope guard: never certify a repo this gate has not opened ---------------------------------
-# This gate scans the repo it LIVES in (the `cd` above), by design: it audits touchstone's own
-# eval cases. Invoked the way an adopter would — `./.touchstone/scripts/check-evals.sh` from a
+# This gate scans the repo it LIVES in (the `cd` above), by design: it audits mastergauge's own
+# eval cases. Invoked the way an adopter would — `./.mastergauge/scripts/check-evals.sh` from a
 # consuming repo — it therefore walks the vendored kit and prints a confident green about files that
 # are not the caller's. That is worse than having no gate, so refuse instead of passing.
 #
-# The test is POSITIONAL, never identity. "Am I the real touchstone repo?" would also refuse inside
+# The test is POSITIONAL, never identity. "Am I the real mastergauge repo?" would also refuse inside
 # every temp fixture tree that tests/gates/*.test.sh builds by copying this script into one, taking
 # hundreds of rows red for the wrong reason. A vendored copy inside a host repo is recognised by its
-# own root being named `.touchstone`, or by that root sitting inside ANOTHER git work tree; a plain
-# clone and a fixture tree match neither. TOUCHSTONE_ALLOW_NESTED=1 overrides, for the one honest
+# own root being named `.mastergauge`, or by that root sitting inside ANOTHER git work tree; a plain
+# clone and a fixture tree match neither. MASTERGAUGE_ALLOW_NESTED=1 overrides, for the one honest
 # case the second test cannot distinguish: a kit clone that merely sits inside an unrelated repo.
-if [ "${TOUCHSTONE_ALLOW_NESTED:-0}" != "1" ]; then
+if [ "${MASTERGAUGE_ALLOW_NESTED:-0}" != "1" ]; then
   _ts_root="$(pwd -P)"
   _ts_base="$(basename "$_ts_root")"
   _ts_up="$(dirname "$_ts_root")"
   _ts_host=""
   case "$_ts_base" in
-  .touchstone) _ts_host="$_ts_up" ;;
+  .mastergauge) _ts_host="$_ts_up" ;;
   esac
   if [ -z "$_ts_host" ]; then
     _ts_host="$(git -C "$_ts_up" rev-parse --show-toplevel 2>/dev/null)" || _ts_host=""
@@ -52,13 +52,13 @@ if [ "${TOUCHSTONE_ALLOW_NESTED:-0}" != "1" ]; then
     {
       echo "check-evals: refusing to run — it would report on the wrong repository."
       echo "  This gate always scans the repo it lives in: $_ts_root"
-      echo "  That is a vendored touchstone checkout inside: $_ts_host"
+      echo "  That is a vendored mastergauge checkout inside: $_ts_host"
       echo "  So a verdict from here describes the KIT's files and never opens yours. A green would mean nothing."
-      echo "  check-{agents,evals,links,skill-quality,skills,standards}.sh are touchstone's OWN CI gates, not adopter gates."
-      echo "  From a repo that adopted touchstone you want:"
-      echo "    ./.touchstone/scripts/check-sync.sh   is my copy of the kit still in sync? (the adopter-facing gate)"
+      echo "  check-{agents,evals,links,skill-quality,skills,standards}.sh are mastergauge's OWN CI gates, not adopter gates."
+      echo "  From a repo that adopted mastergauge you want:"
+      echo "    ./.mastergauge/scripts/check-sync.sh   is my copy of the kit still in sync? (the adopter-facing gate)"
       echo "    just ci                               my own repo's gates"
-      echo "  Kit developers: TOUCHSTONE_ALLOW_NESTED=1 if your kit clone merely sits inside another git repo."
+      echo "  Kit developers: MASTERGAUGE_ALLOW_NESTED=1 if your kit clone merely sits inside another git repo."
     } >&2
     exit 2
   fi
@@ -192,7 +192,7 @@ for case_dir in evals/cases/*/; do
   # beside the case (readable by a human and by this gate, never by an agent pointed at repo/).
   #
   # Markers deliberately EXCLUDE a bare "fixture": some cases vendor real standards content into
-  # repo/.touchstone/ (e.g. self-audit.md's "tests self-skip when fixtures absent"), which uses
+  # repo/.mastergauge/ (e.g. self-audit.md's "tests self-skip when fixtures absent"), which uses
   # that word in its ordinary pytest-fixture sense — a bare-word marker would flag genuine content
   # as a leak it is not. "fixture repo" and "(fixture)" catch every leak this kit has actually
   # shipped without that false positive.

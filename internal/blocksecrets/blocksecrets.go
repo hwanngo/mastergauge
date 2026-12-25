@@ -13,8 +13,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/hwanngo/touchstone/internal/hookio"
-	"github.com/hwanngo/touchstone/internal/secretpath"
+	"github.com/hwanngo/mastergauge/internal/hookio"
+	"github.com/hwanngo/mastergauge/internal/secretpath"
 )
 
 // The private-key matcher, widened in three directions and anchored in one. (Written as a
@@ -67,7 +67,7 @@ func Decide(p hookio.Payload, std string) (string, bool) {
 	// `[ -n "$path" ] && is_secret_path "$path"` in the bash guard; the emptiness test is the
 	// predicate's own job here, since secretpath.IsSecret("") is false.
 	if secretpath.IsSecret(path) {
-		return "touchstone: don't write a real .env/secret file — commit only *.example templates (" +
+		return "mastergauge: don't write a real .env/secret file — commit only *.example templates (" +
 			std + "/practices/security.md).", true
 	}
 
@@ -88,7 +88,7 @@ func Decide(p hookio.Payload, std string) (string, bool) {
 	// alternative, in the one place the second view was supposed to cover.
 	for _, view := range []string{strings.Join(p.Content, "\n"), strings.Join(p.Content, "")} {
 		if pemRE.MatchString(view) || ppkRE.MatchString(view) {
-			return "touchstone: that looks like a private key — never write secrets into the repo (" +
+			return "mastergauge: that looks like a private key — never write secrets into the repo (" +
 				std + "/practices/security.md).", true
 		}
 	}

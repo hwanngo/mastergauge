@@ -1,4 +1,4 @@
-# touchstone task runner — the entrypoint AGENTS.md promises.
+# mastergauge task runner — the entrypoint AGENTS.md promises.
 # NEVER prefix a gate line with `-`. That turns a gate into a guaranteed pass.
 
 set shell := ["bash", "-uc"]
@@ -15,9 +15,9 @@ fmt:
     gofumpt -w cmd internal
     find hooks scripts templates tests -name '*.sh' -print0 | xargs -0 shfmt -w -i 2
 
-# build the Go hook binary to bin/touchstone-hook (version from VERSION)
+# build the Go hook binary to bin/mastergauge-hook (version from VERSION)
 build:
-    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o bin/touchstone-hook ./cmd/touchstone-hook
+    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o bin/mastergauge-hook ./cmd/mastergauge-hook
 
 # `test` stays bash-only so it runs without a Go toolchain; the Go gates are `go-gates`.
 

@@ -1,4 +1,4 @@
-# touchstone's own proposal form. Adapted from templates/github/ISSUE_TEMPLATE/feature_request.yml
+# mastergauge's own proposal form. Adapted from templates/github/ISSUE_TEMPLATE/feature_request.yml
 # with the two questions CONTRIBUTING actually screens on: is the recommendation decisive and
 # sourced, and can it be enforced? A standard that maps to no gate, lint rule, or checklist item is
 # a suggestion, not a standard — this form asks for that up front rather than in review.

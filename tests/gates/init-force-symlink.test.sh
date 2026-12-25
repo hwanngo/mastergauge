@@ -33,8 +33,8 @@ assert_eq "link inside the repo: CLAUDE.md becomes a real file" "file" "$(kind "
 
 # --- links that leave the repo, with --force: one per writer --------------------------------------
 T="$TMP/outside"
-mkdir -p "$T/.claude/skills/touchstone" "$TMP/shared"
-for f in AGENTS.md CLAUDE.md justfile .touchstone.toml .claude/skills/touchstone/SKILL.md; do
+mkdir -p "$T/.claude/skills/mastergauge" "$TMP/shared"
+for f in AGENTS.md CLAUDE.md justfile .mastergauge.toml .claude/skills/mastergauge/SKILL.md; do
   out="$TMP/shared/$(basename "$f")"
   printf 'keep me\n' >"$out"
   ln -s "$out" "$T/$f"
@@ -42,7 +42,7 @@ done
 rc=0
 bash "$INIT" --target "$T" --force --with-skills >/dev/null 2>&1 || rc=$?
 assert_eq "links out of the repo: --force exits 0" "0" "$rc"
-for f in AGENTS.md CLAUDE.md justfile .touchstone.toml .claude/skills/touchstone/SKILL.md; do
+for f in AGENTS.md CLAUDE.md justfile .mastergauge.toml .claude/skills/mastergauge/SKILL.md; do
   assert_eq "links out of the repo: the file behind $f is untouched" "keep me" "$(cat "$TMP/shared/$(basename "$f")")"
   assert_eq "links out of the repo: $f becomes a real file" "file" "$(kind "$T/$f")"
 done

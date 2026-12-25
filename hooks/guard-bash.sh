@@ -79,12 +79,12 @@ set -f
 HOOK_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved at runtime relative to this file; not present at lint time via -x
 if ! . "$HOOK_DIR/lib/secret-paths.sh" 2>/dev/null; then
-  printf '%s\n' '{"systemMessage":"touchstone: hooks/lib/secret-paths.sh missing — secret-path checks are unavailable, the Bash guard is OFF"}'
+  printf '%s\n' '{"systemMessage":"mastergauge: hooks/lib/secret-paths.sh missing — secret-path checks are unavailable, the Bash guard is OFF"}'
   exit 0
 fi
 
 if ! command -v jq >/dev/null 2>&1; then
-  printf '%s\n' '{"systemMessage":"touchstone: jq not installed — the Bash guard is OFF"}'
+  printf '%s\n' '{"systemMessage":"mastergauge: jq not installed — the Bash guard is OFF"}'
   exit 0
 fi
 
@@ -94,12 +94,12 @@ fi
 # manages the pairs), and there the docs live in the vendored submodule with no root `standards/`,
 # so every deny message pointed into thin air in the one environment the hooks are installed for.
 # Resolved from the hook's own location, not $PWD, so running an agent from a subdirectory cannot
-# flip it. Same runtime branch as hooks/touchstone-context.sh, for the same reason.
+# flip it. Same runtime branch as hooks/mastergauge-context.sh, for the same reason.
 STD="standards"
 _ts_repo="$(git -C "$HOOK_DIR" rev-parse --show-toplevel 2>/dev/null)" || _ts_repo=""
 [ -n "$_ts_repo" ] || _ts_repo="$HOOK_DIR/../.."
-if [ ! -d "$_ts_repo/standards" ] && [ -d "$_ts_repo/.touchstone/standards" ]; then
-  STD=".touchstone/standards"
+if [ ! -d "$_ts_repo/standards" ] && [ -d "$_ts_repo/.mastergauge/standards" ]; then
+  STD=".mastergauge/standards"
 fi
 
 cmd="$(cat | jq -r '.tool_input.command // empty' 2>/dev/null)"
@@ -428,7 +428,7 @@ check_secret_write() {
   local arg="$1" tok target body awaiting=0 wcmd="" in_place=0 checking=0
   local fetch_out="" fetch_val="" ch
   local cmdword=1 wrap=0 wrap_dur=0 skip=0 subwriter=0 msg
-  msg="touchstone: don't write a .env-family file from Bash — the Write guard blocks these names and switching tools doesn't change the policy ($STD/practices/security.md)."
+  msg="mastergauge: don't write a .env-family file from Bash — the Write guard blocks these names and switching tools doesn't change the policy ($STD/practices/security.md)."
   # shellcheck disable=SC2086 # deliberate word-split: an already glued-split raw segment
   set -- $arg
   for tok in "$@"; do
@@ -1342,9 +1342,9 @@ while IFS= read -r seg && IFS= read -r rawseg; do
   case "$sub" in
   commit | push | merge | pull | rebase | am | cherry-pick | revert)
     [ "$env_bypass" -eq 1 ] &&
-      deny "touchstone: don't disable git hooks via the environment (HUSKY=0/SKIP=…) — fix the failing gate instead ($STD/practices/collaboration.md)."
+      deny "mastergauge: don't disable git hooks via the environment (HUSKY=0/SKIP=…) — fix the failing gate instead ($STD/practices/collaboration.md)."
     [ "$hookspath" -eq 1 ] &&
-      deny "touchstone: don't bypass git hooks by pointing core.hooksPath elsewhere — fix the failing gate instead ($STD/practices/collaboration.md)."
+      deny "mastergauge: don't bypass git hooks by pointing core.hooksPath elsewhere — fix the failing gate instead ($STD/practices/collaboration.md)."
     for t in "$@"; do
       case "$t" in
       # `--no-verbose` is parse-options AUTO-NEGATION of `-v/--verbose` and has nothing to do with
@@ -1366,7 +1366,7 @@ while IFS= read -r seg && IFS= read -r rawseg; do
       # do skip hooks. That is why this is a change to the MATCHER and not to the message.
       --no-verify-*) : ;;
       --no-ver*)
-        deny "touchstone: don't bypass git hooks with --no-verify — fix the failing gate instead ($STD/practices/collaboration.md)."
+        deny "mastergauge: don't bypass git hooks with --no-verify — fix the failing gate instead ($STD/practices/collaboration.md)."
         ;;
       esac
     done
@@ -1398,7 +1398,7 @@ while IFS= read -r seg && IFS= read -r rawseg; do
       fi
     done
     [ "$cfg_read" -eq 0 ] && [ "$cfg_key" -eq 1 ] && [ "$cfg_val" -eq 1 ] &&
-      deny "touchstone: don't bypass git hooks by pointing core.hooksPath elsewhere — fix the failing gate instead ($STD/practices/collaboration.md)."
+      deny "mastergauge: don't bypass git hooks by pointing core.hooksPath elsewhere — fix the failing gate instead ($STD/practices/collaboration.md)."
     ;;
   esac
 
@@ -1411,7 +1411,7 @@ while IFS= read -r seg && IFS= read -r rawseg; do
     fi
     for t in "$@"; do
       cluster_has "$t" "$short" n "$short_val" &&
-        deny "touchstone: don't bypass git hooks with -n — fix the failing gate instead ($STD/practices/collaboration.md)."
+        deny "mastergauge: don't bypass git hooks with -n — fix the failing gate instead ($STD/practices/collaboration.md)."
     done
   fi
 
@@ -1433,7 +1433,7 @@ while IFS= read -r seg && IFS= read -r rawseg; do
       cluster_has "$t" "$SHORT_PUSH" f "$VALUE_PUSH" && force=1
     done
     [ "$force" -eq 1 ] && [ "$lease" -eq 0 ] &&
-      deny "touchstone: use 'git push --force-with-lease', never a bare --force/-f or a +refspec ($STD/practices/collaboration.md)."
+      deny "mastergauge: use 'git push --force-with-lease', never a bare --force/-f or a +refspec ($STD/practices/collaboration.md)."
   fi
 done <<EOF
 $segments

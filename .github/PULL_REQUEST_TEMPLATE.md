@@ -1,4 +1,4 @@
-<!-- touchstone's own PR template. What adopters get is templates/github/pull_request_template.md,
+<!-- mastergauge's own PR template. What adopters get is templates/github/pull_request_template.md,
      which is the generic starter; this one is checked against the kit's own gates. -->
 
 ## What & why

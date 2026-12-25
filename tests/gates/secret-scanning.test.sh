@@ -286,7 +286,7 @@ assert_eq "the stub toolchain was written" "yes" \
 # --- fixtures ------------------------------------------------------------------------------------
 
 git_commit() { # <dir> <message>
-  git -C "$1" -c user.email=t@example.invalid -c user.name=touchstone commit -q -m "$2"
+  git -C "$1" -c user.email=t@example.invalid -c user.name=mastergauge commit -q -m "$2"
 }
 
 FULL="$WORK/full"

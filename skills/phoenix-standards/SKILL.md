@@ -1,10 +1,10 @@
 ---
 name: phoenix-standards
-description: Use when building or reviewing a Phoenix 1.7+/LiveView app in a touchstone repo — contexts, Ecto, the web layer, LiveView, channels/PubSub, auth/scopes, Oban, releases. Triggers on `phoenix` in `mix.exs`, a `*_web/` directory, `.heex` templates, `use Phoenix.LiveView`. Elixir-language idioms (OTP, GenServer, supervision) live in the elixir skill; this is the framework layer.
+description: Use when building or reviewing a Phoenix 1.7+/LiveView app in a mastergauge repo — contexts, Ecto, the web layer, LiveView, channels/PubSub, auth/scopes, Oban, releases. Triggers on `phoenix` in `mix.exs`, a `*_web/` directory, `.heex` templates, `use Phoenix.LiveView`. Elixir-language idioms (OTP, GenServer, supervision) live in the elixir skill; this is the framework layer.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Phoenix (framework)

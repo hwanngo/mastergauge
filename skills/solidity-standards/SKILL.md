@@ -1,15 +1,15 @@
 ---
 name: solidity-standards
-description: "Use when writing, reviewing, testing, or deploying Solidity / EVM smart contracts in a touchstone repo — security-first patterns, Foundry toolchain, fuzz/invariant testing, gas, and upgradeability. Triggers on .sol files, foundry.toml, hardhat.config. Boundary: on-chain code only — off-chain app/API auth lives in app-security-standards, CI secret-scanning in security-standards."
+description: "Use when writing, reviewing, testing, or deploying Solidity / EVM smart contracts in a mastergauge repo — security-first patterns, Foundry toolchain, fuzz/invariant testing, gas, and upgradeability. Triggers on .sol files, foundry.toml, hardhat.config. Boundary: on-chain code only — off-chain app/API auth lives in app-security-standards, CI secret-scanning in security-standards."
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Solidity / Smart Contract Standards
 
-Full standard: **`standards/languages/solidity.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/languages/solidity.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

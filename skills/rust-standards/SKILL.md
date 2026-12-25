@@ -1,15 +1,15 @@
 ---
 name: rust-standards
-description: Use when writing, reviewing, testing, formatting, or configuring any Rust code (.rs files, Cargo.toml) in a touchstone repo — rustup-pinned toolchain, rustfmt, clippy -D warnings, cargo test/nextest, thiserror/anyhow, tokio. Invoke before adding deps, touching unsafe, editing tests, or changing release/build settings. Not for cross-cutting supply-chain (security-standards) or pipeline (ci-cd-standards) concerns.
+description: Use when writing, reviewing, testing, formatting, or configuring any Rust code (.rs files, Cargo.toml) in a mastergauge repo — rustup-pinned toolchain, rustfmt, clippy -D warnings, cargo test/nextest, thiserror/anyhow, tokio. Invoke before adding deps, touching unsafe, editing tests, or changing release/build settings. Not for cross-cutting supply-chain (security-standards) or pipeline (ci-cd-standards) concerns.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Rust Standards
 
-Full standard: **`standards/languages/rust.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/languages/rust.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

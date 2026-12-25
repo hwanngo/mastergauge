@@ -5,7 +5,7 @@
     "ignoreUnknown": true,
     "includes": [
       "**",
-      "!**/.touchstone",
+      "!**/.mastergauge",
       "!**/node_modules",
       "!**/.venv",
       "!**/dist",

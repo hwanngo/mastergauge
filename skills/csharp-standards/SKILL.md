@@ -1,15 +1,15 @@
 ---
 name: csharp-standards
-description: Use when writing, reviewing, testing, building, or configuring any C#/.NET code in a touchstone repo — triggers on .cs, .csproj, .sln, Directory.Packages.props, global.json. Invoke before adding NuGet deps, editing tests, or touching async/nullable code. Not for Go/Python services — see those language skills.
+description: Use when writing, reviewing, testing, building, or configuring any C#/.NET code in a mastergauge repo — triggers on .cs, .csproj, .sln, Directory.Packages.props, global.json. Invoke before adding NuGet deps, editing tests, or touching async/nullable code. Not for Go/Python services — see those language skills.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # C# / .NET Standards
 
-Full standard: **`standards/languages/csharp.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/languages/csharp.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

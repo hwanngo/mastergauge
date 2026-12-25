@@ -2,8 +2,8 @@
 # THE PARITY GATE for the Go Bash guard: replay the existing bash decision tables against the
 # binary and prove the result is the one that was signed off, not merely "about right".
 #
-# Run it after any change to internal/guardbash or cmd/touchstone-hook:
-#   go build -o bin/touchstone-hook ./cmd/touchstone-hook && bash tests/tools/guard-bash-go-parity.sh
+# Run it after any change to internal/guardbash or cmd/mastergauge-hook:
+#   go build -o bin/mastergauge-hook ./cmd/mastergauge-hook && bash tests/tools/guard-bash-go-parity.sh
 #
 # Run by `just go-gates` (and the CI `go` job); deliberately not a tests/**/*.test.sh: it needs a built Go binary,
 # and the bash suites it drives are already in `just test` against the bash hooks, which is the
@@ -32,12 +32,12 @@ set -uo pipefail
 
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd -P "$DIR/../.." && pwd)"
-BIN="${TOUCHSTONE_HOOK_BIN:-$ROOT/bin/touchstone-hook}"
+BIN="${MASTERGAUGE_HOOK_BIN:-$ROOT/bin/mastergauge-hook}"
 EXPECTED_FILE="$DIR/guard-bash-go-expected-failures.txt"
 
 if [ ! -x "$BIN" ]; then
   printf 'guard-bash-go-parity: no binary at %s\n' "$BIN" >&2
-  printf '  build it first: go build -o bin/touchstone-hook ./cmd/touchstone-hook\n' >&2
+  printf '  build it first: go build -o bin/mastergauge-hook ./cmd/mastergauge-hook\n' >&2
   exit 1
 fi
 
@@ -87,7 +87,7 @@ check_no_skips() { # <suite-output> <label>
 # --- the decision table, which carries the enumerated exception ---
 
 table="$tmp/guard-bash.out"
-HOOK="$DIR/guard-bash-go.sh" TOUCHSTONE_HOOK_BIN="$BIN" \
+HOOK="$DIR/guard-bash-go.sh" MASTERGAUGE_HOOK_BIN="$BIN" \
   bash "$ROOT/tests/hooks/guard-bash.test.sh" >"$table" 2>&1
 
 printf 'guard-bash.test.sh      %s\n' "$(grep '^TS_TALLY ' "$table" | tail -1)"
@@ -123,7 +123,7 @@ fi
 # --- the multibyte fixture, which carries no exception at all ---
 
 mb="$tmp/multibyte.out"
-HOOK="$DIR/guard-bash-go.sh" TOUCHSTONE_HOOK_BIN="$BIN" \
+HOOK="$DIR/guard-bash-go.sh" MASTERGAUGE_HOOK_BIN="$BIN" \
   bash "$ROOT/tests/hooks/guard-bash-multibyte.test.sh" >"$mb" 2>&1
 
 printf 'guard-bash-multibyte    %s\n' "$(grep '^TS_TALLY ' "$mb" | tail -1)"

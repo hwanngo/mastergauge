@@ -1,4 +1,4 @@
-# Dependabot for the touchstone repo itself — keeps our SHA-pinned Actions current so the kit doesn't
+# Dependabot for the mastergauge repo itself — keeps our SHA-pinned Actions current so the kit doesn't
 # self-violate hard rule #8 / ci-cd.md. The kit ships no package manifests (it's bash + Markdown),
 # so github-actions is its main ecosystem; gomod covers the Go hook binary. The adopter-facing template is templates/dependabot.yml.
 # Security updates are a separate, non-cooldown-gated channel — CVE fixes still land immediately.

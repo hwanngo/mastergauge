@@ -1,4 +1,4 @@
-// Command touchstone-hook is the single binary behind touchstone's blocking Claude Code
+// Command mastergauge-hook is the single binary behind mastergauge's blocking Claude Code
 // PreToolUse hooks. One subcommand per guard; the decision is carried in stdout JSON.
 //
 // Every subcommand ALWAYS exits 0 and never writes to stderr. A hook that exits non-zero or
@@ -15,10 +15,10 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/hwanngo/touchstone/internal/blocksecrets"
-	"github.com/hwanngo/touchstone/internal/guardbash"
-	"github.com/hwanngo/touchstone/internal/hookio"
-	"github.com/hwanngo/touchstone/internal/stdpath"
+	"github.com/hwanngo/mastergauge/internal/blocksecrets"
+	"github.com/hwanngo/mastergauge/internal/guardbash"
+	"github.com/hwanngo/mastergauge/internal/hookio"
+	"github.com/hwanngo/mastergauge/internal/stdpath"
 )
 
 // version is stamped in at build time with -ldflags "-X main.version=<VERSION>", from the kit's
@@ -63,12 +63,12 @@ func main() {
 func dispatch(args []string, r io.Reader, w io.Writer) {
 	defer func() {
 		if recover() != nil {
-			notice(w, "touchstone: touchstone-hook hit an internal error — the guard is OFF for this call")
+			notice(w, "mastergauge: mastergauge-hook hit an internal error — the guard is OFF for this call")
 		}
 	}()
 
 	if len(args) == 0 {
-		notice(w, "touchstone: touchstone-hook called with no subcommand — the guard is OFF")
+		notice(w, "mastergauge: mastergauge-hook called with no subcommand — the guard is OFF")
 		return
 	}
 
@@ -80,7 +80,7 @@ func dispatch(args []string, r io.Reader, w io.Writer) {
 	case "guard-bash":
 		guardBash(r, w, stdpath.Resolve(hookDir()))
 	default:
-		notice(w, "touchstone: touchstone-hook: unknown subcommand "+args[0]+" — the guard is OFF")
+		notice(w, "mastergauge: mastergauge-hook: unknown subcommand "+args[0]+" — the guard is OFF")
 	}
 }
 
@@ -90,7 +90,7 @@ func dispatch(args []string, r io.Reader, w io.Writer) {
 func blockSecrets(r io.Reader, w io.Writer, std string) {
 	p, err := hookio.Decode(r)
 	if err != nil {
-		notice(w, "touchstone: unreadable hook payload — the Write guard is OFF")
+		notice(w, "mastergauge: unreadable hook payload — the Write guard is OFF")
 		return
 	}
 	if reason, deny := blocksecrets.Decide(p, std); deny {
@@ -111,7 +111,7 @@ func blockSecrets(r io.Reader, w io.Writer, std string) {
 func guardBash(r io.Reader, w io.Writer, std string) {
 	p, err := hookio.Decode(r)
 	if err != nil {
-		notice(w, "touchstone: unreadable hook payload — the Bash guard is OFF")
+		notice(w, "mastergauge: unreadable hook payload — the Bash guard is OFF")
 		return
 	}
 	reason, deny, message := guardbash.Decide(p.Command, std)

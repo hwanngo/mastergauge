@@ -1,15 +1,15 @@
 ---
 name: database-standards
-description: Use when designing a database schema, writing a migration, tuning queries/indexes, or writing SQL in a touchstone repo. Invoke before adding a migration, a destructive schema change, or a query on a hot path.
+description: Use when designing a database schema, writing a migration, tuning queries/indexes, or writing SQL in a mastergauge repo. Invoke before adding a migration, a destructive schema change, or a query on a hot path.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Database & Data
 
-Full standard: **`standards/platform/database.md`** in the touchstone repo. Load-bearing rules:
+Full standard: **`standards/platform/database.md`** in the mastergauge repo. Load-bearing rules:
 
 ## Always
 - **Migrations forward-only + reviewed + run in CI**; one `migrations/` home; lint destructive changes (e.g. `atlas migrate lint`).

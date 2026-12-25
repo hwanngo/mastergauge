@@ -1,6 +1,6 @@
 # Contributing
 
-touchstone is a living set of standards. Changes are welcome — but the bar is "would a senior
+mastergauge is a living set of standards. Changes are welcome — but the bar is "would a senior
 engineer defend this in a design review?"
 
 ## Principles for changes

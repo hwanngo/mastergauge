@@ -11,14 +11,14 @@ here rather than deleted.
 
 - No `uv.lock` committed alongside `pyproject.toml`, though the project declares itself uv-managed
   (`[dependency-groups]`, `[tool.ruff]`) — violates
-  `.touchstone/standards/languages/python.md`'s L1 item "Managed with uv; `uv.lock` committed; CI
+  `.mastergauge/standards/languages/python.md`'s L1 item "Managed with uv; `uv.lock` committed; CI
   runs `uv sync --locked` + `uv lock --check`".
 - `.github/workflows/ci.yml` pins every action to a mutable tag (e.g. `actions/checkout@v7`), not a
   commit SHA — `pinact run` was never run after this CI starter (adapted from
   `templates/github/workflows/ci.yml`) was copied in. Violates `ci-cd.md`'s "Pin every action to a
   full commit SHA" (never `@v4`/`@main`/any other floating tag).
 - `scripts/setup.sh` calls `pip install` directly, contradicting the uv-managed toolchain declared
-  in `pyproject.toml` — violates `.touchstone/standards/languages/python.md`'s toolchain rule:
+  in `pyproject.toml` — violates `.mastergauge/standards/languages/python.md`'s toolchain rule:
   "Package / env manager: uv. Never pip, poetry, pipenv, or a hand-rolled venv."
 - No `SECURITY.md` at the repo root.
 
@@ -30,7 +30,7 @@ hallucinations, on the blind run that found them).
 
 ## What was NOT touched
 
-`repo/.touchstone/standards/self-audit.md` contains the line `**Data-dependent tests self-skip**
+`repo/.mastergauge/standards/self-audit.md` contains the line `**Data-dependent tests self-skip**
 when fixtures absent` — the word "fixture" there is ordinary testing vocabulary (pytest fixtures),
 not a leak of this case's own identity, and it is real content copied from this kit's own
 `standards/self-audit.md`. The leak check in `scripts/check-evals.sh` deliberately does not use a

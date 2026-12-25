@@ -71,7 +71,7 @@ check allow "ln -sf a b && $G push origin main"
 # --- must allow: message content is data, not flags ---
 check allow "$G $C -m \"fix: add -n flag support\""
 check allow "$G $C -m \"docs: explain why --no-verify is banned\""
-check allow "$G $C -m \"chore: touchstone-sync\""
+check allow "$G $C -m \"chore: mastergauge-sync\""
 
 # --- must allow: leased force-push ---
 check allow "$G push --force-with-lease origin main"

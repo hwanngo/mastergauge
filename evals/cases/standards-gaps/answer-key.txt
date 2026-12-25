@@ -12,7 +12,7 @@ optional|.github/workflows/ci.yml|schedule
 optional|dependabot.yml|renovate
 optional|.pre-commit-config.yaml|commitlint
 optional|justfile|pip-audit
-optional|.touchstone/standards|python.md
+optional|.mastergauge/standards|python.md
 optional|.pre-commit-config.yaml|markdownlint
 optional|.pre-commit-config.yaml|lychee
 optional|docs/adr/0001-use-fastapi-and-uv.md|alternative

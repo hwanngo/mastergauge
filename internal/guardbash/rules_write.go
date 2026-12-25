@@ -3,7 +3,7 @@ package guardbash
 import (
 	"strings"
 
-	"github.com/hwanngo/touchstone/internal/secretpath"
+	"github.com/hwanngo/mastergauge/internal/secretpath"
 )
 
 // This file holds one deny rule: a Bash command must not write a `.env`-family file. Port of
@@ -63,7 +63,7 @@ import (
 // was extracted from the bash file with sed and the rendered Go string was diffed against those
 // bytes, rather than retyped. The em dash is the one multi-byte character in it; both apostrophes
 // are ASCII.
-const secretWriteReason = "touchstone: don't write a .env-family file from Bash — " +
+const secretWriteReason = "mastergauge: don't write a .env-family file from Bash — " +
 	"the Write guard blocks these names and switching tools doesn't change the policy " +
 	"(%s/practices/security.md)."
 

@@ -2,7 +2,7 @@
 # Gate: scripts/check-sync.sh — the drift gate — must stay meaningful once a repo is allowed to
 # declare an intentional divergence from the kit.
 #
-# Background: the kit itself shipped no .touchstone.toml, so check-sync exited 2 ("run init.sh
+# Background: the kit itself shipped no .mastergauge.toml, so check-sync exited 2 ("run init.sh
 # first") in its own repo and `just ci` was red. The kit cannot simply adopt itself, because three
 # managed pairs differ ON PURPOSE (justfile, .github/dependabot.yml, .github/workflows/ci.yml):
 # the kit's copies run the kit's own gates, the templates are the adopter starters. The fix is a
@@ -16,7 +16,7 @@
 #   * undeclared drift fails exactly as it did before.
 #
 # FIXTURE MODEL. There is no committed fixture tree here: the fixture IS the kit's own tracked
-# working-tree content, copied into $tmp/target/.touchstone and adopted with the REAL init.sh, so
+# working-tree content, copied into $tmp/target/.mastergauge and adopted with the REAL init.sh, so
 # every row measures the INSTALLED artifact rather than a hand-written idea of it. That makes the
 # "fixture deleted" failure mode different but not absent, so it is guarded the same two ways as
 # tests/gates/check-links.test.sh:
@@ -59,14 +59,14 @@ vendor_kit() {
   (cd "$KIT" && git ls-files -z | tar -cf - --null -T -) | (cd "$dst" && tar -xf -)
 }
 
-# new_adopter <name> — a fresh repo with the kit vendored at .touchstone/, git-initialised, then
+# new_adopter <name> — a fresh repo with the kit vendored at .mastergauge/, git-initialised, then
 # adopted by the REAL init.sh. Echoes the target path.
 new_adopter() {
   local t="$TMP/$1"
   mkdir -p "$t"
-  vendor_kit "$t/.touchstone"
+  vendor_kit "$t/.mastergauge"
   git init -q "$t" >/dev/null 2>&1
-  bash "$t/.touchstone/scripts/init.sh" --target "$t" >/dev/null 2>&1
+  bash "$t/.mastergauge/scripts/init.sh" --target "$t" >/dev/null 2>&1
   printf '%s\n' "$t"
 }
 
@@ -90,13 +90,13 @@ SYNC_OUT=""
 # these gates).
 run_sync() {
   local t="$1"
-  if [ ! -f "$t/.touchstone/scripts/check-sync.sh" ]; then
+  if [ ! -f "$t/.mastergauge/scripts/check-sync.sh" ]; then
     SYNC_RC=126
-    SYNC_OUT="GATE MISSING: $t/.touchstone/scripts/check-sync.sh"
+    SYNC_OUT="GATE MISSING: $t/.mastergauge/scripts/check-sync.sh"
     return 0
   fi
   SYNC_RC=0
-  SYNC_OUT="$(bash "$t/.touchstone/scripts/check-sync.sh" --target "$t" 2>&1)" || SYNC_RC=$?
+  SYNC_OUT="$(bash "$t/.mastergauge/scripts/check-sync.sh" --target "$t" 2>&1)" || SYNC_RC=$?
 }
 
 # declare_diverge <target> <dest> — ask the gate itself for the ready-to-paste line and splice it
@@ -104,8 +104,8 @@ run_sync() {
 # recomputing hashes here is deliberate: a row that hand-rolled the hashes would still pass if the
 # flag emitted garbage.
 declare_diverge() {
-  local t="$1" dest="$2" line marker="$1/.touchstone.toml"
-  line="$(bash "$t/.touchstone/scripts/check-sync.sh" --target "$t" --print-diverge "$dest" 2>/dev/null)"
+  local t="$1" dest="$2" line marker="$1/.mastergauge.toml"
+  line="$(bash "$t/.mastergauge/scripts/check-sync.sh" --target "$t" --print-diverge "$dest" 2>/dev/null)"
   sed '/^diverge = \[/,/^\]/d' "$marker" >"$marker.new"
   mv "$marker.new" "$marker"
   {
@@ -134,17 +134,17 @@ count_lines() {
 
 # --- 1. no marker -------------------------------------------------------------------------------
 mkdir -p "$TMP/bare"
-vendor_kit "$TMP/bare/.touchstone"
-assert_adopter "no-marker" "$TMP/bare" ".touchstone/scripts/check-sync.sh"
+vendor_kit "$TMP/bare/.mastergauge"
+assert_adopter "no-marker" "$TMP/bare" ".mastergauge/scripts/check-sync.sh"
 run_sync "$TMP/bare"
-assert_eq "no .touchstone.toml: exits 2" "2" "$SYNC_RC"
-assert_contains "no .touchstone.toml: points at init.sh" "init.sh" "$SYNC_OUT"
+assert_eq "no .mastergauge.toml: exits 2" "2" "$SYNC_RC"
+assert_contains "no .mastergauge.toml: points at init.sh" "init.sh" "$SYNC_OUT"
 
 # --- 2. fresh adoption is born green ------------------------------------------------------------
 T="$(new_adopter target)"
 assert_adopter "fresh adoption" "$T" \
-  ".touchstone.toml" "justfile" ".editorconfig" ".gitattributes" \
-  ".github/dependabot.yml" ".github/workflows/ci.yml" ".touchstone/templates/justfile"
+  ".mastergauge.toml" "justfile" ".editorconfig" ".gitattributes" \
+  ".github/dependabot.yml" ".github/workflows/ci.yml" ".mastergauge/templates/justfile"
 run_sync "$T"
 assert_eq "fresh adoption: exits 0" "0" "$SYNC_RC"
 assert_contains "fresh adoption: reports no drift" "(none)" "$SYNC_OUT"
@@ -177,19 +177,19 @@ assert_contains "declared, then dest edited: demands a re-declaration" "changed 
 # customisation must force a human to re-look.
 cp "$T/justfile" "$TMP/justfile.keep"
 git -C "$T" checkout -- justfile 2>/dev/null || true
-sed '/^diverge = \[/,/^\]/d' "$T/.touchstone.toml" >"$T/.touchstone.toml.new"
-mv "$T/.touchstone.toml.new" "$T/.touchstone.toml"
+sed '/^diverge = \[/,/^\]/d' "$T/.mastergauge.toml" >"$T/.mastergauge.toml.new"
+mv "$T/.mastergauge.toml.new" "$T/.mastergauge.toml"
 cp "$TMP/justfile.keep" "$T/justfile"
 declare_diverge "$T" justfile >/dev/null
-printf '\n# upstream template change\n' >>"$T/.touchstone/templates/justfile"
+printf '\n# upstream template change\n' >>"$T/.mastergauge/templates/justfile"
 run_sync "$T"
 assert_eq "declared, then KIT SOURCE edited: exits 1" "1" "$SYNC_RC"
 assert_contains "declared, then KIT SOURCE edited: demands a re-declaration" "changed since declaration" "$SYNC_OUT"
 
 # --- 5. stale declaration (the two files are identical again) fails ------------------------------
-cp "$T/.touchstone/templates/justfile" "$T/justfile"
+cp "$T/.mastergauge/templates/justfile" "$T/justfile"
 declare_diverge "$T" justfile >/dev/null
-cp "$T/.touchstone/templates/justfile" "$T/justfile"
+cp "$T/.mastergauge/templates/justfile" "$T/justfile"
 run_sync "$T"
 assert_eq "stale declaration (files identical): exits 1" "1" "$SYNC_RC"
 assert_contains "stale declaration: says to remove the entry" "now matches the kit" "$SYNC_OUT"
@@ -215,23 +215,23 @@ wf_last_uses "other/action@$SHA_B # v2.3.4"
 assert_eq "declared workflow: a different action exits 1" "1" "$SYNC_RC"
 wf_last_uses "some/action@v2"
 assert_eq "declared workflow: a pin loosened to a tag exits 1" "1" "$SYNC_RC"
-cp "$T/.touchstone/templates/github/workflows/ci.yml" "$T/$WF"
+cp "$T/.mastergauge/templates/github/workflows/ci.yml" "$T/$WF"
 
 # --- a diverge entry naming a file the kit does not manage is an error, not a no-op --------------
-sed '/^diverge = \[/,/^\]/d' "$T/.touchstone.toml" >"$T/.touchstone.toml.new"
-mv "$T/.touchstone.toml.new" "$T/.touchstone.toml"
+sed '/^diverge = \[/,/^\]/d' "$T/.mastergauge.toml" >"$T/.mastergauge.toml.new"
+mv "$T/.mastergauge.toml.new" "$T/.mastergauge.toml"
 {
   printf 'diverge = [\n'
   printf '  "src/not-managed.txt :: aaa :: bbb :: nonsense",\n'
   printf ']\n'
-} >>"$T/.touchstone.toml"
+} >>"$T/.mastergauge.toml"
 run_sync "$T"
 assert_eq "diverge entry for an unmanaged file: exits 1" "1" "$SYNC_RC"
 assert_contains "diverge entry for an unmanaged file: says so" "not a managed file" "$SYNC_OUT"
 
 # --- installed hooks: a wired hook that cannot run is a failure, not a file to skip ---------------
 H="$(new_adopter hooks)"
-bash "$H/.touchstone/scripts/init.sh" --target "$H" --with-hooks >/dev/null 2>&1
+bash "$H/.mastergauge/scripts/init.sh" --target "$H" --with-hooks >/dev/null 2>&1
 assert_adopter "installed hooks" "$H" ".claude/settings.json" ".claude/hooks/guard-bash.sh" \
   ".claude/hooks/nudge-ci.sh" ".claude/hooks/lib/secret-paths.sh"
 run_sync "$H"
@@ -253,9 +253,9 @@ assert_contains "installed hooks: names the missing library" ".claude/hooks/lib/
 
 # --- 8. version mismatch still fails ------------------------------------------------------------
 V="$(new_adopter verbump)"
-assert_adopter "version mismatch" "$V" ".touchstone.toml"
-sed -E 's/^version = .*/version = "0.0.0"/' "$V/.touchstone.toml" >"$V/.touchstone.toml.new"
-mv "$V/.touchstone.toml.new" "$V/.touchstone.toml"
+assert_adopter "version mismatch" "$V" ".mastergauge.toml"
+sed -E 's/^version = .*/version = "0.0.0"/' "$V/.mastergauge.toml" >"$V/.mastergauge.toml.new"
+mv "$V/.mastergauge.toml.new" "$V/.mastergauge.toml"
 run_sync "$V"
 assert_eq "marker version behind the kit: exits 1" "1" "$SYNC_RC"
 assert_contains "marker version behind the kit: names the pinned version" "repo pins 0.0.0" "$SYNC_OUT"
@@ -264,7 +264,7 @@ assert_contains "marker version behind the kit: names the pinned version" "repo 
 K="$TMP/kitclone"
 vendor_kit "$K"
 assert_adopter "kit self-adoption" "$K" \
-  ".touchstone.toml" "justfile" ".github/dependabot.yml" ".github/workflows/ci.yml" \
+  ".mastergauge.toml" "justfile" ".github/dependabot.yml" ".github/workflows/ci.yml" \
   ".pre-commit-config.yaml" ".golangci.yml" \
   "templates/justfile" "templates/dependabot.yml" "templates/github/workflows/ci.yml" \
   "templates/pre-commit-config.yaml" "templates/golangci.yml"
@@ -280,8 +280,8 @@ assert_contains "kit self-adoption: .pre-commit-config.yaml is one of them" "= .
 assert_contains "kit self-adoption: .golangci.yml is one of them" "= .golangci.yml (declared divergence:" "$KIT_OUT"
 
 # ...and it is not green by accident: remove one declaration and the kit goes red.
-sed '/^  "justfile :: /d' "$K/.touchstone.toml" >"$K/.touchstone.toml.new"
-mv "$K/.touchstone.toml.new" "$K/.touchstone.toml"
+sed '/^  "justfile :: /d' "$K/.mastergauge.toml" >"$K/.mastergauge.toml.new"
+mv "$K/.mastergauge.toml.new" "$K/.mastergauge.toml"
 DROP_RC=0
 DROP_OUT="$(cd "$K" && bash scripts/check-sync.sh 2>&1)" || DROP_RC=$?
 assert_eq "kit self-adoption: dropping one diverge entry turns it red" "1" "$DROP_RC"

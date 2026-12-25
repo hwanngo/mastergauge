@@ -218,10 +218,10 @@ EOF
 }
 
 # ---------------------------------------------------------------------------------------------
-# The declared-level checker: is `.touchstone.toml`'s own `level` consistent with the maturity
+# The declared-level checker: is `.mastergauge.toml`'s own `level` consistent with the maturity
 # model's definition — a CONFORMANCE CLAIM ("the highest level at which every applicable item is
 # currently ✅"), never a target still being worked toward (standards/self-audit.md's "## Maturity
-# levels" section, and the ruling recorded in .touchstone.toml itself)? A pure function of <root>,
+# levels" section, and the ruling recorded in .mastergauge.toml itself)? A pure function of <root>,
 # exactly like check_self_audit_levels above, and for the same reason: a checker that self-located
 # would grade the real repo while appearing to grade the fixture it was handed.
 #
@@ -229,10 +229,10 @@ EOF
 # hardcodes "4" a second time, so this row and the forward/reverse pin above share one source of
 # truth and cannot drift apart. 0 is accepted below the table's own floor: the table declares only
 # L1..L4, and a repo that fails an L1 item conforms at no level, which has to be expressible as a
-# value or the schema cannot state that finding honestly — see .touchstone.toml's own comment.
+# value or the schema cannot state that finding honestly — see .mastergauge.toml's own comment.
 # ---------------------------------------------------------------------------------------------
 
-MARKER_FILE=".touchstone.toml"
+MARKER_FILE=".mastergauge.toml"
 
 # declared_level <toml> — the raw text after the first `level =` line's `=`, trimmed of
 # surrounding whitespace and any trailing `# comment`. NOT validated as numeric here — that is
@@ -464,22 +464,22 @@ assert_contains "empty tree: says the checklist could not be read at all" "no $C
 assert_eq "empty tree: did not check the real repo instead" "absent" "$(out_has "Examined")"
 
 # ---------------------------------------------------------------------------------------------
-# Rows: the real repo. The fixtures prove the checker works; these prove touchstone passes it.
+# Rows: the real repo. The fixtures prove the checker works; these prove mastergauge passes it.
 # ---------------------------------------------------------------------------------------------
 
 REAL_RC=0
 REAL_OUT="$(check_self_audit_levels "$KIT" 2>&1)" || REAL_RC=$?
-assert_eq "every item of touchstone's own self-audit checklist carries a declared level" "0" "$REAL_RC"
+assert_eq "every item of mastergauge's own self-audit checklist carries a declared level" "0" "$REAL_RC"
 CHK_OUT="$REAL_OUT"
-assert_contains "touchstone: its four levels were read out of its own table" \
+assert_contains "mastergauge: its four levels were read out of its own table" \
   "against 4 declared level(s) (L1 L2 L3 L4)" "$CHK_OUT"
-assert_eq "touchstone: the checklist really was read and had items" "absent" "$(out_has "Examined 0 checklist item(s)")"
+assert_eq "mastergauge: the checklist really was read and had items" "absent" "$(out_has "Examined 0 checklist item(s)")"
 # These three name the defect rather than resting on the exit code above. Stripping a marker off one
 # item otherwise fails only the rc row, whose output is the bare "expected 0, actual 1" — true, but
 # it does not say WHICH of the ~150 items broke, and the point of a gate is to be actionable.
-assert_eq "touchstone: no item of its own checklist is missing a marker" "absent" "$(out_has "UNTAGGED: line")"
-assert_eq "touchstone: no item of its own checklist invents a level" "absent" "$(out_has "UNDECLARED: line")"
-assert_eq "touchstone: every level its model declares is carried by at least one item" "absent" "$(out_has "UNUSED: the maturity model declares")"
+assert_eq "mastergauge: no item of its own checklist is missing a marker" "absent" "$(out_has "UNTAGGED: line")"
+assert_eq "mastergauge: no item of its own checklist invents a level" "absent" "$(out_has "UNDECLARED: line")"
+assert_eq "mastergauge: every level its model declares is carried by at least one item" "absent" "$(out_has "UNUSED: the maturity model declares")"
 # An EXACT count, tightened from the original `>= 100` floor. The floor was a deliberate choice so
 # that adding an item would not fail the test, and it does catch a parser that stops matching most
 # of the list. But it cannot catch the regression this file exists to prevent: 14 bundled items were
@@ -491,13 +491,13 @@ assert_eq "touchstone: every level its model declares is carried by at least one
 # number deliberately; do not widen it back into a floor to avoid the edit.
 REAL_ITEMS="$(printf '%s\n' "$REAL_OUT" | sed -n 's/^Examined \([0-9][0-9]*\) checklist item(s).*/\1/p')"
 [ -n "$REAL_ITEMS" ] || REAL_ITEMS=0
-assert_eq "touchstone: every checklist item was matched, exactly" "168" "$REAL_ITEMS"
+assert_eq "mastergauge: every checklist item was matched, exactly" "168" "$REAL_ITEMS"
 
 # ---------------------------------------------------------------------------------------------
-# Rows: check_declared_level — is .touchstone.toml's `level` a real conformance claim?
+# Rows: check_declared_level — is .mastergauge.toml's `level` a real conformance claim?
 # ---------------------------------------------------------------------------------------------
 
-FIX_MARKER=".touchstone.toml"
+FIX_MARKER=".mastergauge.toml"
 
 # The control: a mid-range value with no UNREVIEWED marker passes cleanly.
 assert_fixture "self-audit-levels-marker-good" "$FIX_DOC" "$FIX_MARKER"
@@ -555,29 +555,29 @@ assert_contains "UNREVIEWED marker: names the defect" "still carries an UNREVIEW
 # independently of the range check, not merely alongside a value that would fail anyway.
 assert_eq "UNREVIEWED marker: the in-range value itself is not also reported as out of range" "absent" "$(out_has "above the ceiling")"
 
-# No .touchstone.toml at all.
+# No .mastergauge.toml at all.
 assert_fixture "self-audit-levels-marker-no-marker" "$FIX_DOC"
 run_check "self-audit-levels-marker-no-marker" check_declared_level
-assert_eq "no .touchstone.toml under the root: exits non-zero" "nonzero" "$(nonzero)"
+assert_eq "no .mastergauge.toml under the root: exits non-zero" "nonzero" "$(nonzero)"
 assert_contains "no marker file: says the repo declared no level at all" "the repo has not declared a conformance level at all" "$CHK_OUT"
 
-# .touchstone.toml present, but no self-audit.md to validate its level against.
+# .mastergauge.toml present, but no self-audit.md to validate its level against.
 assert_fixture "self-audit-levels-marker-no-doc" "$FIX_MARKER"
 run_check "self-audit-levels-marker-no-doc" check_declared_level
 assert_eq "marker present but no checklist doc: exits non-zero" "nonzero" "$(nonzero)"
 assert_contains "no doc: says the model could not be read" "the maturity model '$MARKER_FILE's level is validated against could not be read" "$CHK_OUT"
 
 # ---------------------------------------------------------------------------------------------
-# Rows: the real repo's own .touchstone.toml. The fixtures prove the checker works; this proves
-# touchstone's own declared level is honest by the checker's rule, not merely by inspection.
+# Rows: the real repo's own .mastergauge.toml. The fixtures prove the checker works; this proves
+# mastergauge's own declared level is honest by the checker's rule, not merely by inspection.
 # ---------------------------------------------------------------------------------------------
 
 REAL_MARKER_RC=0
 REAL_MARKER_OUT="$(check_declared_level "$KIT" 2>&1)" || REAL_MARKER_RC=$?
-assert_eq "touchstone's own .touchstone.toml declares a level consistent with the definition" "0" "$REAL_MARKER_RC"
+assert_eq "mastergauge's own .mastergauge.toml declares a level consistent with the definition" "0" "$REAL_MARKER_RC"
 CHK_OUT="$REAL_MARKER_OUT"
-assert_eq "touchstone: no UNREVIEWED marker remains" "absent" "$(out_has "UNREVIEWED marker")"
-assert_contains "touchstone: level 0 ('conforms at no level') is read as in-range, not rejected" \
+assert_eq "mastergauge: no UNREVIEWED marker remains" "absent" "$(out_has "UNREVIEWED marker")"
+assert_contains "mastergauge: level 0 ('conforms at no level') is read as in-range, not rejected" \
   "level 0 is within 0-4, the range standards/self-audit.md's maturity model declares" "$CHK_OUT"
 
 ts_report

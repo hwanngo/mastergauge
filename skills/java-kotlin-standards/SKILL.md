@@ -1,15 +1,15 @@
 ---
 name: java-kotlin-standards
-description: Use when writing, reviewing, testing, formatting, or building any Java or Kotlin code in a touchstone repo — triggers on .java/.kt files, build.gradle(.kts)/settings.gradle.kts, gradle/libs.versions.toml, or pom.xml. Covers JDK/Gradle toolchain, Spotless, null-safety, records/sealed types, coroutines/virtual threads, JUnit/Testcontainers, and reproducible builds. Not for Android UI, JVM service frameworks, or cross-cutting supply-chain (see security/dependencies siblings).
+description: Use when writing, reviewing, testing, formatting, or building any Java or Kotlin code in a mastergauge repo — triggers on .java/.kt files, build.gradle(.kts)/settings.gradle.kts, gradle/libs.versions.toml, or pom.xml. Covers JDK/Gradle toolchain, Spotless, null-safety, records/sealed types, coroutines/virtual threads, JUnit/Testcontainers, and reproducible builds. Not for Android UI, JVM service frameworks, or cross-cutting supply-chain (see security/dependencies siblings).
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Java & Kotlin (JVM) Standards
 
-Full standard: **`standards/languages/java-kotlin.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/languages/java-kotlin.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

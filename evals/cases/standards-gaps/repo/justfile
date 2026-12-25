@@ -13,12 +13,12 @@
 # adopter ever runs. Keep prose in a block ABOVE, separated by a BLANK line, and put exactly one
 # short line directly above the recipe. Enforced by tests/gates/justfile-doc-comments.test.sh.
 #
-# `.touchstone/` — the vendored kit — is EXCLUDED from every gate and every formatter below. It is
+# `.mastergauge/` — the vendored kit — is EXCLUDED from every gate and every formatter below. It is
 # a pinned submodule gated by its own CI: linting it fails this repo on somebody else's code, and
 # formatting it rewrites tracked files inside the pin the whole adoption model rests on. The Node
 # exclusion lives in biome.json (`files.includes`), because Biome has no CLI exclude flag and also
 # aborts with "nested root configuration" if it walks into the kit's own templates/biome.json.
-# Enforced by tests/gates/justfile-touchstone-scope.test.sh.
+# Enforced by tests/gates/justfile-mastergauge-scope.test.sh.
 #
 # NEVER pass `--no-errors-on-unmatched` to Biome. By default `biome ci` exits 1 when it matched no
 # files, which is the only zero-files-checked floor any of these tools offers — and biome.json's
@@ -28,7 +28,7 @@
 default:
     @just --list
 
-# install deps + git hooks. pre-commit is required in every touchstone repo, so a missing one is a
+# install deps + git hooks. pre-commit is required in every mastergauge repo, so a missing one is a
 # real setup failure. The per-stack installers run only when the manifest AND the tool are both
 # present, and say so when they skip; an installer that runs and fails (stale lockfile, network,
 # unresolvable constraint) fails `setup`.
@@ -46,7 +46,7 @@ setup:
 
 # lint every stack present in this repo
 lint:
-    if [ -f pyproject.toml ]; then uv run ruff check . --extend-exclude .touchstone && uv run ruff format --check . --extend-exclude .touchstone; fi
+    if [ -f pyproject.toml ]; then uv run ruff check . --extend-exclude .mastergauge && uv run ruff format --check . --extend-exclude .mastergauge; fi
     if [ -f package.json ]; then pnpm biome ci .; fi
     if [ -f go.mod ]; then golangci-lint run; fi
 
@@ -57,13 +57,13 @@ lint:
 
 # format every stack present in this repo
 fmt:
-    if [ -f pyproject.toml ]; then if command -v uv >/dev/null 2>&1; then uv run ruff format . --extend-exclude .touchstone; else echo "skip: uv not installed"; fi; fi
+    if [ -f pyproject.toml ]; then if command -v uv >/dev/null 2>&1; then uv run ruff format . --extend-exclude .mastergauge; else echo "skip: uv not installed"; fi; fi
     if [ -f package.json ]; then if command -v pnpm >/dev/null 2>&1; then pnpm biome format --write .; else echo "skip: pnpm not installed"; fi; fi
-    if [ -f go.mod ]; then if command -v gofumpt >/dev/null 2>&1; then find . -name '*.go' -not -path './.git/*' -not -path './node_modules/*' -not -path './vendor/*' -not -path './.touchstone/*' -exec gofumpt -w {} +; else echo "skip: gofumpt not installed"; fi; fi
+    if [ -f go.mod ]; then if command -v gofumpt >/dev/null 2>&1; then find . -name '*.go' -not -path './.git/*' -not -path './node_modules/*' -not -path './vendor/*' -not -path './.mastergauge/*' -exec gofumpt -w {} +; else echo "skip: gofumpt not installed"; fi; fi
 
 # run every test suite present in this repo
 test:
-    if [ -f pyproject.toml ]; then uv run pytest -q --ignore=.touchstone; fi
+    if [ -f pyproject.toml ]; then uv run pytest -q --ignore=.mastergauge; fi
     if [ -f package.json ]; then pnpm test; fi
     if [ -f go.mod ]; then go test -race ./...; fi
 
@@ -75,7 +75,7 @@ build:
 # what CI runs
 ci: lint test build
 
-# --- touchstone authoring (skipped in repos that don't carry these files) ---
+# --- mastergauge authoring (skipped in repos that don't carry these files) ---
 # audit the instruction files: skills (spec + spine), standards docs (template), description quality.
 # Each script runs only if this repo carries it — and when it does, a finding fails the recipe.
 
@@ -99,7 +99,7 @@ skill-catalog:
 
 # lint this repo's shell: syntax, then shellcheck, then shfmt — the `shell` CI job in
 # templates/github/workflows/ci.yml. Skips cleanly when the repo carries no *.sh; a real finding
-# fails the recipe. `.touchstone/` is excluded: the vendored kit is gated by its own CI, and linting
+# fails the recipe. `.mastergauge/` is excluded: the vendored kit is gated by its own CI, and linting
 # it here would fail this repo's gate on somebody else's code.
 
 # shellcheck + shfmt this repo's *.sh
@@ -108,7 +108,7 @@ lint-shell:
     set -uo pipefail
     files="$(mktemp)"
     trap 'rm -f "$files"' EXIT
-    find . -name '*.sh' -not -path './.git/*' -not -path './node_modules/*' -not -path './.touchstone/*' -print0 >"$files"
+    find . -name '*.sh' -not -path './.git/*' -not -path './node_modules/*' -not -path './.mastergauge/*' -print0 >"$files"
     if [ ! -s "$files" ]; then echo "skip: no *.sh in this repo"; exit 0; fi
     rc=0
     # -n1 matters: `bash -n a.sh b.sh` syntax-checks a.sh ONLY and passes the rest as positional
@@ -127,6 +127,6 @@ hooks-check:
     set -uo pipefail
     files="$(mktemp)"
     trap 'rm -f "$files"' EXIT
-    find . -name '*.sh' -not -path './.git/*' -not -path './node_modules/*' -not -path './.touchstone/*' -print0 >"$files"
+    find . -name '*.sh' -not -path './.git/*' -not -path './node_modules/*' -not -path './.mastergauge/*' -print0 >"$files"
     if [ ! -s "$files" ]; then echo "skip: no *.sh in this repo"; exit 0; fi
     xargs -0 -n1 bash -n <"$files"

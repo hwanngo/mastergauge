@@ -1,15 +1,15 @@
 ---
 name: ruby-standards
-description: Use when writing, reviewing, testing, formatting, or configuring any Ruby code (.rb files, Gemfile, .gemspec) in a touchstone repo — version-manager + .ruby-version pin, Bundler with committed Gemfile.lock, RuboCop (+performance/+rspec), RBS/Steep or Sorbet, RSpec, YJIT. Invoke before adding gems, editing specs, touching types, or changing error handling. Rails-specific concerns (controllers, ActiveRecord, migrations) → rails-standards skill.
+description: Use when writing, reviewing, testing, formatting, or configuring any Ruby code (.rb files, Gemfile, .gemspec) in a mastergauge repo — version-manager + .ruby-version pin, Bundler with committed Gemfile.lock, RuboCop (+performance/+rspec), RBS/Steep or Sorbet, RSpec, YJIT. Invoke before adding gems, editing specs, touching types, or changing error handling. Rails-specific concerns (controllers, ActiveRecord, migrations) → rails-standards skill.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Ruby Standards
 
-Full standard: **`standards/languages/ruby.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/languages/ruby.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

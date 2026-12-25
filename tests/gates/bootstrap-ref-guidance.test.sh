@@ -2,8 +2,8 @@
 # Gate: when bootstrap.sh cannot resolve the ref it was going to pin to, the failure must be USEFUL.
 #
 # The defect, found only by adopting the kit into an outside repo: the README's one documented
-# command is `cd my-repo && ~/touchstone/scripts/bootstrap.sh`, which defaults to `--ref v<VERSION>`
-# — and the touchstone remote has never been tagged. So the single documented adoption path exited 1
+# command is `cd my-repo && ~/mastergauge/scripts/bootstrap.sh`, which defaults to `--ref v<VERSION>`
+# — and the mastergauge remote has never been tagged. So the single documented adoption path exited 1
 # for every user on first contact, with a one-line message that read like a typo on the adopter's
 # part ("pass --ref <existing-ref>") when in fact no ref they could have typed would have been used.
 #
@@ -55,8 +55,8 @@ git config --file "$GIT_CONFIG_GLOBAL" protocol.file.allow always
 
 mkgitrepo() {
   git init -q "$1"
-  git -C "$1" config user.email "touchstone-test@example.invalid"
-  git -C "$1" config user.name "touchstone test"
+  git -C "$1" config user.email "mastergauge-test@example.invalid"
+  git -C "$1" config user.name "mastergauge test"
 }
 
 # mkkit <dir> <version> — a scratch "kit" clone: a VERSION file and a stub init.sh, so bootstrap can
@@ -115,9 +115,9 @@ assert_contains "states that nothing was written" "Nothing was written" "$BS_OUT
 # The rollback, asserted rather than assumed: a failed bootstrap that leaves a half-registered
 # submodule behind cannot be retried, so the guidance would be useless even though it is correct.
 left=""
-[ -e "$T1/.touchstone" ] && left="$left .touchstone"
+[ -e "$T1/.mastergauge" ] && left="$left .mastergauge"
 [ -e "$T1/.gitmodules" ] && left="$left .gitmodules"
-[ -e "$T1/.git/modules/.touchstone" ] && left="$left .git/modules/.touchstone"
+[ -e "$T1/.git/modules/.mastergauge" ] && left="$left .git/modules/.mastergauge"
 assert_eq "failed bootstrap leaves nothing behind" "" "$left"
 dirty="$(cd "$T1" && git status --porcelain)"
 assert_eq "failed bootstrap leaves the target's git status clean" "" "$dirty"
@@ -162,9 +162,9 @@ assert_eq "the failure message prints a concrete --ref <sha> to copy" "yes" "$ha
 if [ -n "$suggested" ]; then
   run_bootstrap "$T3" "$KIT_UNTAGGED" --ref "$suggested"
   assert_eq "the suggested --ref <sha> command succeeds" "0" "$BS_RC"
-  staged="$(cd "$T3" && git ls-files -s .touchstone 2>/dev/null | awk '{print $2}')"
+  staged="$(cd "$T3" && git ls-files -s .mastergauge 2>/dev/null | awk '{print $2}')"
   expected="$(git -C "$KIT_UNTAGGED" rev-parse HEAD)"
-  assert_eq "and it pins .touchstone to that exact commit" "$expected" "$staged"
+  assert_eq "and it pins .mastergauge to that exact commit" "$expected" "$staged"
 else
   ts_skip "suggested --ref command" "no --ref <sha> line was printed to run"
 fi
@@ -212,11 +212,11 @@ assert_eq "README shows no bootstrap.sh command without --ref/--allow-unpinned" 
 # send anyone at them. check-sync.sh is the adopter-facing one and is deliberately exempt.
 kitonly_in_readme=""
 for g in check-agents check-links check-skill-quality check-skills check-standards; do
-  if grep -q "\.touchstone/scripts/$g" "$README" 2>/dev/null; then
+  if grep -q "\.mastergauge/scripts/$g" "$README" 2>/dev/null; then
     kitonly_in_readme="$kitonly_in_readme $g"
   fi
 done
-assert_eq "README shows no ./.touchstone/scripts/<kit-only gate> invocation" "" "$kitonly_in_readme"
-assert_contains "README does point adopters at check-sync.sh" ".touchstone/scripts/check-sync.sh" "$(cat "$README")"
+assert_eq "README shows no ./.mastergauge/scripts/<kit-only gate> invocation" "" "$kitonly_in_readme"
+assert_contains "README does point adopters at check-sync.sh" ".mastergauge/scripts/check-sync.sh" "$(cat "$README")"
 
 ts_report

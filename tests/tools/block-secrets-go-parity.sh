@@ -2,7 +2,7 @@
 # THE PARITY GATE for the Go write guard: replay tests/hooks/block-secrets.test.sh against the
 # binary through tests/tools/block-secrets-go.sh, and require the signed-off tally exactly.
 #
-# Run it after any change to internal/blocksecrets or cmd/touchstone-hook:
+# Run it after any change to internal/blocksecrets or cmd/mastergauge-hook:
 #   just build && bash tests/tools/block-secrets-go-parity.sh
 #
 # WHY A PINNED TALLY AND NOT JUST AN EXIT CODE: a suite with rows deleted, or one that stopped
@@ -15,7 +15,7 @@ set -uo pipefail
 
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd -P "$DIR/../.." && pwd)"
-BIN="${TOUCHSTONE_HOOK_BIN:-$ROOT/bin/touchstone-hook}"
+BIN="${MASTERGAUGE_HOOK_BIN:-$ROOT/bin/mastergauge-hook}"
 EXPECTED_PASS=83
 
 if [ ! -x "$BIN" ]; then
@@ -25,7 +25,7 @@ if [ ! -x "$BIN" ]; then
 fi
 
 # HOOK as an absolute path: the harness runs `bash "$HOOK"` from varying directories.
-out="$(HOOK="$DIR/block-secrets-go.sh" TOUCHSTONE_HOOK_BIN="$BIN" bash "$ROOT/tests/hooks/block-secrets.test.sh" 2>&1)"
+out="$(HOOK="$DIR/block-secrets-go.sh" MASTERGAUGE_HOOK_BIN="$BIN" bash "$ROOT/tests/hooks/block-secrets.test.sh" 2>&1)"
 tally="$(printf '%s\n' "$out" | grep '^TS_TALLY ' | tail -1)"
 if [ "$tally" != "TS_TALLY $EXPECTED_PASS 0 0" ]; then
   printf '%s\n' "$out" | grep -A3 '^  FAIL ' | head -40

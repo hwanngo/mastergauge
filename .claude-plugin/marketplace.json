@@ -1,12 +1,12 @@
 {
-  "name": "touchstone",
+  "name": "mastergauge",
   "description": "Engineering standards as Claude Code skills, review agents and guardrail hooks",
   "owner": {
-    "name": "touchstone"
+    "name": "mastergauge"
   },
   "plugins": [
     {
-      "name": "touchstone",
+      "name": "mastergauge",
       "source": "./",
       "description": "Engineering standards as Claude Code skills, review agents and guardrail hooks"
     }

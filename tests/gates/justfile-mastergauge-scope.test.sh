@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gate: no gate or formatter that scripts/init.sh installs into an adopting repo may walk into
-# `.touchstone/`, the vendored kit.
+# `.mastergauge/`, the vendored kit.
 #
 # WHY. templates/justfile ran `uv run ruff check .`, `ruff format .`, `pnpm biome ci .` and
 # `gofumpt -w .` from the repo root with no scoping. Three consequences, all found only from an
@@ -12,7 +12,7 @@
 #     submodule, dirtying the pin the whole adoption model rests on.
 #   * Biome refused to start at all ("Found a nested root configuration") on the kit's own
 #     templates/biome.json.
-# The same file's `lint-shell` and `hooks-check` already carried `-not -path './.touchstone/*'`:
+# The same file's `lint-shell` and `hooks-check` already carried `-not -path './.mastergauge/*'`:
 # the failure mode was understood and simply not applied to the other stacks.
 #
 # Biome is asserted against templates/biome.json rather than the justfile because Biome has no CLI
@@ -36,7 +36,7 @@ FIXTURES="$KIT/tests/fixtures"
 # gofumpt / pytest. Recipe body lines are split into shell segments on `;`, `&&` and `||` first, so
 # a line running two tools is two assertions rather than one — the pre-fix `ruff check . && ruff
 # format --check .` would otherwise pass on the strength of whichever half was scoped. Each walker
-# segment must name `.touchstone`, via --extend-exclude, --ignore, or a find -not -path list.
+# segment must name `.mastergauge`, via --extend-exclude, --ignore, or a find -not -path list.
 # Segments that merely `echo` a tool's name, or probe for it with `command -v`, are not invocations
 # and are not counted.
 # Emits `UNSCOPED <lineno>: <text>` per offender, then `EXAMINED <n>` and `HITS <n>`.
@@ -62,7 +62,7 @@ BEGIN { inrecipe = 0; examined = 0; hits = 0 }
     if (s ~ /pytest/) walker = 1
     if (!walker) continue
     examined++
-    if (index(s, ".touchstone") == 0) { hits++; printf "UNSCOPED %d: %s\n", NR, s }
+    if (index(s, ".mastergauge") == 0) { hits++; printf "UNSCOPED %d: %s\n", NR, s }
   }
   next
 }
@@ -147,13 +147,13 @@ assert_contains "absent justfile: says which path was missing" "JUSTFILE MISSING
 
 assert_eq "templates/justfile is on disk" "present" "$(exists "$KIT/templates/justfile")"
 scan "$KIT/templates/justfile"
-assert_eq "templates/justfile: every tree-walking gate excludes .touchstone" "" "$(offenders)"
+assert_eq "templates/justfile: every tree-walking gate excludes .mastergauge" "" "$(offenders)"
 assert_eq "templates/justfile: verdict is scoped" "scoped" "$(verdict)"
 assert_eq "templates/justfile: the scan really examined its walker lines" "at least 5" "$(at_least 5)"
 
 # The shell recipes carried this exclusion before the other stacks did; keep it that way.
-tsdash="$(awk '/-not -path/ && /\.touchstone/ { n++ } END { print n + 0 }' "$KIT/templates/justfile")"
-assert_eq "templates/justfile: the shell recipes still exclude .touchstone" "at least 2" \
+tsdash="$(awk '/-not -path/ && /\.mastergauge/ { n++ } END { print n + 0 }' "$KIT/templates/justfile")"
+assert_eq "templates/justfile: the shell recipes still exclude .mastergauge" "at least 2" \
   "$(if [ "$tsdash" -ge 2 ]; then echo "at least 2"; else echo "only $tsdash"; fi)"
 
 # --- Biome: the Node stack's exclusion lives in the config ----------------------------------------
@@ -170,7 +170,7 @@ PY
 
 if command -v python3 >/dev/null 2>&1; then
   inc="$(biome_includes)"
-  assert_contains "templates/biome.json: the vendored kit is excluded" "!**/.touchstone" "$inc"
+  assert_contains "templates/biome.json: the vendored kit is excluded" "!**/.mastergauge" "$inc"
   # P2-9: `src/**` alone let a repo whose TypeScript lives elsewhere pass a gate that checked
   # nothing. `**` minus the vendored and build directories is the floor.
   assert_contains "templates/biome.json: the include set is the whole tree, not just src/" "**" "$inc"
@@ -197,12 +197,12 @@ assert_eq "templates/: the flag scan really read the template tree" "at least 15
 
 GOLANGCI="$KIT/templates/golangci.yml"
 assert_eq "templates/golangci.yml is on disk" "present" "$(exists "$GOLANGCI")"
-golangci_ts="$(awk '/touchstone/ { n++ } END { print n + 0 }' "$GOLANGCI")"
+golangci_ts="$(awk '/mastergauge/ { n++ } END { print n + 0 }' "$GOLANGCI")"
 assert_eq "templates/golangci.yml: linters AND formatters exclude the vendored kit" "at least 2" \
   "$(if [ "$golangci_ts" -ge 2 ]; then echo "at least 2"; else echo "only $golangci_ts"; fi)"
 
 # --- the flag actually excludes -------------------------------------------------------------------
-# Textual presence is not the claim; "ruff really leaves .touchstone alone" is. Run the real tool
+# Textual presence is not the claim; "ruff really leaves .mastergauge alone" is. Run the real tool
 # against a tree that mimics the adopter: one clean file the adopter owns, one deliberately
 # unformatted file inside the vendored kit, including the Markdown case that caused the defect.
 
@@ -230,12 +230,12 @@ if [ -z "$WORK" ] || [ ! -d "$WORK" ]; then
   exit 0
 fi
 
-mkdir -p "$WORK/repo/.touchstone/standards"
+mkdir -p "$WORK/repo/.mastergauge/standards"
 printf 'x = {"a": 1}\n' >"$WORK/repo/ok.py"
-printf 'x   =   {   1:2 }\ndef  f( ):  pass\n' >"$WORK/repo/.touchstone/messy.py"
+printf 'x   =   {   1:2 }\ndef  f( ):  pass\n' >"$WORK/repo/.mastergauge/messy.py"
 # shellcheck disable=SC2016 # literal Markdown + Python fixture text; nothing here may expand
 printf '# Doc\n\n```python\n@pytest.mark.skipif(not Path("fixtures/load-data.csv").exists(), reason="load fixtures absent")\ndef test_bulk_import(): ...\n```\n' \
-  >"$WORK/repo/.touchstone/standards/doc.md"
+  >"$WORK/repo/.mastergauge/standards/doc.md"
 
 # Control: unscoped, ruff sees the vendored kit and fails. If this row ever goes green the row
 # below proves nothing, because there would be nothing to exclude.
@@ -245,13 +245,13 @@ assert_eq "control: an unscoped ruff format --check fails on the vendored kit" "
   "$(if [ "$ctrl_rc" -ne 0 ]; then echo nonzero; else echo zero; fi)"
 
 scoped_rc=0
-(cd "$WORK/repo" && $RUFF format --check --isolated . --extend-exclude .touchstone >/dev/null 2>&1) || scoped_rc=$?
-assert_eq "--extend-exclude .touchstone: the same tree passes" "0" "$scoped_rc"
+(cd "$WORK/repo" && $RUFF format --check --isolated . --extend-exclude .mastergauge >/dev/null 2>&1) || scoped_rc=$?
+assert_eq "--extend-exclude .mastergauge: the same tree passes" "0" "$scoped_rc"
 
 # And `fmt` must leave the pin byte-identical.
-before="$(cksum <"$WORK/repo/.touchstone/messy.py") $(cksum <"$WORK/repo/.touchstone/standards/doc.md")"
-(cd "$WORK/repo" && $RUFF format --isolated . --extend-exclude .touchstone >/dev/null 2>&1) || true
-after="$(cksum <"$WORK/repo/.touchstone/messy.py") $(cksum <"$WORK/repo/.touchstone/standards/doc.md")"
+before="$(cksum <"$WORK/repo/.mastergauge/messy.py") $(cksum <"$WORK/repo/.mastergauge/standards/doc.md")"
+(cd "$WORK/repo" && $RUFF format --isolated . --extend-exclude .mastergauge >/dev/null 2>&1) || true
+after="$(cksum <"$WORK/repo/.mastergauge/messy.py") $(cksum <"$WORK/repo/.mastergauge/standards/doc.md")"
 assert_eq "a scoped ruff format leaves every file in the vendored kit byte-identical" "$before" "$after"
 
 # The adopter's own file was still formatted — the exclusion did not switch the formatter off.

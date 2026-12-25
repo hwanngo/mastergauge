@@ -57,8 +57,8 @@ mkgitrepo() {
   # mkgitrepo <dir> — init a scratch repo with a local, throwaway identity (the test host may
   # have no global git user.name/user.email configured at all).
   git init -q "$1"
-  git -C "$1" config user.email "touchstone-test@example.invalid"
-  git -C "$1" config user.name "touchstone test"
+  git -C "$1" config user.email "mastergauge-test@example.invalid"
+  git -C "$1" config user.name "mastergauge test"
 }
 
 # --- scratch "kit" fixture: two commits, tag on the FIRST (the positive control) -----------------
@@ -93,8 +93,8 @@ good_rc=0
 (cd "$TARGET_GOOD" && bash "$BOOTSTRAP" --url "$KIT_FIXTURE" --ref "$TAG") >/dev/null 2>&1 || good_rc=$?
 assert_eq "bootstrap.sh --url <kit> --ref <tag> exits 0" "0" "$good_rc"
 
-staged_sha="$(cd "$TARGET_GOOD" && git ls-files -s .touchstone 2>/dev/null | awk '{print $2}')"
-assert_eq "git ls-files -s .touchstone reports the TAG's commit, not kit HEAD" "$TAG_SHA" "$staged_sha"
+staged_sha="$(cd "$TARGET_GOOD" && git ls-files -s .mastergauge 2>/dev/null | awk '{print $2}')"
+assert_eq "git ls-files -s .mastergauge reports the TAG's commit, not kit HEAD" "$TAG_SHA" "$staged_sha"
 
 # --- assertion 2: a nonexistent --ref makes bootstrap.sh exit non-zero ---------------------------
 TARGET_BAD="$TMP/target-bad"
@@ -120,8 +120,8 @@ mkdir -p "$KIT_CLONE/scripts"
 cp "$BOOTSTRAP" "$KIT_CLONE/scripts/bootstrap.sh"
 chmod +x "$KIT_CLONE/scripts/bootstrap.sh"
 git init -q "$KIT_CLONE"
-FAKE_SSH_URL="git@touchstone-fake-host.invalid:org/touchstone.git"
-NORMALIZED_URL="https://touchstone-fake-host.invalid/org/touchstone.git"
+FAKE_SSH_URL="git@mastergauge-fake-host.invalid:org/mastergauge.git"
+NORMALIZED_URL="https://mastergauge-fake-host.invalid/org/mastergauge.git"
 git -C "$KIT_CLONE" remote add origin "$FAKE_SSH_URL"
 
 # Redirect the NORMALIZED https URL back to the real local fixture, via a throwaway global config

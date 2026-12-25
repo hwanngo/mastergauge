@@ -1,15 +1,15 @@
 ---
 name: docker-standards
-description: Use when writing or editing Dockerfiles, docker-compose, reverse-proxy config, base images, or container build/runtime setup in a repo that follows touchstone. Invoke before changing how images are built, run, or wired together.
+description: Use when writing or editing Dockerfiles, docker-compose, reverse-proxy config, base images, or container build/runtime setup in a repo that follows mastergauge. Invoke before changing how images are built, run, or wired together.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Containerization & Runtime Standards
 
-Full standard: **`standards/platform/docker.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/platform/docker.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

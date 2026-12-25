@@ -22,7 +22,7 @@
 # is not on `ubuntu-latest`, so in CI every row below SKIPPED and tests/run.sh counts a skip
 # without failing: nothing in CI asserted that the shims work or that `--version` equals VERSION.
 # justfile:28 states the principle they were skipping past. They now run against
-# $TOUCHSTONE_HOOK_BIN or $KIT/bin/touchstone-hook — which CI's `go` job has already built by the
+# $MASTERGAUGE_HOOK_BIN or $KIT/bin/mastergauge-hook — which CI's `go` job has already built by the
 # time it runs this file — and build it with `just` when `just` and `go` are both present.
 set -uo pipefail
 
@@ -34,7 +34,7 @@ KIT="$(cd -P "$DIR/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-# Shims resolve the binary relative to themselves (<dir>/bin/touchstone-hook), so copy each into
+# Shims resolve the binary relative to themselves (<dir>/bin/mastergauge-hook), so copy each into
 # a scratch dir: that gives an "absent" arm and a "present" arm without touching the real tree.
 mkdir -p "$tmp/absent" "$tmp/present/bin"
 for s in guard-bash block-secrets; do
@@ -70,9 +70,9 @@ for s in guard-bash block-secrets; do
 done
 
 # --- the binary ---
-# $TOUCHSTONE_HOOK_BIN is the same override tests/tools/*-go.sh honour, so one environment
+# $MASTERGAUGE_HOOK_BIN is the same override tests/tools/*-go.sh honour, so one environment
 # variable points every Go replay at one binary.
-BIN="${TOUCHSTONE_HOOK_BIN:-$KIT/bin/touchstone-hook}"
+BIN="${MASTERGAUGE_HOOK_BIN:-$KIT/bin/mastergauge-hook}"
 if command -v go >/dev/null 2>&1 && command -v just >/dev/null 2>&1; then
   (cd "$KIT" && just build >"$tmp/build.log" 2>&1)
   assert_eq "just build exits 0" "0" "$?"
@@ -95,7 +95,7 @@ printf '%s' '{"tool_input":{"command":"git push --force origin main"}}' | "$BIN"
 assert_eq "binary exits 0 when its stdout reader is already gone" "0" "${PIPESTATUS[1]}"
 
 # --- present binary: shim decision == binary decision ---
-cp "$BIN" "$tmp/present/bin/touchstone-hook"
+cp "$BIN" "$tmp/present/bin/mastergauge-hook"
 deny_cmd='{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}'
 allow_cmd='{"tool_name":"Bash","tool_input":{"command":"ls"}}'
 for input in "$deny_cmd" "$allow_cmd"; do

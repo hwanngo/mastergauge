@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# touchstone test runner. Usage: tests/run.sh [one.test.sh ...]
+# mastergauge test runner. Usage: tests/run.sh [one.test.sh ...]
 # Reports "N passed, M failed, K skipped" — never a bare "ok", because a silent
 # pass count is exactly how the existing gates got away with vacuous success.
 # Omit -e: the runner must survive crashing tests and aggregate all results,

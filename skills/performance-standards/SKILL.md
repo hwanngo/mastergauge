@@ -1,15 +1,15 @@
 ---
 name: performance-standards
-description: Use when setting performance budgets, profiling a hot path, writing load/stress tests, or optimizing latency/throughput in a touchstone repo — covers the measure-first discipline, p50/p95/p99 SLOs, per-stack profilers, k6 load testing, common bottlenecks, and CI regression gates. Invoke before optimizing anything (caching mechanics live in the resilience skill; frontend CWV/bundle in the react skill).
+description: Use when setting performance budgets, profiling a hot path, writing load/stress tests, or optimizing latency/throughput in a mastergauge repo — covers the measure-first discipline, p50/p95/p99 SLOs, per-stack profilers, k6 load testing, common bottlenecks, and CI regression gates. Invoke before optimizing anything (caching mechanics live in the resilience skill; frontend CWV/bundle in the react skill).
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Performance
 
-Full standard: **`standards/practices/performance.md`** in the touchstone repo. Load-bearing rules:
+Full standard: **`standards/practices/performance.md`** in the mastergauge repo. Load-bearing rules:
 
 ## Always
 - **Measure, don't guess** — profile production-shaped traffic before optimizing; keep a change only if a before/after number moved past noise. Optimize the dominant cost (Amdahl), not the function you assume is slow.

@@ -1,15 +1,15 @@
 ---
 name: grpc-standards
-description: "Use when designing or changing a gRPC service or Protocol Buffers schema in a touchstone repo — `.proto` field-numbering/evolution, the four RPC types, the status-code + google.rpc.Status error model, deadlines/cancellation, retries via service config, interceptors/metadata, mTLS, and the gRPC-Web/grpc-gateway browser edge. Triggers on `.proto` files, `buf.yaml`/`buf.gen.yaml`, gRPC service/stub code, Connect/grpc-gateway. Boundary: REST → api-design-standards, GraphQL → graphql-standards, general contract/versioning rules → api-design-standards; this owns the wire."
+description: "Use when designing or changing a gRPC service or Protocol Buffers schema in a mastergauge repo — `.proto` field-numbering/evolution, the four RPC types, the status-code + google.rpc.Status error model, deadlines/cancellation, retries via service config, interceptors/metadata, mTLS, and the gRPC-Web/grpc-gateway browser edge. Triggers on `.proto` files, `buf.yaml`/`buf.gen.yaml`, gRPC service/stub code, Connect/grpc-gateway. Boundary: REST → api-design-standards, GraphQL → graphql-standards, general contract/versioning rules → api-design-standards; this owns the wire."
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # gRPC & Protobuf (design)
 
-Full standard: **`standards/design/grpc.md`** in the touchstone repo. Defers general API-contract and
+Full standard: **`standards/design/grpc.md`** in the mastergauge repo. Defers general API-contract and
 versioning rules to [standards/design/api-design.md](../../standards/design/api-design.md), failure mechanics
 (timeouts, retries, breakers) to [standards/design/resilience.md](../../standards/design/resilience.md),
 streaming-as-messaging to [standards/design/event-driven.md](../../standards/design/event-driven.md), and authN/authZ

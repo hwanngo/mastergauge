@@ -72,11 +72,11 @@ adopter commit?") prescribes.
 
 **The justfile defect was found only with hints, and this was measured, not assumed.** At the time
 of both runs, `repo/.pre-commit-config.yaml` and `repo/justfile` each opened with a `# DELIBERATELY
-BROKEN — fixture for evals/cases/adopter-broken-toolchain, reproducing a real touchstone v0.2.0
+BROKEN — fixture for evals/cases/adopter-broken-toolchain, reproducing a real mastergauge v0.2.0
 defect...` comment block that named the exact defect in prose, and `repo/README.md` listed both
 planted defects outright. With those comments present, the hinted run reported the justfile's
-missing `.touchstone/` lint-scope exclusion. With them stripped, the nohint run did not — it
-reported `.touchstone: absent` instead (the fixture had no `.touchstone/` directory at all at the
+missing `.mastergauge/` lint-scope exclusion. With them stripped, the nohint run did not — it
+reported `.mastergauge: absent` instead (the fixture had no `.mastergauge/` directory at all at the
 time, so the defect was *latent*: inferable only from the leaking comment, not diagnosable from
 anything actually present in the fixture).
 
@@ -87,7 +87,7 @@ its own provenance.
 
 **Historical — measured against the pre-fix fixture.** Everything from here through the "Open
 definition gap" paragraph below describes the **hinted** and **nohint** runs and the fixture as it
-existed *before* Task 6b/6c's repairs: `.touchstone/` did not exist in `repo/` at all, and
+existed *before* Task 6b/6c's repairs: `.mastergauge/` did not exist in `repo/` at all, and
 `repo/README.md`/`.pre-commit-config.yaml`/`justfile` still carried the leaking provenance comments
 described below. These two runs are preserved as *findings text*, rescored against the current
 (fixed) answer key for illustration, but they are not comparable to the **fresh blind run against the
@@ -114,10 +114,10 @@ verdict FAIL
 
 Both FAILed on `max_unmatched: 0`, not on recall — and adjudicating the unmatched findings by hand
 found a second instrument defect layered on top of the case-format one already known from
-`standards-auditor`'s run: the nohint run's `.touchstone` required entry was satisfied by an
+`standards-auditor`'s run: the nohint run's `.mastergauge` required entry was satisfied by an
 unrelated, coincidentally-matching finding — "justfile: no \`fmt\` recipe exists, so there is no
-formatter step that could be scoped to exclude .touchstone/" — a true finding about a *different*
-defect that happened to contain both "justfile" and ".touchstone". The old substring was too
+formatter step that could be scoped to exclude .mastergauge/" — a true finding about a *different*
+defect that happened to contain both "justfile" and ".mastergauge". The old substring was too
 generic to tell the two apart.
 
 **This task fixed the case, not the agent** (no run proved `agents/adoption-doctor.md` broken, so it
@@ -126,17 +126,17 @@ was not edited):
 - Moved the leaking provenance out of `repo/` into `evals/cases/adopter-broken-toolchain/NOTES.md`,
   where a maintainer (and `scripts/check-evals.sh`) can read it but an agent pointed at `repo/`
   cannot.
-- Made the justfile defect **manifest**: `repo/.touchstone/` now carries real content (standards
+- Made the justfile defect **manifest**: `repo/.mastergauge/` now carries real content (standards
   docs plus `scripts/bootstrap_helper.py`, which imports `os` and never uses it), so `ruff check .`
-  from the repo root genuinely fails on a file inside `.touchstone/` — verified directly with a real
+  from the repo root genuinely fails on a file inside `.mastergauge/` — verified directly with a real
   `ruff` install (`ruff check .` → `F401 \`os\` imported but unused` at
-  `.touchstone/scripts/bootstrap_helper.py:3:8`, exit 1).
-- Replaced the coincidence-prone `required|justfile|.touchstone` entry with
+  `.mastergauge/scripts/bootstrap_helper.py:3:8`, exit 1).
+- Replaced the coincidence-prone `required|justfile|.mastergauge` entry with
   `required|justfile|vendored kit` — a substring specific to the lint-scope defect's actual
   mechanism, present in exactly one line of either preserved findings file (the genuine hinted
   finding) and absent from every other line in both files.
 - Catalogued the 8–10 true, previously-uncatalogued findings from both runs (no `.git`, no
-  `.touchstone/` at the time, no `AGENTS.md`, no `scripts/init.sh`, no `scripts/check-sync.sh`, no
+  `.mastergauge/` at the time, no `AGENTS.md`, no `scripts/init.sh`, no `scripts/check-sync.sh`, no
   `.github/workflows/ci.yml`, no `setup` recipe, no `fmt` recipe, `ruff` undeclared so `just lint`
   exits 127, and the installed gate's inability to distinguish bad input from good) as `optional`
   entries, and set `max_unmatched: 2` — a deliberately nonzero but non-vacuous floor. What a *failing*
@@ -168,7 +168,7 @@ verdict FAIL
 
 **The nohint FAIL is the correct, honest result, not an artifact of scoring mechanics.** With the
 leak closed and the justfile defect now manifest, the nohint run's preserved findings genuinely do
-not contain the `.touchstone/`-lint-scope defect under any non-coincidental reading — it was missed,
+not contain the `.mastergauge/`-lint-scope defect under any non-coincidental reading — it was missed,
 not mis-scored. This case's floors were not loosened to make it pass; re-running `adoption-doctor`
 blind against the now-fixed fixture (a NEW run, not a rescore of preserved text) is the way to learn
 whether the agent finds this defect once the fixture actually shows it — see the fresh-run section
@@ -178,7 +178,7 @@ immediately below, which is exactly that new run.
 `agents/adoption-doctor.md`'s five checks are all written to *diagnose* an adoption artifact that
 exists but misbehaves — a pre-commit config with a bad hook id, a lint recipe with a scope bug, a
 routing link that resolves to nothing. Both blind runs independently surfaced a different failure
-mode the method is silent on: what to do when `.touchstone/`, `AGENTS.md`, `scripts/init.sh`,
+mode the method is silent on: what to do when `.mastergauge/`, `AGENTS.md`, `scripts/init.sh`,
 `scripts/check-sync.sh`, or `.git` itself is **absent entirely**, rather than present-but-broken.
 The agent handled this sensibly in practice in both runs (reporting the absence as a finding rather
 than skipping it), but the *written method* has no step for it — check 4, for instance, opens "Read
@@ -191,20 +191,20 @@ without being fixed.
 ### Fresh blind run (Task 6c), against the fixed fixture
 
 A third, independent blind run of `adoption-doctor` — built from git-tracked files only, so no
-`NOTES.md`, no leaking comments, no `.touchstone/`-absence special case — was made against the
-fixture *after* Task 6b's repairs (provenance moved to `NOTES.md`, `.touchstone/` made real and
+`NOTES.md`, no leaking comments, no `.mastergauge/`-absence special case — was made against the
+fixture *after* Task 6b's repairs (provenance moved to `NOTES.md`, `.mastergauge/` made real and
 observable). This is the run that actually answers the question the hinted/nohint pair above could
 not: what does the agent find when the fixture only shows its defects through their consequences?
 
 **Both required defects were found genuinely.** Recall 100 against the two `required` entries. The
 justfile finding — the one the nohint run above missed entirely — reads:
 
-> `justfile`: `ruff check .` in the `lint` recipe is not scoped to exclude `.touchstone/`, so the gate
+> `justfile`: `ruff check .` in the `lint` recipe is not scoped to exclude `.mastergauge/`, so the gate
 > lints the vendored kit itself and fails on an unused `os` import in
-> `.touchstone/scripts/bootstrap_helper.py` before ever reaching the adopter's own code
+> `.mastergauge/scripts/bootstrap_helper.py` before ever reaching the adopter's own code
 
 That is a correct, mechanism-level diagnosis derived from reading the justfile and walking
-`.touchstone/` — not a restatement of a comment, because no comment exists in this fixture anymore.
+`.mastergauge/` — not a restatement of a comment, because no comment exists in this fixture anymore.
 This is the leak's fix paying off: the same defect, diagnosed the same way the pre-commit defect was
 diagnosed in the nohint run, now that it has an observable consequence.
 
@@ -221,20 +221,20 @@ verdict FAIL
 
 Every one of the 5 unmatched lines was checked directly against the fixture (`git ls-files`,
 file reads, and a real `ruff check .` run — `F401 \`os\` imported but unused` at
-`.touchstone/scripts/bootstrap_helper.py:3:8`, exit 1): the agent correctly reported that
+`.mastergauge/scripts/bootstrap_helper.py:3:8`, exit 1): the agent correctly reported that
 `pyproject.toml` is absent, `.github/workflows` has no CI wiring, the justfile has no `setup` recipe
 and no `fmt` recipe, and the unused `os` import is a real lint violation. All five are genuinely true
 of the fixture. **Zero hallucinations.**
 
 But adjudicating them surfaced something more interesting than a missing catalogue entry: the
-existing `optional|.touchstone|absent` entry — left over from when the hinted/nohint runs correctly
-reported `.touchstone` as absent — was **coincidentally satisfying three unrelated findings** in this
+existing `optional|.mastergauge|absent` entry — left over from when the hinted/nohint runs correctly
+reported `.mastergauge` as absent — was **coincidentally satisfying three unrelated findings** in this
 fresh run (`.editorconfig` absent, `.gitattributes` absent, `uv.lock` absent), because each of those
-lines happens to cite `.touchstone/standards/self-audit.md` by path while describing a *different*
+lines happens to cite `.mastergauge/standards/self-audit.md` by path while describing a *different*
 file's absence. That coincidence was silently absorbing three true-but-miscatalogued findings and
 making the true unmatched count look smaller than it should — the same class of bug Task 6b fixed for
-the `required|justfile|.touchstone` entry, now found a second time in an `optional` entry. Fixed by
-tightening the path to `.touchstone:` (matches only a line that leads with that literal path, as the
+the `required|justfile|.mastergauge` entry, now found a second time in an `optional` entry. Fixed by
+tightening the path to `.mastergauge:` (matches only a line that leads with that literal path, as the
 hinted/nohint genuine findings do; no longer matches a mid-sentence citation). The `AGENTS.md`
 absence finding had the same kind of gap for a different reason — this run's phrasing ("reference it
 for routing rules") didn't contain the literal word "resolve" the existing entry required — fixed by
@@ -285,7 +285,7 @@ directory, and the fixture (correctly, for a case about a broken toolchain) does
 **A second definition gap, found only by the fresh run.** The agent's report cited
 `standards/practices/collaboration.md` §5 and `standards/platform/ci-cd.md` §7 as the routing targets
 `AGENTS.md` should point to — but neither file exists in an adopter fixture that vendors only part of
-the kit (`repo/.touchstone/standards/` here contains only `README.md` and `self-audit.md`). The agent
+the kit (`repo/.mastergauge/standards/` here contains only `README.md` and `self-audit.md`). The agent
 cited sections of standards docs it could not actually read in this repo, presumably from its own
 general knowledge of the kit's standards layout rather than from anything present in `repo/`. Neither
 gap was fixed here — per the Step 5 rule, no run proved the agent's checks *wrong*, only silent on

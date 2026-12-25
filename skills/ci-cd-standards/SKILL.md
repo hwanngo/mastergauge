@@ -1,15 +1,15 @@
 ---
 name: ci-cd-standards
-description: Use when writing or editing CI/CD pipelines, GitHub Actions workflows (.github/workflows/**), dependabot/renovate config, release automation, or branch-protection/rulesets in a repo that follows touchstone. Invoke before changing how the project builds, gates, or releases.
+description: Use when writing or editing CI/CD pipelines, GitHub Actions workflows (.github/workflows/**), dependabot/renovate config, release automation, or branch-protection/rulesets in a repo that follows mastergauge. Invoke before changing how the project builds, gates, or releases.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # CI/CD & Pipeline Standards
 
-Full standards: **`standards/platform/ci-cd.md`** and **`standards/practices/dependencies.md`** in the touchstone repo.
+Full standards: **`standards/platform/ci-cd.md`** and **`standards/practices/dependencies.md`** in the mastergauge repo.
 This skill inlines the load-bearing rules so it stays useful when installed standalone:
 
 ## Always

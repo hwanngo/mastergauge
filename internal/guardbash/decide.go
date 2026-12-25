@@ -6,7 +6,7 @@ import (
 )
 
 // This file is the package's one entry point: everything else here is a part Decide composes.
-// It answers the question cmd/touchstone-hook asks of the Bash guard — may this command run? —
+// It answers the question cmd/mastergauge-hook asks of the Bash guard — may this command run? —
 // by parsing the command once and running each rule over each invocation.
 //
 // The failure mode to read it against is a SILENT ALLOW. Decide returning allow is the DEFAULT,
@@ -40,7 +40,7 @@ import (
 // run), so it is on Task 14's ledger. Pinned by TestDeepNestingAllowsWithANotice, which also
 // records that no row of tests/hooks/guard-bash.test.sh comes anywhere near the limit: logging
 // every command string the suite feeds the hook gives 346 records whose longest is 95 bytes.
-const unparseableNotice = "touchstone: this Bash command could not be parsed — " +
+const unparseableNotice = "mastergauge: this Bash command could not be parsed — " +
 	"the Bash guard is OFF for this call"
 
 // Decide reports whether one Bash command must be denied, with what reason, and — when the guard

@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hwanngo/touchstone/internal/blocksecrets"
-	"github.com/hwanngo/touchstone/internal/hookio"
+	"github.com/hwanngo/mastergauge/internal/blocksecrets"
+	"github.com/hwanngo/mastergauge/internal/hookio"
 )
 
 // Every key fixture below is assembled from fragments so this file does not itself contain a

@@ -1,10 +1,10 @@
 ---
 name: example-standards
-description: Use when <triggering situation> in a touchstone repo — <what it covers>. Triggers on <file globs / deps / signals>. <Boundary: what this is NOT; point to sibling skills>.
+description: Use when <triggering situation> in a mastergauge repo — <what it covers>. Triggers on <file globs / deps / signals>. <Boundary: what this is NOT; point to sibling skills>.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Example (language|framework|platform|practice)

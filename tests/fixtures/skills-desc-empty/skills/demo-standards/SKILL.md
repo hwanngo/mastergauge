@@ -4,7 +4,7 @@ description: ""
 license: MIT
 metadata:
   version: 0.1.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # demo standards

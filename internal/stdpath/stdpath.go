@@ -2,7 +2,7 @@
 //
 // A deny message's job is to route the agent to the rule it just broke. In the kit itself the
 // docs are at `standards/`; in an adopting repo they sit in the vendored submodule at
-// `.touchstone/standards/` with no root `standards/`, so a hard-coded path points into thin air
+// `.mastergauge/standards/` with no root `standards/`, so a hard-coded path points into thin air
 // in the one environment the hooks are installed for. Port of hooks/block-secrets.sh's STD.
 package stdpath
 
@@ -14,20 +14,20 @@ import (
 	"strings"
 )
 
-// Resolve returns "standards" or ".touchstone/standards". It is resolved from hookDir — the
+// Resolve returns "standards" or ".mastergauge/standards". It is resolved from hookDir — the
 // hook's own location — never the working directory, so running the agent from a subdirectory
 // cannot flip it.
 //
 // The first candidate root that carries either location answers; a root with both answers
-// "standards", as the bash hook's `[ ! -d root/standards ] && [ -d root/.touchstone/standards ]`
+// "standards", as the bash hook's `[ ! -d root/standards ] && [ -d root/.mastergauge/standards ]`
 // does. When git answered there is exactly one candidate, so that path is unchanged.
 func Resolve(hookDir string) string {
 	for _, root := range candidateRoots(hookDir) {
 		if isDir(filepath.Join(root, "standards")) {
 			return "standards"
 		}
-		if isDir(filepath.Join(root, ".touchstone", "standards")) {
-			return ".touchstone/standards"
+		if isDir(filepath.Join(root, ".mastergauge", "standards")) {
+			return ".mastergauge/standards"
 		}
 	}
 	return "standards"
@@ -40,10 +40,10 @@ func Resolve(hookDir string) string {
 // that runs when git is absent or hookDir is not in a repo — "git absent / not a repo" being
 // exactly what a fallback is for, so it is not a theoretical path. The bash hooks compute
 // `HOOK_DIR/../..` from a script at `.claude/hooks/x.sh`, two levels below the repo root. The
-// binary is installed one level deeper, at `.claude/hooks/bin/touchstone-hook` (see
+// binary is installed one level deeper, at `.claude/hooks/bin/mastergauge-hook` (see
 // docs/adr/0001-go-for-blocking-agent-hooks.md), where two levels up is `.claude/` — a directory
 // that carries neither standards location, so a straight port of the bash's depth cited
-// `standards/…` in an adopter whose docs are at `.touchstone/standards/…`, while the bash hook
+// `standards/…` in an adopter whose docs are at `.mastergauge/standards/…`, while the bash hook
 // in the directory above it cited the right path. Measured in a built adopter layout.
 //
 // Nearest-first, and it stops at the first root that carries a standards location, so a deeper

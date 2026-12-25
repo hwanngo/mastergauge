@@ -1,15 +1,15 @@
 ---
 name: swift-standards
-description: Use when writing, reviewing, testing, formatting, or configuring any modern Swift (6.x) code (.swift files, Package.swift) in a touchstone repo — swiftly-pinned toolchain, SwiftPM, swift-format, Swift 6 strict concurrency (actors/Sendable/structured tasks), typed throws, no force-unwrap, Swift Testing. Invoke before adding deps, touching concurrency, editing tests, or changing the public API. Not for cross-cutting supply-chain (security-standards) or pipeline (ci-cd-standards) concerns.
+description: Use when writing, reviewing, testing, formatting, or configuring any modern Swift (6.x) code (.swift files, Package.swift) in a mastergauge repo — swiftly-pinned toolchain, SwiftPM, swift-format, Swift 6 strict concurrency (actors/Sendable/structured tasks), typed throws, no force-unwrap, Swift Testing. Invoke before adding deps, touching concurrency, editing tests, or changing the public API. Not for cross-cutting supply-chain (security-standards) or pipeline (ci-cd-standards) concerns.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Swift Standards
 
-Full standard: **`standards/languages/swift.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/languages/swift.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

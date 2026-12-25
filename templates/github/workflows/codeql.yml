@@ -1,4 +1,4 @@
-# touchstone CodeQL starter — copy to .github/workflows/codeql.yml. See standards/practices/security.md §3.
+# mastergauge CodeQL starter — copy to .github/workflows/codeql.yml. See standards/practices/security.md §3.
 # Pin actions to SHA (`pinact run`). Set `languages` to what the repo uses.
 name: CodeQL
 

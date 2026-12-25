@@ -1,10 +1,10 @@
 {
-  "name": "touchstone",
+  "name": "mastergauge",
   "version": "0.2.0",
   "description": "Opinionated, tool-agnostic engineering standards as Claude Code skills — deep per-stack and cross-cutting standards across languages, frameworks, platform, design, and practices, each surfacing the right rules at the right moment.",
-  "author": { "name": "touchstone" },
-  "homepage": "https://github.com/hwanngo/touchstone",
-  "repository": "https://github.com/hwanngo/touchstone",
+  "author": { "name": "mastergauge" },
+  "homepage": "https://github.com/hwanngo/mastergauge",
+  "repository": "https://github.com/hwanngo/mastergauge",
   "license": "MIT",
   "agents": [
     "./agents/adoption-doctor.md",

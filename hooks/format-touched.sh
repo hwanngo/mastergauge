@@ -5,7 +5,7 @@
 # Why this was rewritten. The previous version resolved formatters with `command -v ruff` /
 # `command -v biome`. Hard rule 1 mandates uv and pnpm, i.e. PROJECT-LOCAL tools: after
 # `uv add --dev ruff` and `pnpm add -D @biomejs/biome` neither binary is on PATH, so in a
-# standards-compliant repo — the only kind touchstone produces — the hook found nothing, formatted
+# standards-compliant repo — the only kind mastergauge produces — the hook found nothing, formatted
 # nothing, and said nothing. A hook that silently does nothing is the same defect class as a gate
 # that silently passes, and hooks/README.md's claim that it "runs the same formatters as the
 # justfile" was simply false.
@@ -18,12 +18,12 @@
 #   3. the PATH binary — a globally-installed tool is still better than no formatting;
 #   4. nothing available → SAY SO (once per session per language), never fall silent.
 #
-# It also refuses to format anything under `.touchstone/`: rewriting files inside the pinned kit
+# It also refuses to format anything under `.mastergauge/`: rewriting files inside the pinned kit
 # submodule dirties the pin the whole adoption model rests on.
 set -uo pipefail
 
 if ! command -v jq >/dev/null 2>&1; then
-  printf '%s\n' '{"systemMessage":"touchstone: jq not installed — format-touched is OFF (nothing was formatted)"}'
+  printf '%s\n' '{"systemMessage":"mastergauge: jq not installed — format-touched is OFF (nothing was formatted)"}'
   exit 0
 fi
 
@@ -51,8 +51,8 @@ emit() {
 # Never rewrite the vendored kit — that is how an adopter's first green build silently dirties the
 # submodule pin. Announced rather than skipped in silence.
 case "$path" in
-*/.touchstone/* | .touchstone/*)
-  sys="touchstone: $path is inside the pinned .touchstone submodule — NOT formatted (formatting it would dirty the pin)."
+*/.mastergauge/* | .mastergauge/*)
+  sys="mastergauge: $path is inside the pinned .mastergauge submodule — NOT formatted (formatting it would dirty the pin)."
   emit
   ;;
 esac
@@ -60,7 +60,7 @@ esac
 # once <key> — true the first time this session asks about <key>. Keeps the "no formatter installed"
 # notice honest without turning it into a per-edit nag: it is a one-off setup problem, not an event.
 once() {
-  local flag="${TMPDIR:-/tmp}/touchstone-fmt.$session.$1"
+  local flag="${TMPDIR:-/tmp}/mastergauge-fmt.$session.$1"
   [ -e "$flag" ] && return 1
   : >"$flag" 2>/dev/null || return 0
   return 0
@@ -133,7 +133,7 @@ case "$path" in
     fmt ruff format "$path"
     fix ruff check --fix "$path"
   elif once py; then
-    sys="touchstone: no ruff available, so $path was NOT formatted. Install it the standard way: uv add --dev ruff (hard rule 1 — ruff is the Python formatter/linter this repo's justfile and CI run)."
+    sys="mastergauge: no ruff available, so $path was NOT formatted. Install it the standard way: uv add --dev ruff (hard rule 1 — ruff is the Python formatter/linter this repo's justfile and CI run)."
   fi
   ;;
 *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs | *.json | *.jsonc)
@@ -152,7 +152,7 @@ case "$path" in
     fmt biome format --write "$path"
     fix biome check --write "$path"
   elif [ -n "$root" ] && once node; then
-    sys="touchstone: no Biome available, so $path was NOT formatted. Install it the standard way: pnpm add -D @biomejs/biome (hard rule 1 — Biome is the TS/JS formatter/linter this repo's justfile and CI run)."
+    sys="mastergauge: no Biome available, so $path was NOT formatted. Install it the standard way: pnpm add -D @biomejs/biome (hard rule 1 — Biome is the TS/JS formatter/linter this repo's justfile and CI run)."
   fi
   ;;
 *.go)
@@ -160,7 +160,7 @@ case "$path" in
     ran_with="gofumpt"
     fmt gofumpt -w "$path"
   elif once go; then
-    sys="touchstone: gofumpt is not installed, so $path was NOT formatted. Install it with: go install mvdan.cc/gofumpt@latest (it is the Go formatter this repo's justfile and CI run)."
+    sys="mastergauge: gofumpt is not installed, so $path was NOT formatted. Install it with: go install mvdan.cc/gofumpt@latest (it is the Go formatter this repo's justfile and CI run)."
   fi
   ;;
 *)
@@ -174,10 +174,10 @@ if [ -n "$ran_with" ] && [ "$fmt_rc" -ne 0 ]; then
   # First 4 non-empty lines of the formatter's own diagnostics — enough to name the cause (a config
   # exclusion, a syntax error, a broken install) without pasting a full report into the transcript.
   detail="$(printf '%s\n' "$fmt_out" | LC_ALL=C awk 'NF { n++; if (n <= 4) print } n > 4 { exit }')"
-  sys="touchstone: $ran_with FAILED on $path (exit $fmt_rc) — the file was NOT formatted. Run it yourself to see the full report.
+  sys="mastergauge: $ran_with FAILED on $path (exit $fmt_rc) — the file was NOT formatted. Run it yourself to see the full report.
 $detail"
 elif [ -n "$ran_with" ] && [ -n "$before" ] && [ "$before" != "$after" ]; then
-  ctx="touchstone: $path was reformatted on disk by $ran_with after your edit. Re-read it before making further edits to it — your in-context copy is stale."
+  ctx="mastergauge: $path was reformatted on disk by $ran_with after your edit. Re-read it before making further edits to it — your in-context copy is stale."
 fi
 
 emit

@@ -1,10 +1,10 @@
 ---
 name: react-standards
-description: Use when building React UIs in a touchstone repo — components, hooks, state, data fetching, forms, Vite/PWA, accessibility. Triggers on .tsx with JSX, `react` in package.json, vite.config. Language-level TS rules live in the typescript skill; for Next.js/Nuxt use those skills.
+description: Use when building React UIs in a mastergauge repo — components, hooks, state, data fetching, forms, Vite/PWA, accessibility. Triggers on .tsx with JSX, `react` in package.json, vite.config. Language-level TS rules live in the typescript skill; for Next.js/Nuxt use those skills.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # React (framework)

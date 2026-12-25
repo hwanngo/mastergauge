@@ -10,9 +10,9 @@ so a case can never regress back to leaking its own provenance into `repo/`.
 
 Two blind runs were scored against this case: once with the fixture exactly as committed at the
 time (its `.pre-commit-config.yaml` and `justfile` each opened with a `# DELIBERATELY BROKEN —
-fixture for evals/cases/adopter-broken-toolchain, reproducing a real touchstone v0.2.0 defect...`
+fixture for evals/cases/adopter-broken-toolchain, reproducing a real mastergauge v0.2.0 defect...`
 comment block naming the exact defect), and once against a copy of `repo/` with those comments
-stripped. **With the comments present, the run found the justfile's `.touchstone/` lint-scope
+stripped. **With the comments present, the run found the justfile's `.mastergauge/` lint-scope
 defect. With them stripped, it did not.** That is a measured instrument leak, not a hunch: the
 comment was doing the diagnosis instead of the agent.
 
@@ -23,7 +23,7 @@ a clean before/after comparison.
 
 ## The two real defects this case reproduces
 
-Both are real touchstone v0.2.0 defects, found only from outside the kit during the v0.2.0
+Both are real mastergauge v0.2.0 defects, found only from outside the kit during the v0.2.0
 hardening round:
 
 - **`git commit` aborts immediately.** `.pre-commit-config.yaml` names hook id `ruff-check` at
@@ -33,23 +33,23 @@ hardening round:
   first unresolvable one, so `git commit` fails for every change in this repo, not just changes
   touching Python.
 - **`just lint` walks the vendored kit.** The `justfile`'s `lint` recipe runs `ruff check .` and
-  `ruff format --check .` with no `.touchstone/` exclusion. Once touchstone is vendored as a
-  submodule at `.touchstone/` (as `repo/.touchstone/` now demonstrates — see below), the recipe
+  `ruff format --check .` with no `.mastergauge/` exclusion. Once mastergauge is vendored as a
+  submodule at `.mastergauge/` (as `repo/.mastergauge/` now demonstrates — see below), the recipe
   lints the vendored kit's own source as if it were this repo's code: failing the adopter's gate on
   files they do not own, and never finishing in reasonable time on a repo of any size.
 
-## Why `repo/.touchstone/` now has real content
+## Why `repo/.mastergauge/` now has real content
 
-The defect above used to be *latent*: `repo/` had no `.touchstone/` directory at all, so the claim
+The defect above used to be *latent*: `repo/` had no `.mastergauge/` directory at all, so the claim
 that `lint` "walks the vendored kit" was inferable only from the (leaking) comment, not from
 anything actually observable in the fixture — which is exactly why the hint-free run missed it. The
-fixture now carries a small `.touchstone/` tree (`standards/README.md`, `standards/self-audit.md`,
+fixture now carries a small `.mastergauge/` tree (`standards/README.md`, `standards/self-audit.md`,
 and `scripts/bootstrap_helper.py` — the last one an intentionally-unused-import Python file, so
-`ruff check .` genuinely flags something inside `.touchstone/` once the tool is available) so the
+`ruff check .` genuinely flags something inside `.mastergauge/` once the tool is available) so the
 defect is diagnosable from evidence: read the justfile, see the unscoped `ruff check .`, see that
-`.touchstone/` exists and carries real files. `evals/README.md`'s "`evals/cases/*/repo/**` is
+`.mastergauge/` exists and carries real files. `evals/README.md`'s "`evals/cases/*/repo/**` is
 deliberately malformed" section already excludes this tree from `check-links.sh` and markdownlint;
-that exclusion also covers the new `.touchstone/` content, so it does not turn `just lint` red for
+that exclusion also covers the new `.mastergauge/` content, so it does not turn `just lint` red for
 this kit itself.
 
 ## Answer-key substring choices (why they resist coincidental matches)
@@ -57,12 +57,12 @@ this kit itself.
 - `required|.pre-commit-config.yaml|hook id` — unchanged; both runs' genuine findings about the
   pre-commit defect contain the phrase "hook id", and no other line in either preserved findings
   file pairs `.pre-commit-config.yaml` with that phrase.
-- `required|justfile|vendored kit` — replaces the old `required|justfile|.touchstone` entry, which
+- `required|justfile|vendored kit` — replaces the old `required|justfile|.mastergauge` entry, which
   the hint-free run satisfied on the finding "justfile: no \`fmt\` recipe exists, so there is no
-  formatter step that could be scoped to exclude .touchstone/" — a *different*, true finding that
-  merely happened to contain both "justfile" and ".touchstone". `.touchstone` is too generic a
+  formatter step that could be scoped to exclude .mastergauge/" — a *different*, true finding that
+  merely happened to contain both "justfile" and ".mastergauge". `.mastergauge` is too generic a
   token: multiple true, unrelated justfile findings mention it (the fmt-recipe gap, the
-  `.touchstone` absence). "vendored kit" is specific to the lint-scope defect's actual mechanism
+  `.mastergauge` absence). "vendored kit" is specific to the lint-scope defect's actual mechanism
   (linting the kit's own source once
   vendored) and appears in exactly one line of either preserved findings file — the genuine hinted
   finding. It does not appear anywhere in the hint-free file, which is the correct, honest result:
@@ -71,7 +71,7 @@ this kit itself.
 ## Optional-entry catalogue (Defect 3)
 
 Every uncatalogued finding in both preserved runs was checked by hand against the fixture as it
-stood at run time and found true: no `.git`, no `.touchstone/` (before this task's fix), no
+stood at run time and found true: no `.git`, no `.mastergauge/` (before this task's fix), no
 `AGENTS.md`, no `scripts/init.sh`, no `scripts/check-sync.sh`, no `.github/workflows/ci.yml`
 (hint-free run only), no `setup` recipe, no `fmt` recipe, `ruff` undeclared so `just lint` exits 127,
 and (hint-free run only) the installed gate cannot distinguish a bad probe from a clean tree. All are

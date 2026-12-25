@@ -176,22 +176,22 @@ teardown_tree
 
 # --- the self-adoption marker must move with the version --------------------------------------
 
-# .touchstone.toml is what check-sync.sh keys on, and the file's own comment promises this script
+# .mastergauge.toml is what check-sync.sh keys on, and the file's own comment promises this script
 # keeps its version in lockstep. That promise was false until scripts/bump-version.sh learned to
 # rewrite it: the first bump after self-adoption left the marker pinned to the old version, which
 # fails check-sync on the very commit that ships a release. This row is what makes the promise
 # testable — reverting the sed line in bump-version.sh must turn it red.
 setup_tree "bump-tree"
-assert_fixture "tests/fixtures/bump-tree/.touchstone.toml"
+assert_fixture "tests/fixtures/bump-tree/.mastergauge.toml"
 run_bump 0.4.0
 assert_eq "marker: bump exits zero" "zero" \
   "$(if [ "$BUMP_RC" -eq 0 ]; then echo zero; else echo nonzero; fi)"
-assert_contains "marker: .touchstone.toml carries the new version" 'version = "0.4.0"' \
-  "$(read_file .touchstone.toml)"
+assert_contains "marker: .mastergauge.toml carries the new version" 'version = "0.4.0"' \
+  "$(read_file .mastergauge.toml)"
 # Deliberately not a `case` inside $(…): the pattern's own `)` terminates the command substitution,
 # which yields a row that compares literal shell text and can never fail. That mistake has now been
 # made twice in this repo, so this uses a plain grep -c instead.
-marker_has_old="$(printf '%s' "$(read_file .touchstone.toml)" | grep -c '"0\.1\.0"')"
+marker_has_old="$(printf '%s' "$(read_file .mastergauge.toml)" | grep -c '"0\.1\.0"')"
 assert_eq "marker: the old version is gone, not merely joined by the new one" "0" "$marker_has_old"
 teardown_tree
 

@@ -89,8 +89,8 @@ measure_claim() {
     n="$(find "$root/skills" -name 'SKILL.md' 2>/dev/null | wc -l | tr -d ' ')"
     ;;
   'content skills')
-    # Every skill except the `touchstone` router meta-skill.
-    n="$(find "$root/skills" -name 'SKILL.md' 2>/dev/null | grep -c '/touchstone/SKILL.md$')"
+    # Every skill except the `mastergauge` router meta-skill.
+    n="$(find "$root/skills" -name 'SKILL.md' 2>/dev/null | grep -c '/mastergauge/SKILL.md$')"
     n="$(($(find "$root/skills" -name 'SKILL.md' 2>/dev/null | wc -l | tr -d ' ') - n))"
     ;;
   'standards docs')
@@ -387,19 +387,19 @@ assert_eq "empty tree (absence): exits non-zero" "nonzero" "$(nonzero)"
 assert_contains "empty tree (absence): says it found no markdown" "No markdown files found" "$CHK_OUT"
 
 # ---------------------------------------------------------------------------------------------
-# Rows: the real repo. The fixtures prove the checkers work; these prove touchstone passes them.
+# Rows: the real repo. The fixtures prove the checkers work; these prove mastergauge passes them.
 # ---------------------------------------------------------------------------------------------
 
 REAL_COUNTS_RC=0
 REAL_COUNTS_OUT="$(check_counts "$KIT" 2>&1)" || REAL_COUNTS_RC=$?
-assert_eq "touchstone's own count claims all match the filesystem" "0" "$REAL_COUNTS_RC"
+assert_eq "mastergauge's own count claims all match the filesystem" "0" "$REAL_COUNTS_RC"
 CHK_OUT="$REAL_COUNTS_OUT"
-assert_eq "touchstone: at least one count claim was examined" "absent" "$(out_has "examined 0 count claim(s)")"
+assert_eq "mastergauge: at least one count claim was examined" "absent" "$(out_has "examined 0 count claim(s)")"
 
 REAL_ABSENCE_RC=0
 REAL_ABSENCE_OUT="$(check_absence "$KIT" 2>&1)" || REAL_ABSENCE_RC=$?
-assert_eq "touchstone's own non-existence claims are all still true" "0" "$REAL_ABSENCE_RC"
+assert_eq "mastergauge's own non-existence claims are all still true" "0" "$REAL_ABSENCE_RC"
 CHK_OUT="$REAL_ABSENCE_OUT"
-assert_eq "touchstone: at least one absence claim was examined" "absent" "$(out_has "examined 0 absence claim(s)")"
+assert_eq "mastergauge: at least one absence claim was examined" "absent" "$(out_has "examined 0 absence claim(s)")"
 
 ts_report

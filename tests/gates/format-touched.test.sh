@@ -4,7 +4,7 @@
 # The defect, invisible from inside the kit: the hook resolved formatters with `command -v ruff` /
 # `command -v biome`. Hard rule 1 mandates uv and pnpm, which install those tools INTO THE PROJECT —
 # after `uv add --dev ruff` neither binary is on PATH. So in a standards-compliant repo (the only
-# kind touchstone produces) the hook found nothing, formatted nothing, and printed nothing, while
+# kind mastergauge produces) the hook found nothing, formatted nothing, and printed nothing, while
 # hooks/README.md claimed it "runs the same formatters as the justfile". A hook that silently does
 # nothing is the same defect class as a gate that silently passes.
 #
@@ -162,13 +162,13 @@ assert_eq "remaining lint findings (non-zero autofix) are not reported as a fail
 # --- outcome 4: a file inside the pinned submodule is refused, and says so ------------------------
 # Formatting the vendored kit is how an adopter's first green build silently dirties the pin the
 # whole adoption model rests on. Skipping it is right; skipping it in silence is not.
-mkdir -p "$PROJ/.touchstone/standards"
-printf 'q   =   1\n' >"$PROJ/.touchstone/standards/x.py"
+mkdir -p "$PROJ/.mastergauge/standards"
+printf 'q   =   1\n' >"$PROJ/.mastergauge/standards/x.py"
 mkstub "$PROJ/.venv/bin/ruff" 0 'if [ "$1" = "format" ]; then printf "q = 1\n" > "$2"; fi'
-run_hook "s-sub" "$PROJ/.touchstone/standards/x.py"
-assert_contains "a file inside .touchstone/ is refused" "NOT formatted" "$HOOK_OUT"
+run_hook "s-sub" "$PROJ/.mastergauge/standards/x.py"
+assert_contains "a file inside .mastergauge/ is refused" "NOT formatted" "$HOOK_OUT"
 assert_contains "and the reason names the pin" "dirty the pin" "$HOOK_OUT"
-assert_eq "the vendored file is genuinely untouched" "q   =   1" "$(cat "$PROJ/.touchstone/standards/x.py")"
+assert_eq "the vendored file is genuinely untouched" "q   =   1" "$(cat "$PROJ/.mastergauge/standards/x.py")"
 
 # --- outcome 5: jq missing — announced, like every other hook's degraded mode ---------------------
 # An EMPTY PATH directory, not a trimmed system one: this host has jq in /usr/bin, so "PATH without

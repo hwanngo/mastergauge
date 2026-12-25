@@ -1,15 +1,15 @@
 ---
 name: api-design-standards
-description: Use when designing or changing an HTTP/REST, GraphQL, or gRPC API — endpoints, request/response shapes, error formats, pagination, versioning, or the OpenAPI/proto schema — in a touchstone repo. Invoke before adding or modifying a public API surface.
+description: Use when designing or changing an HTTP/REST, GraphQL, or gRPC API — endpoints, request/response shapes, error formats, pagination, versioning, or the OpenAPI/proto schema — in a mastergauge repo. Invoke before adding or modifying a public API surface.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # API Design
 
-Full standard: **`standards/design/api-design.md`** in the touchstone repo. Load-bearing rules:
+Full standard: **`standards/design/api-design.md`** in the mastergauge repo. Load-bearing rules:
 
 ## Always
 - **Contract-first**: OpenAPI 3.1 (REST) / protobuf (gRPC) / SDL (GraphQL) is the source of truth,

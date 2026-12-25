@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# touchstone bootstrap — apply the kit to a repo.
+# mastergauge bootstrap — apply the kit to a repo.
 #   ./scripts/init.sh [--target DIR] [--force] [--dry-run] [--with-hooks]
 #                     [--with-skills] [--skill NAME]...
 # Detects the stack, drops in matching templates, copies AGENTS.md + editor configs,
-# writes a .touchstone.toml marker, and prints the next steps. Idempotent: existing files are
+# writes a .mastergauge.toml marker, and prints the next steps. Idempotent: existing files are
 # skipped unless --force (which replaces a symlink, never its target). --with-skills installs the Claude Code skills matching the detected
 # stack; --skill adds one by name. See standards/self-audit.md to verify afterwards.
 set -euo pipefail
@@ -117,13 +117,13 @@ gen() {
   say "gen    $dest"
 }
 
-echo "touchstone v$VERSION → $TARGET"
+echo "mastergauge v$VERSION → $TARGET"
 [ "$DRY" -eq 1 ] && echo "(dry run — no files written)"
 
-# kit location relative to the target — normally the vendored `.touchstone/` submodule. The canonical
+# kit location relative to the target — normally the vendored `.mastergauge/` submodule. The canonical
 # standards live there, NOT at the target root, so AGENTS.md's standards/ links must point at it.
 KIT_REL="${KIT#"$TARGET"/}"
-case "$KIT_REL" in /* | "$KIT") KIT_REL=".touchstone" ;; esac
+case "$KIT_REL" in /* | "$KIT") KIT_REL=".mastergauge" ;; esac
 
 # --- universal ---
 # AGENTS.md is the one instruction file we copy to the target root. The kit ships a single copy
@@ -153,7 +153,7 @@ fi
 gen CLAUDE.md <<'EOF'
 # CLAUDE.md
 
-This repository follows **touchstone**. The canonical instructions live in [`AGENTS.md`](AGENTS.md)
+This repository follows **mastergauge**. The canonical instructions live in [`AGENTS.md`](AGENTS.md)
 (it routes to the relevant standard) — read it first.
 
 @AGENTS.md
@@ -161,14 +161,14 @@ EOF
 gen GEMINI.md <<'EOF'
 # GEMINI.md
 
-This repository follows **touchstone**. Before writing or reviewing code, **read
+This repository follows **mastergauge**. Before writing or reviewing code, **read
 [`AGENTS.md`](AGENTS.md)** — the canonical instructions, which route to the relevant standard. Treat
 them as mandatory; `AGENTS.md` is the single source of truth and this file only points at it.
 EOF
 gen .github/copilot-instructions.md <<'EOF'
-# GitHub Copilot — touchstone instructions
+# GitHub Copilot — mastergauge instructions
 
-This repository follows **touchstone**. Before suggesting or editing code, read and follow
+This repository follows **mastergauge**. Before suggesting or editing code, read and follow
 [`AGENTS.md`](../AGENTS.md) — the canonical hard rules, which route to the relevant standard.
 `AGENTS.md` is the single source of truth.
 EOF
@@ -178,13 +178,13 @@ gen opencode.json <<'EOF'
   "instructions": ["AGENTS.md"]
 }
 EOF
-gen .cursor/rules/touchstone.mdc <<'EOF'
+gen .cursor/rules/mastergauge.mdc <<'EOF'
 ---
-description: touchstone engineering standards — hard rules, tooling, and gates for this repo
+description: mastergauge engineering standards — hard rules, tooling, and gates for this repo
 alwaysApply: true
 ---
 
-This repository follows **touchstone**. Read and follow [`AGENTS.md`](../../AGENTS.md) — the canonical
+This repository follows **mastergauge**. Read and follow [`AGENTS.md`](../../AGENTS.md) — the canonical
 hard rules, which route to the relevant standard. It defines the package managers, formatters/
 linters, type-checking, CI hardening, and commit hygiene this repo enforces. `AGENTS.md` is the
 single source of truth.
@@ -241,7 +241,7 @@ if [ "$WITH_HOOKS" -eq 1 ]; then
     [ -e "$h" ] || continue
     name="$(basename "$h")"
     # PHASE 1 INSTALLS THE BASH HOOKS, NOT THE GO BINARY, so hooks/*-bin.sh is excluded here.
-    # Those two are shims that exec .claude/hooks/bin/touchstone-hook; nothing in adoption builds
+    # Those two are shims that exec .claude/hooks/bin/mastergauge-hook; nothing in adoption builds
     # that binary, so installing them put a shim in every adopter's hook directory whose only
     # possible outcome is the "binary is missing, the guard is OFF" message. A glob over every
     # *.sh shipped them by accident. Excluding them here makes the install path ENFORCE the
@@ -277,7 +277,7 @@ if [ "$WITH_SKILLS" -eq 1 ]; then
   # One walk, reused by every check below. .claude is pruned so that the hooks installed above do
   # not make every adopter look like a shell project.
   repo_files="$(find "$TARGET/." -maxdepth 4 \( -name node_modules -o -name .git -o -name .claude \
-    -o -name .touchstone -o -name vendor -o -name .venv \) -prune -o -type f -print 2>/dev/null || true)"
+    -o -name .mastergauge -o -name vendor -o -name .venv \) -prune -o -type f -print 2>/dev/null || true)"
   # has <name-regex> — a file with that basename exists
   has() { grep -qE "/($1)\$" <<<"$repo_files"; }
   # dep <name-regex> <content-regex> — a file with that basename mentions it
@@ -291,7 +291,7 @@ if [ "$WITH_SKILLS" -eq 1 ]; then
   want() { SKILLS="$SKILLS $1-standards"; }
   js() { dep 'package\.json' "\"($1)\"[[:space:]]*:"; }
 
-  SKILLS="touchstone$SKILLS"
+  SKILLS="mastergauge$SKILLS"
   for s in ci-cd code-quality git-workflow security testing-strategy; do want "$s"; done
 
   py='pyproject\.toml|requirements[^/]*\.txt|setup\.py|uv\.lock'
@@ -360,20 +360,20 @@ done
 
 # --- marker (idempotent: don't clobber a user's level/waivers on re-run) ---
 if [ "$DRY" -eq 1 ]; then
-  say "would  .touchstone.toml"
-elif exists .touchstone.toml && [ "$FORCE" -eq 0 ]; then
+  say "would  .mastergauge.toml"
+elif exists .mastergauge.toml && [ "$FORCE" -eq 0 ]; then
   # refresh only the pinned version; preserve the user's level/waivers/stacks
-  sed -i.bak -E "s/^version = .*/version = \"$VERSION\"/" "$TARGET/.touchstone.toml" && rm -f "$TARGET/.touchstone.toml.bak"
-  say "update .touchstone.toml (version → $VERSION; level/waivers preserved)"
-elif ready .touchstone.toml; then
-  cat >"$TARGET/.touchstone.toml" <<EOF
-# Tracks which touchstone version/stacks/level this repo adopts. See touchstone/scripts/check-sync.sh.
+  sed -i.bak -E "s/^version = .*/version = \"$VERSION\"/" "$TARGET/.mastergauge.toml" && rm -f "$TARGET/.mastergauge.toml.bak"
+  say "update .mastergauge.toml (version → $VERSION; level/waivers preserved)"
+elif ready .mastergauge.toml; then
+  cat >"$TARGET/.mastergauge.toml" <<EOF
+# Tracks which mastergauge version/stacks/level this repo adopts. See mastergauge/scripts/check-sync.sh.
 version = "$VERSION"
 stacks = [$(echo "$STACKS" | tr ' ' '\n' | grep -v '^$' | sed 's/.*/"&"/' | paste -sd, -)]
 level = 0            # maturity level you actually conform to today (see ${KIT_REL}/standards/self-audit.md): 0=none yet, 1=Hygiene .. 4=Scale-up — a claim, not a goal. init.sh scaffolds the config; it does not verify a single item, so 0 is the only honest starting value. Score the checklist yourself and raise it only once every item up to it is genuinely ✅
 waivers = []         # documented, reviewed exceptions
 EOF
-  say "place  .touchstone.toml"
+  say "place  .mastergauge.toml"
 fi
 
 cat <<EOF

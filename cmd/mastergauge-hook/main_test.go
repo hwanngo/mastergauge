@@ -12,14 +12,14 @@ import (
 // decision Claude Code does not recognise, which reads as allow. An assertion on a decoded
 // struct would not catch that, because it would be decoding the same renamed shape.
 const denyEnvelope = `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny",` +
-	`"permissionDecisionReason":"touchstone: don't write a real .env/secret file — commit only ` +
+	`"permissionDecisionReason":"mastergauge: don't write a real .env/secret file — commit only ` +
 	`*.example templates (standards/practices/security.md)."}}` + "\n"
 
 // The deny envelope for the Bash guard, compared as a literal for the same reason: this
 // subcommand carries a different reason through the same contract, and only a literal catches a
 // shape that stopped being the one Claude Code recognises.
 const bashDenyEnvelope = `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny",` +
-	`"permissionDecisionReason":"touchstone: use 'git push --force-with-lease', never a bare ` +
+	`"permissionDecisionReason":"mastergauge: use 'git push --force-with-lease', never a bare ` +
 	`--force/-f or a +refspec (standards/practices/collaboration.md)."}}` + "\n"
 
 // guard runs the block-secrets guard over one payload with a pinned standards location.

@@ -1,15 +1,15 @@
 ---
 name: go-standards
-description: Use when writing, reviewing, testing, formatting, or configuring any Go code in a repo that follows touchstone (gofumpt, golangci-lint v2, go test -race, slog, distroless). Invoke before adding deps, editing tests, or designing packages/APIs.
+description: Use when writing, reviewing, testing, formatting, or configuring any Go code in a repo that follows mastergauge (gofumpt, golangci-lint v2, go test -race, slog, distroless). Invoke before adding deps, editing tests, or designing packages/APIs.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Go Standards
 
-Full standard: **`standards/languages/golang.md`** in the touchstone repo. This skill inlines the
+Full standard: **`standards/languages/golang.md`** in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

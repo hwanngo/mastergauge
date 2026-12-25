@@ -28,7 +28,7 @@ times across `hooks/` to parse the hook payload, far past the "one-liner JSON ex
 permits; and a fail-open contract with degradation paths. The same section's routing table sends
 "CLI tool / daemon / typed config" to `standards/languages/golang.md`.
 
-`.touchstone.toml` already names this as one of the four open L1 conformance failures that hold
+`.mastergauge.toml` already names this as one of the four open L1 conformance failures that hold
 the kit at `level = 0`: *"several scripts exceed the ~100-line threshold standards/languages/
 shell.md §8 sets for rewriting in Python/Go without being rewritten (hooks/guard-bash.sh alone is
 over 1000 lines)"*. The kit therefore fails its own hard rule in the one file whose job is to
@@ -62,14 +62,14 @@ one Go binary built from the vendored kit source:
 - `hooks/lib/secret-paths.sh` → `internal/secretpath`, the single source for both guards
 - payload decode / decision encode → `internal/hookio`, which is what removes `jq` from the
   blocking path
-- one entry point, `cmd/touchstone-hook`, dispatching on a subcommand per hook event
+- one entry point, `cmd/mastergauge-hook`, dispatching on a subcommand per hook event
 
-The four **warn-only** hooks (`format-touched`, `audit-touched`, `touchstone-context`,
+The four **warn-only** hooks (`format-touched`, `audit-touched`, `mastergauge-context`,
 `nudge-ci`) stay in bash for now. The subcommand layout is chosen so that porting them later is
 additive and needs no rework.
 
-The binary is built from `.touchstone/` by `scripts/init.sh --with-hooks` into
-`.claude/hooks/bin/touchstone-hook`, never inside `.touchstone/` itself, because dirtying the
+The binary is built from `.mastergauge/` by `scripts/init.sh --with-hooks` into
+`.claude/hooks/bin/mastergauge-hook`, never inside `.mastergauge/` itself, because dirtying the
 submodule breaks the pin the whole adoption model rests on. Nothing is downloaded: the source is
 already present as a pinned submodule, which keeps the posture `scripts/bootstrap.sh` states
 ("No `curl | sh` — uses a pinned git submodule, per standards/practices/security.md") and avoids

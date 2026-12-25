@@ -1,5 +1,5 @@
 # The pre-fix template, reduced: every tree-walking tool is pointed at `.` with no exclusion, so
-# each one walks into the vendored kit at .touchstone/.
+# each one walks into the vendored kit at .mastergauge/.
 
 # lint every stack present in this repo
 lint:

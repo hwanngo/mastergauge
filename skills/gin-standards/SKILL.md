@@ -1,10 +1,10 @@
 ---
 name: gin-standards
-description: Use when building a Gin (gin-gonic) HTTP service in a touchstone repo — routing, middleware, binding, handlers. Triggers on `gin-gonic/gin` import, `gin.New()`/`gin.Default()`, `*gin.Context`. Language rules live in the go skill.
+description: Use when building a Gin (gin-gonic) HTTP service in a mastergauge repo — routing, middleware, binding, handlers. Triggers on `gin-gonic/gin` import, `gin.New()`/`gin.Default()`, `*gin.Context`. Language rules live in the go skill.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Gin (framework)

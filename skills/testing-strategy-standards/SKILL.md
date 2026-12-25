@@ -1,15 +1,15 @@
 ---
 name: testing-strategy-standards
-description: Use for cross-cutting testing decisions in a touchstone repo — test pyramid/layering, what to mock, contract testing between services, test data, flaky-test handling, or coverage policy. Invoke when designing a test suite or dealing with a flaky/slow test (per-language test mechanics live in the language skills).
+description: Use for cross-cutting testing decisions in a mastergauge repo — test pyramid/layering, what to mock, contract testing between services, test data, flaky-test handling, or coverage policy. Invoke when designing a test suite or dealing with a flaky/slow test (per-language test mechanics live in the language skills).
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # Testing Strategy
 
-Full standard: **`standards/practices/testing-strategy.md`** in the touchstone repo. Load-bearing rules:
+Full standard: **`standards/practices/testing-strategy.md`** in the mastergauge repo. Load-bearing rules:
 
 ## Always
 - **Pyramid**: many fast unit + a solid integration layer + few e2e. Test **behaviour, not implementation**.

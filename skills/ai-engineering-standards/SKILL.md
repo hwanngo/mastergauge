@@ -1,15 +1,15 @@
 ---
 name: ai-engineering-standards
-description: Use when building production LLM/AI features in a touchstone repo — prompts, structured outputs/tool-calling, RAG, agents, context management/agent memory, MCP servers, evals, safety/guardrails, cost/latency, or LLM observability. Invoke before adding any model call, writing a prompt, or designing an eval. NOT Anthropic/Claude API specifics (model IDs, pricing, prompt caching, tool-use shapes) — defer to the `claude-api` skill; per-language mechanics live in the language skills.
+description: Use when building production LLM/AI features in a mastergauge repo — prompts, structured outputs/tool-calling, RAG, agents, context management/agent memory, MCP servers, evals, safety/guardrails, cost/latency, or LLM observability. Invoke before adding any model call, writing a prompt, or designing an eval. NOT Anthropic/Claude API specifics (model IDs, pricing, prompt caching, tool-use shapes) — defer to the `claude-api` skill; per-language mechanics live in the language skills.
 license: MIT
 metadata:
   version: 0.2.0
-  author: touchstone
+  author: mastergauge
 ---
 
 # AI / LLM Engineering
 
-Full standard: **`standards/practices/ai-engineering.md`** in the touchstone repo. It defers the
+Full standard: **`standards/practices/ai-engineering.md`** in the mastergauge repo. It defers the
 cross-cutting machinery to siblings (api-design, resilience, observability, testing-strategy,
 data-privacy, security) and defers Claude API specifics to the `claude-api` skill. This skill
 inlines the load-bearing rules so it stays useful standalone in `~/.claude/skills/`:

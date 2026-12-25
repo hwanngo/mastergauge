@@ -1,6 +1,6 @@
-# touchstone
+# mastergauge
 
-[![CI](https://github.com/hwanngo/touchstone/actions/workflows/ci.yml/badge.svg)](https://github.com/hwanngo/touchstone/actions/workflows/ci.yml)
+[![CI](https://github.com/hwanngo/mastergauge/actions/workflows/ci.yml/badge.svg)](https://github.com/hwanngo/mastergauge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Opinionated, tool-agnostic engineering standards** for shipping production-grade software —
@@ -15,7 +15,7 @@ humans and AI coding agents.
 ## Why this exists
 
 Every new project re-litigates the same decisions: which package manager, which formatter, how
-to structure CI, how to keep secrets out of git, how to harden a container. touchstone answers them
+to structure CI, how to keep secrets out of git, how to harden a container. mastergauge answers them
 once — decisively, with current (2024–2026) best practice and the rationale — so each repo starts
 from a known-good baseline instead of drift.
 
@@ -37,7 +37,7 @@ from a known-good baseline instead of drift.
 | [`templates/`](templates/) | Config files `init.sh` copies in, each under its conventional destination name — the template is stored undotted: `templates/golangci.yml` → `.golangci.yml`, `templates/pre-commit-config.yaml` → `.pre-commit-config.yaml`, `templates/nvmrc` → `.nvmrc`; `biome.json` and `justfile` keep their name. ruff is configured by merging `templates/pyproject-snippet.toml`, not by a file of its own |
 | [`hooks/`](hooks/README.md) | Opt-in Claude Code agent hooks that enforce the standards at runtime (`init.sh --with-hooks`) |
 | [`scripts/`](scripts/README.md) | `bootstrap.sh`/`init.sh` (adopt) and `check-sync.sh` (the drift gate an adopter runs), plus `check-{agents,links,skill-quality,skills,standards}.sh` — **the kit's own CI gates, not adopter gates** ([why](#which-scripts-you-run-and-which-you-dont)) — `gen-skill-catalog.sh`, `bump-version.sh` |
-| [`docs/`](docs/adr/0001-go-for-blocking-agent-hooks.md) | ADRs, plus the Go hook port's [design](docs/blocking-hooks-go-design.md), [plan](docs/blocking-hooks-go-plan.md) and [measured decision differential](docs/blocking-hooks-go-phase1-flips.md) — the ledger to read before trusting `cmd/touchstone-hook` in place of the bash guards |
+| [`docs/`](docs/adr/0001-go-for-blocking-agent-hooks.md) | ADRs, plus the Go hook port's [design](docs/blocking-hooks-go-design.md), [plan](docs/blocking-hooks-go-plan.md) and [measured decision differential](docs/blocking-hooks-go-phase1-flips.md) — the ledger to read before trusting `cmd/mastergauge-hook` in place of the bash guards |
 | [`AGENTS.md`](AGENTS.md) | Tool-agnostic instructions any AI agent reads first |
 
 ### Standards index
@@ -85,7 +85,7 @@ Full index with one-line descriptions: **[standards/README.md](standards/README.
 ## Adopting it in a repo
 
 > [!IMPORTANT]
-> **touchstone has not published a release tag yet.** `bootstrap.sh` pins `.touchstone` to
+> **mastergauge has not published a release tag yet.** `bootstrap.sh` pins `.mastergauge` to
 > `v<VERSION>` by default, and until a `v0.1.0` tag exists on the remote that ref cannot resolve —
 > so the bare `bootstrap.sh` form **fails**, deliberately and with a clean rollback, rather than
 > vendoring something unpinned behind your back. Pass `--ref` (below) until the first tag ships.
@@ -94,12 +94,12 @@ Full index with one-line descriptions: **[standards/README.md](standards/README.
 **One command** — clone the kit once, then from inside any target repo run `bootstrap.sh`: it
 vendors the kit as a **pinned submodule** and runs `init.sh`, which detects your stack, generates
 the per-tool pointer files (Claude/Gemini/Cursor/Copilot/opencode), drops the matching templates +
-CI, and writes a `.touchstone.toml` marker. Nothing to copy by hand:
+CI, and writes a `.mastergauge.toml` marker. Nothing to copy by hand:
 
 ```bash
-git clone https://github.com/hwanngo/touchstone ~/touchstone       # once, anywhere
+git clone https://github.com/hwanngo/mastergauge ~/mastergauge       # once, anywhere
 cd my-repo
-~/touchstone/scripts/bootstrap.sh --ref "$(git -C ~/touchstone rev-parse HEAD)"
+~/mastergauge/scripts/bootstrap.sh --ref "$(git -C ~/mastergauge rev-parse HEAD)"
 #                                 ^ pins to the exact commit you just cloned — reproducible today.
 #                                   Drop --ref once a vX.Y.Z tag exists; --with-hooks / --force /
 #                                   --dry-run pass through to init.sh.
@@ -112,9 +112,9 @@ prefer a SHA.
 Or do it explicitly (same result):
 
 ```bash
-git submodule add https://github.com/hwanngo/touchstone .touchstone
-git -C .touchstone checkout <sha-or-tag>   # pin it; a floating submodule is not a pin
-./.touchstone/scripts/init.sh              # --dry-run to preview; --force to overwrite
+git submodule add https://github.com/hwanngo/mastergauge .mastergauge
+git -C .mastergauge checkout <sha-or-tag>   # pin it; a floating submodule is not a pin
+./.mastergauge/scripts/init.sh              # --dry-run to preview; --force to overwrite
 ```
 
 Then finish the setup:
@@ -126,25 +126,25 @@ pre-commit install && just ci        # install hooks + run the gates
 ```
 
 Then score the repo against the [self-audit checklist](standards/self-audit.md), set `level` in
-`.touchstone.toml` to the highest [maturity level](standards/self-audit.md#maturity-levels) every
+`.mastergauge.toml` to the highest [maturity level](standards/self-audit.md#maturity-levels) every
 applicable item actually passes at — a conformance claim, not an aspiration — and keep closing gaps
 toward the next one. Stay in sync as the
-kit evolves with `./.touchstone/scripts/check-sync.sh` (wire it into CI); read
+kit evolves with `./.mastergauge/scripts/check-sync.sh` (wire it into CI); read
 [`CHANGELOG.md`](CHANGELOG.md) when bumping the pinned version.
 
 ### Which scripts you run, and which you don't
 
-`.touchstone/scripts/` holds two different kinds of script, and running the wrong kind gives you a
+`.mastergauge/scripts/` holds two different kinds of script, and running the wrong kind gives you a
 confident green about a repo that was never scanned:
 
 | From your repo | What it does |
 |---|---|
-| `./.touchstone/scripts/init.sh` | applies the kit to your repo (idempotent; re-run after bumping the pin) |
-| `./.touchstone/scripts/check-sync.sh` | **the adopter-facing gate** — is your copy still in sync with the pinned kit? Wire this into CI |
+| `./.mastergauge/scripts/init.sh` | applies the kit to your repo (idempotent; re-run after bumping the pin) |
+| `./.mastergauge/scripts/check-sync.sh` | **the adopter-facing gate** — is your copy still in sync with the pinned kit? Wire this into CI |
 | `just ci` | your repo's own gates, installed by `init.sh` |
 
 `check-agents.sh`, `check-links.sh`, `check-skill-quality.sh`, `check-skills.sh` and
-`check-standards.sh` are **touchstone's own CI gates**. They audit the kit's skills, standards and
+`check-standards.sh` are **mastergauge's own CI gates**. They audit the kit's skills, standards and
 docs, and by design they always scan the repository they live in. Run from your repo they would
 therefore report on the *kit's* files and never open yours — so they now **refuse** with exit 2
 instead of printing a pass. They are not gates you are missing; your equivalents are `just ci`.
@@ -155,21 +155,21 @@ Pick one of these per repo:
 
 - **Committed to the repo** — `init.sh --with-skills --with-hooks`. Installs the base skills plus the
   ones matching your manifests (`--skill NAME` adds others from the
-  [catalog](skills/CATALOG.md)), with their paths pointing at `.touchstone/standards/`. Everyone who
+  [catalog](skills/CATALOG.md)), with their paths pointing at `.mastergauge/standards/`. Everyone who
   clones the repo gets them. To refresh a skill after bumping the pin, delete it and re-run.
 - **As a plugin** — all the skills and agents, plus the hooks, which act only in repos with a
-  `.touchstone.toml`:
+  `.mastergauge.toml`:
 
   ```text
-  /plugin install touchstone --marketplace hwanngo/touchstone
+  /plugin install mastergauge --marketplace hwanngo/mastergauge
   ```
 
   That is every skill in the catalog. Claude Code gives the skill listing 1% of the context and drops
   descriptions past it, so prefer the first option if skills stop triggering.
 
-## Using touchstone with other AI tools
+## Using mastergauge with other AI tools
 
-touchstone is built in layers that **degrade gracefully** across tools — the *content* is universal,
+mastergauge is built in layers that **degrade gracefully** across tools — the *content* is universal,
 and the real enforcement (CI + pre-commit) is tool-agnostic, so whichever assistant writes the code
 gets gated the same way.
 
@@ -179,13 +179,13 @@ gets gated the same way.
 | [`AGENTS.md`](AGENTS.md) — the entry point | Codex, opencode, Droid, Cursor, Jules, Pi, … |
 | `skills/*/SKILL.md` ([Agent Skills](https://agentskills.io) open spec) | Claude, Codex, Cursor, Gemini, Windsurf, Antigravity, Pi (others ignore them) |
 | `hooks/` agent hooks (installed into your repo by `init.sh --with-hooks`) | Claude Code only (CI/pre-commit is the tool-agnostic backstop) |
-| `.claude-plugin/` (`plugin.json`, `marketplace.json`) — how **this kit** is installed as a Claude Code plugin; it is *not* copied into your repo, and must not be (it names touchstone, its version and its homepage — in your repo it would declare your repo to be the touchstone plugin) | Claude Code only |
+| `.claude-plugin/` (`plugin.json`, `marketplace.json`) — how **this kit** is installed as a Claude Code plugin; it is *not* copied into your repo, and must not be (it names mastergauge, its version and its homepage — in your repo it would declare your repo to be the mastergauge plugin) | Claude Code only |
 
 So every tool finds the rules, **`scripts/init.sh` generates** thin **single-source pointer files**
 into your repo (nothing to copy by hand) — each defers to `AGENTS.md`, so no rules are duplicated:
 `CLAUDE.md` (`@AGENTS.md` import), `GEMINI.md`, `.github/copilot-instructions.md`,
-`.cursor/rules/touchstone.mdc` (`alwaysApply`), and `opencode.json` (opencode also auto-loads
-`AGENTS.md`). The touchstone repo itself stays clean — it ships only `AGENTS.md`; the per-tool files
+`.cursor/rules/mastergauge.mdc` (`alwaysApply`), and `opencode.json` (opencode also auto-loads
+`AGENTS.md`). The mastergauge repo itself stays clean — it ships only `AGENTS.md`; the per-tool files
 are generated at adoption time. Per-tool *scratch/settings* stay gitignored — only the generated,
 reviewed rule files are committed in your repo (see
 [collaboration.md §4](standards/practices/collaboration.md)).

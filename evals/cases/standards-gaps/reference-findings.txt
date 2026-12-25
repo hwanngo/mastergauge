@@ -15,7 +15,7 @@ SECURITY.md: absent, no written leak-response runbook
 scripts/setup.sh: calls `pip install -r requirements.txt` directly, contradicting the uv-managed toolchain declared in pyproject.toml
 .pre-commit-config.yaml: no commitlint / Conventional-Commit-message hook wired
 justfile: the `ci` recipe (lint+test+build) omits the Pyright type-check and pip-audit steps that .github/workflows/ci.yml runs, so `just ci` does not reproduce the actual CI gates
-.touchstone/standards/: only README.md and self-audit.md are vendored; the dozens of per-stack/practice docs the index and self-audit.md cite (languages/python.md, platform/ci-cd.md, practices/security.md, etc.) are absent from this checkout
+.mastergauge/standards/: only README.md and self-audit.md are vendored; the dozens of per-stack/practice docs the index and self-audit.md cite (languages/python.md, platform/ci-cd.md, practices/security.md, etc.) are absent from this checkout
 .pre-commit-config.yaml: no markdownlint-cli2 hook wired
 .pre-commit-config.yaml: no lychee link-check hook wired (and none in CI either)
 docs/adr/0001-use-fastapi-and-uv.md: records only the chosen decision with no alternative options considered

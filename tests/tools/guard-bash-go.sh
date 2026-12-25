@@ -10,10 +10,10 @@
 # THE BINARY IS RESOLVED FROM THIS FILE'S OWN LOCATION, never from `.`, and that is load-bearing
 # rather than stylistic: three assertions in tests/hooks/guard-bash.test.sh mktemp a directory
 # and `cd` into it before calling the hook, to pin that the guard's answer does not depend on
-# what the current directory happens to contain. A `./bin/touchstone-hook` here would fail
+# what the current directory happens to contain. A `./bin/mastergauge-hook` here would fail
 # exactly those three, and the failure would read as a parity bug in the guard rather than as a
 # path bug in the harness.
 set -uo pipefail
 
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec "${TOUCHSTONE_HOOK_BIN:-$DIR/../../bin/touchstone-hook}" guard-bash
+exec "${MASTERGAUGE_HOOK_BIN:-$DIR/../../bin/mastergauge-hook}" guard-bash

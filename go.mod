@@ -1,4 +1,4 @@
-module github.com/hwanngo/touchstone
+module github.com/hwanngo/mastergauge
 
 go 1.27.0
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gate: touchstone must satisfy its own repo-meta checklist item.
+# Gate: mastergauge must satisfy its own repo-meta checklist item.
 #
 # standards/practices/collaboration.md closes with:
 #
@@ -402,20 +402,20 @@ assert_contains "empty tree: says the checklist could not be read at all" "no $C
 assert_eq "empty tree: did not check the real repo instead" "absent" "$(out_has "ok  SECURITY.md")"
 
 # ---------------------------------------------------------------------------------------------
-# Rows: the real repo. The fixtures prove the checker works; these prove touchstone passes it.
+# Rows: the real repo. The fixtures prove the checker works; these prove mastergauge passes it.
 # ---------------------------------------------------------------------------------------------
 
 REAL_RC=0
 REAL_OUT="$(check_repo_meta "$KIT" 2>&1)" || REAL_RC=$?
-assert_eq "touchstone satisfies its own repo-meta checklist" "0" "$REAL_RC"
+assert_eq "mastergauge satisfies its own repo-meta checklist" "0" "$REAL_RC"
 CHK_OUT="$REAL_OUT"
-assert_eq "touchstone: the checklist really was read and had tokens" "absent" "$(out_has "from 0 checklist token(s)")"
-assert_contains "touchstone: its own CODEOWNERS has a catch-all" "ok  CODEOWNERS: has a catch-all" "$CHK_OUT"
-assert_contains "touchstone: its own SECURITY.md names a private channel" "ok  SECURITY.md: names a private disclosure channel" "$CHK_OUT"
+assert_eq "mastergauge: the checklist really was read and had tokens" "absent" "$(out_has "from 0 checklist token(s)")"
+assert_contains "mastergauge: its own CODEOWNERS has a catch-all" "ok  CODEOWNERS: has a catch-all" "$CHK_OUT"
+assert_contains "mastergauge: its own SECURITY.md names a private channel" "ok  SECURITY.md: names a private disclosure channel" "$CHK_OUT"
 # These two name the exact resolved paths rather than resting on the exit code above. Deleting the
 # PR template or emptying .github/ISSUE_TEMPLATE otherwise fails only the rc row, whose output is
 # the bare "expected 0, actual 1" — true, but it does not say which of the five items broke.
-assert_contains "touchstone: its PR template sits where its own template says to put it" "ok  PR/issue templates: .github/PULL_REQUEST_TEMPLATE.md" "$CHK_OUT"
-assert_contains "touchstone: its issue forms were really counted" "ok  PR/issue templates: .github/ISSUE_TEMPLATE holds" "$CHK_OUT"
+assert_contains "mastergauge: its PR template sits where its own template says to put it" "ok  PR/issue templates: .github/PULL_REQUEST_TEMPLATE.md" "$CHK_OUT"
+assert_contains "mastergauge: its issue forms were really counted" "ok  PR/issue templates: .github/ISSUE_TEMPLATE holds" "$CHK_OUT"
 
 ts_report

@@ -4,13 +4,13 @@
 # The defect: every deny message in guard-bash.sh and block-secrets.sh ended with a literal
 # `(standards/practices/…​.md)`. That path is real in the kit and nowhere else. These hooks are
 # byte-copied into adopting repos (scripts/check-sync.sh manages the pairs), and an adopter has no
-# root `standards/` — the docs live in the vendored `.touchstone/` submodule. So the one line whose
+# root `standards/` — the docs live in the vendored `.mastergauge/` submodule. So the one line whose
 # entire job is to route the agent to the rule it just broke pointed into thin air, in the only
 # environment the hooks are ever actually installed into.
 #
 # The fix resolves the prefix at runtime from the hook's OWN location, and this file asserts both
 # layouts plus the difference between them. Asserting only the adopter layout would pass just as
-# well against a hook that had hard-coded `.touchstone/standards/` and broken the kit instead.
+# well against a hook that had hard-coded `.mastergauge/standards/` and broken the kit instead.
 set -uo pipefail
 
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -58,11 +58,11 @@ touch "$KITLIKE/standards/practices/security.md" "$KITLIKE/standards/practices/c
 install_hooks "$KITLIKE/hooks"
 git init -q "$KITLIKE"
 
-# --- layout B: an adopter — no root standards/, kit vendored at .touchstone/, hooks at .claude/ ---
+# --- layout B: an adopter — no root standards/, kit vendored at .mastergauge/, hooks at .claude/ ---
 ADOPTER="$TMP/adopterlike"
-mkdir -p "$ADOPTER/.touchstone/standards/practices"
-touch "$ADOPTER/.touchstone/standards/practices/security.md" \
-  "$ADOPTER/.touchstone/standards/practices/collaboration.md"
+mkdir -p "$ADOPTER/.mastergauge/standards/practices"
+touch "$ADOPTER/.mastergauge/standards/practices/security.md" \
+  "$ADOPTER/.mastergauge/standards/practices/collaboration.md"
 install_hooks "$ADOPTER/.claude/hooks"
 git init -q "$ADOPTER"
 
@@ -93,10 +93,10 @@ assert_contains "kit layout: guard-bash cites standards/ at the repo root" \
 assert_contains "kit layout: block-secrets cites standards/ at the repo root" \
   "(standards/practices/security.md)" "$kit_write"
 
-assert_contains "adopter layout: guard-bash cites the vendored .touchstone/standards/" \
-  "(.touchstone/standards/practices/collaboration.md)" "$ado_bash"
-assert_contains "adopter layout: block-secrets cites the vendored .touchstone/standards/" \
-  "(.touchstone/standards/practices/security.md)" "$ado_write"
+assert_contains "adopter layout: guard-bash cites the vendored .mastergauge/standards/" \
+  "(.mastergauge/standards/practices/collaboration.md)" "$ado_bash"
+assert_contains "adopter layout: block-secrets cites the vendored .mastergauge/standards/" \
+  "(.mastergauge/standards/practices/security.md)" "$ado_write"
 
 # The cited path must RESOLVE from the repo root — the whole point of the exercise. Extracted from
 # the message rather than reconstructed, so a message that cites something else fails here.

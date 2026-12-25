@@ -5,5 +5,5 @@ Auto-generated index of all 2 skills. Refresh with `bash scripts/gen-skill-catal
 
 ## languages
 
-- **[alpha-standards](alpha-standards/SKILL.md)** `v0.1.0` — Use when writing alpha code in a touchstone repo.
-- **[beta-standards](beta-standards/SKILL.md)** `v0.1.0` — Use when writing beta code in a touchstone repo.
+- **[alpha-standards](alpha-standards/SKILL.md)** `v0.1.0` — Use when writing alpha code in a mastergauge repo.
+- **[beta-standards](beta-standards/SKILL.md)** `v0.1.0` — Use when writing beta code in a mastergauge repo.
