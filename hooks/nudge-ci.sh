@@ -28,7 +28,8 @@ fingerprint() (
   tmp="$(mktemp -d)" || exit 1
   trap 'rm -rf "$tmp"' EXIT
   mkdir "$tmp/objects"
-  if [ -f "$index" ]; then cp "$index" "$tmp/index" || exit 1; fi
+  # -p keeps the index's time, by which git knows an edit made in the same second as the commit.
+  if [ -f "$index" ]; then cp -p "$index" "$tmp/index" || exit 1; fi
   export GIT_INDEX_FILE="$tmp/index" GIT_OBJECT_DIRECTORY="$tmp/objects"
   export GIT_ALTERNATE_OBJECT_DIRECTORIES="$objects"
   if git add -A 2>/dev/null; then

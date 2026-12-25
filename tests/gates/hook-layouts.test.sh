@@ -78,6 +78,20 @@ assert_eq "and only once" "" "$(nudge Stop)"
 echo new >"$TMP/nest/untracked"
 assert_contains "so is a new file" "just ci" "$(nudge Stop)"
 
+# git tells an edit made in the second of the commit, to the same length, only by the index's own time.
+newrepo "$TMP/racy"
+git -C "$TMP/racy" config core.trustctime false # the test can set a file's mtime but not its ctime
+echo a >"$TMP/racy/a"
+touch -t 202601010000 "$TMP/racy/a"
+git -C "$TMP/racy" add a
+git -C "$TMP/racy" commit -q -m init
+touch -t 202601010000 "$TMP/racy/.git/index"
+stop() { jq -n --arg e "$1" --arg c "$TMP/racy" '{hook_event_name: $e, session_id: "racy", cwd: $c}' | bash "$KIT/hooks/nudge-ci.sh"; }
+stop SessionStart
+echo b >"$TMP/racy/a"
+touch -t 202601010000 "$TMP/racy/a"
+assert_contains "an edit in the second of the commit is noticed" "just ci" "$(stop Stop)"
+
 # --- audit-touched --------------------------------------------------------------------------------
 mkaudit() { # mkaudit <dir> — a repo that ships the auditor and one malformed standard
   newrepo "$1"
