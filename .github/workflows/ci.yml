@@ -113,8 +113,12 @@ jobs:
       - name: Syntax-check
         run: find hooks scripts templates tests -name '*.sh' -print0 | xargs -0 -n1 bash -n
 
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+
+      # Same pinned version as `just lint` and pre-commit. The runner's preinstalled shellcheck is
+      # whatever the image ships, so a newer local one failed on warnings CI never showed.
       - name: shellcheck
-        run: find hooks scripts templates tests -name '*.sh' -print0 | xargs -0 shellcheck
+        run: find hooks scripts templates tests -name '*.sh' -print0 | xargs -0 uvx --from shellcheck-py==0.12.0.1 shellcheck
 
       - name: shfmt (diff-only)
         run: |

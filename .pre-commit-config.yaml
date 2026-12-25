@@ -17,8 +17,8 @@
 # the exact commands the justfile's `lint` recipe uses, against the binaries the contributor
 # already needs to run `just lint`. Pointing pre-commit at a second, separately-versioned copy of
 # each linter would let a commit pass locally and fail in CI on a version difference — the drift
-# that standards/practices/collaboration.md says pre-commit exists to prevent. The version that is
-# pinned is the one that needs pinning: markdownlint-cli2, which is fetched rather than installed.
+# that standards/practices/collaboration.md says pre-commit exists to prevent. The versions that are
+# pinned are the ones that are fetched rather than installed: markdownlint-cli2 and shellcheck.
 ci:
   autofix_prs: true
   autoupdate_schedule: weekly
@@ -58,7 +58,7 @@ repos:
     hooks:
       - id: shellcheck
         name: shellcheck (same invocation as `just lint`)
-        entry: shellcheck
+        entry: uvx --from shellcheck-py==0.12.0.1 shellcheck
         language: system
         types: [shell]
         exclude: ^tests/fixtures/

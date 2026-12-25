@@ -106,7 +106,7 @@ for f in "${files[@]}"; do
   esac
   if [ -n "$dups" ]; then
     op=$(opening_of "$d")
-    printf '%s\n' "$dups" | grep -qxF "$op" && note "$dir" "first-5-word opening duplicated across skills: \"$op\""
+    grep -qxF "$op" <<<"$dups" && note "$dir" "first-5-word opening duplicated across skills: \"$op\""
   fi
 done
 

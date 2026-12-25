@@ -174,19 +174,19 @@ for f in "${files[@]}"; do
 
   # name: Agent Skills spec pattern (lowercase, digits, single hyphens) + length <= 64
   if [ -n "$name" ]; then
-    printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || err "$dir" "name '$name' not spec-valid (lowercase/digits/single-hyphen)"
+    grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' <<<"$name" || err "$dir" "name '$name' not spec-valid (lowercase/digits/single-hyphen)"
     [ ${#name} -le 64 ] || err "$dir" "name too long (${#name} chars; spec max 64)"
   fi
 
   # description: trigger-phrased ('Use when …', not a process summary) and within the spec's 1024 cap
   if [ -n "$desc" ]; then
-    printf '%s' "$desc" | grep -qiE '^use ' || err "$dir" "description should open with 'Use …' (trigger phrasing, not a summary)"
+    grep -qiE '^use ' <<<"$desc" || err "$dir" "description should open with 'Use …' (trigger phrasing, not a summary)"
     [ ${#desc} -le 1024 ] || err "$dir" "description too long (${#desc} chars; spec max 1024)"
   fi
 
   # Agent Skills spec metadata: license + metadata.version (so a standalone-copied skill self-declares)
-  printf '%s\n' "$fm" | grep -qE '^license:' || err "$dir" "frontmatter has no 'license:'"
-  printf '%s\n' "$fm" | grep -qE '^[[:space:]]+version:' || err "$dir" "frontmatter has no 'metadata.version:'"
+  grep -qE '^license:' <<<"$fm" || err "$dir" "frontmatter has no 'license:'"
+  grep -qE '^[[:space:]]+version:' <<<"$fm" || err "$dir" "frontmatter has no 'metadata.version:'"
 
   # metadata.version must track the repo VERSION — stale standalone copies are the failure mode
   ver=$(printf '%s\n' "$fm" | grep -E '^[[:space:]]+version:' | head -1 | sed -E 's/.*version:[[:space:]]*//; s/[[:space:]]*$//')
@@ -199,15 +199,15 @@ for f in "${files[@]}"; do
 
   # template spine — the 'touchstone' router meta-skill is exempt (it has no single canonical doc)
   if [ "$name" != "touchstone" ]; then
-    printf '%s\n' "$body" | grep -qE 'Full standards?:' || err "$dir" "missing 'Full standard:' pointer to its standards/*.md doc"
-    printf '%s\n' "$body" | grep -qE '^## Done' || err "$dir" "missing the '## Done' closer"
+    grep -qE 'Full standards?:' <<<"$body" || err "$dir" "missing 'Full standard:' pointer to its standards/*.md doc"
+    grep -qE '^## Done' <<<"$body" || err "$dir" "missing the '## Done' closer"
     # the first content section must be '## Always' (load-bearing non-negotiables, uniform across skills)
     first_h2=$(printf '%s\n' "$body" | grep -m1 -E '^## ' | sed -E 's/[[:space:]]*$//')
     [ "$first_h2" = "## Always" ] || err "$dir" "first section must be '## Always' (got '${first_h2:-none}')"
   fi
 
   # body must reference a real standards/*.md
-  printf '%s\n' "$body" | grep -qE 'standards/[A-Za-z0-9/_-]+\.md' || err "$dir" "body references no standards/*.md doc"
+  grep -qE 'standards/[A-Za-z0-9/_-]+\.md' <<<"$body" || err "$dir" "body references no standards/*.md doc"
 
   # Every *.md pointer in the body must resolve — from the skill's own directory (the form copied
   # out of standards/, e.g. '../../standards/design/api-design.md') or from the repo root
@@ -270,7 +270,7 @@ for f in "${files[@]}"; do
   [ -n "$stray" ] && err "$dir" "body contains a stray tag line '$stray' (leaked scaffolding)"
 
   # no drift markers
-  printf '%s\n' "$body" | grep -qE '\b(TODO|FIXME|XXX)\b' && err "$dir" "body contains TODO/FIXME/XXX"
+  grep -qE '\b(TODO|FIXME|XXX)\b' <<<"$body" && err "$dir" "body contains TODO/FIXME/XXX"
 done
 
 if [ "$fail" -eq 0 ]; then

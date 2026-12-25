@@ -61,6 +61,19 @@ sha256() {
   fi | cut -d' ' -f1
 }
 
+# declared_sha <file> <dest> — the hash a diverge entry pins. For a workflow, the commit SHA (and
+# its `# vX.Y.Z` comment) of each `uses:` is left out: hashing it meant every Dependabot action bump
+# failed this gate until a human re-declared, so the bumps piled up unmerged. Only a full 40-hex pin
+# is left out — changing WHICH action runs, or loosening a pin to a tag, still changes the hash.
+declared_sha() {
+  case "$2" in
+  .github/workflows/*)
+    sed -E 's/(uses:[[:space:]]*[^@[:space:]]+)@[0-9a-f]{40}([[:space:]]+#.*)?$/\1@SHA/' "$1" | sha256 -
+    ;;
+  *) sha256 "$1" ;;
+  esac
+}
+
 # Managed files: "kit/source::repo/dest"
 managed="
 templates/biome.json::biome.json
@@ -144,7 +157,7 @@ if [ -n "$PRINT_DIVERGE" ]; then
     reason="${rest#* :: }"
   fi
   printf '%s :: %s :: %s :: %s\n' \
-    "$PRINT_DIVERGE" "$(sha256 "$TARGET/$PRINT_DIVERGE")" "$(sha256 "$KIT/$src")" "$reason"
+    "$PRINT_DIVERGE" "$(declared_sha "$TARGET/$PRINT_DIVERGE" "$PRINT_DIVERGE")" "$(declared_sha "$KIT/$src" "$PRINT_DIVERGE")" "$reason"
   exit 0
 fi
 
@@ -210,7 +223,7 @@ while IFS= read -r line; do
     rest="${rest#* :: }"
     want_src="${rest%% :: *}"
     reason="${rest#* :: }"
-    if [ "$(sha256 "$TARGET/$dest")" = "$want_dest" ] && [ "$(sha256 "$KIT/$src")" = "$want_src" ]; then
+    if [ "$(declared_sha "$TARGET/$dest" "$dest")" = "$want_dest" ] && [ "$(declared_sha "$KIT/$src" "$dest")" = "$want_src" ]; then
       echo "  = $dest (declared divergence: $reason)"
       declared=$((declared + 1))
     else

@@ -206,6 +206,22 @@ Both flips were verified with `just diff-decisions 2ca7a18` over the 642-record 
 decisions, 8 allow→deny (the `GB-190` bypass spellings) and 3 deny→allow (the `GB-191` false
 positive), no other decision moved.
 
+### Fixed — four live guard bypasses, and two gates that blocked the wrong thing
+
+- **`block-secrets.sh` allowed a private key at the top of a large file.** `printf … | grep -q` under
+  `pipefail`: grep exits on the match, `printf` dies of SIGPIPE, and the pipeline reads as "no match".
+  Measured at 200 KB: allowed 10 times out of 10. Now a here-string, as is every other
+  `… | grep -q` that shellcheck 0.12 flags (SC2337).
+- **The hook-bypass rules now cover `git pull` and `git rebase`**, in both guards. `--no-verify`,
+  `-c core.hooksPath=` and `HUSKY=0`/`SKIP=` in front of either used to allow.
+- **`git push -f4` and `git push --forc{e,e}` now deny**, in both guards.
+- **An action SHA bump no longer breaks `check-sync.sh`.** A declared workflow's hash leaves out the
+  pinned commit SHA and version comment of each `uses:`, so Dependabot bumps pass; a different action
+  or a pin loosened to a tag still fails. **If you declared a divergence for a SHA-pinned workflow,
+  re-declare it once** with `check-sync.sh --print-diverge`.
+- **shellcheck is pinned** (`shellcheck-py==0.12.0.1` through `uvx`) in `just lint`, pre-commit and CI,
+  which used to run three independent versions.
+
 ### Added — CI
 
 - `.github/workflows/eval.yml` — a weekly (`schedule` + `workflow_dispatch`) workflow, **not** part

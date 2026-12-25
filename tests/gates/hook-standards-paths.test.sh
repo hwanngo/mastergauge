@@ -124,7 +124,7 @@ assert_eq "positive control: the two layouts really do produce different paths" 
 # reintroduces the defect for adopters, and this is what notices.
 hardcoded=""
 for h in guard-bash.sh block-secrets.sh; do
-  if grep -n 'deny "' "$KIT/hooks/$h" | grep -q '(standards/'; then
+  if grep -q '(standards/' <<<"$(grep -n 'deny "' "$KIT/hooks/$h")"; then
     hardcoded="$hardcoded $h"
   fi
 done

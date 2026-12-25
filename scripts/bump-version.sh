@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 
 new="${1:-}"
-printf '%s' "$new" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || {
+grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' <<<"$new" || {
   echo "usage: $0 X.Y.Z (semver)" >&2
   exit 2
 }

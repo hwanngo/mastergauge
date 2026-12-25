@@ -133,7 +133,7 @@ while IFS= read -r f; do
   examined=$((examined + 1))
 
   # 1. H1 title on the first line
-  head -1 "$f" | grep -qE '^# ' || err "$rel" "first line is not an H1 title"
+  grep -qE '^# ' <<<"$(head -1 "$f")" || err "$rel" "first line is not an H1 title"
 
   # 2. a bare '## Definition of done' closer (the doc's enforceable gate list) — every doc except
   #    the indexes and the checklist, whose shape has no such closer by design
@@ -164,7 +164,7 @@ while IFS= read -r f; do
   # by a skill and never will be, so they are not candidates for the orphan report.
   case "$rel" in
   README.md | */README.md) ;;
-  *) printf '%s\n' "$skill_refs" | grep -qxF "$f" || orphans="$orphans $rel" ;;
+  *) grep -qxF "$f" <<<"$skill_refs" || orphans="$orphans $rel" ;;
   esac
 done < <(find standards -type f -name '*.md' 2>/dev/null | LC_ALL=C sort)
 

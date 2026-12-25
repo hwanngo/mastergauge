@@ -104,7 +104,7 @@ fi
 present="$(cut -f1 "$tmp" | LC_ALL=C sort -u)"
 order=""
 for d in $KNOWN_DOMAINS; do
-  printf '%s\n' "$present" | grep -qxF "$d" && order="$order $d"
+  grep -qxF "$d" <<<"$present" && order="$order $d"
 done
 for d in $present; do
   case " $KNOWN_DOMAINS " in

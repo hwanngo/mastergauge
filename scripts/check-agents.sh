@@ -184,7 +184,7 @@ for f in "${files[@]}"; do
   if [ -n "$name" ]; then
     case " $seen " in *" $name "*) err "$id" "duplicate agent name '$name'" ;; esac
     seen="$seen $name"
-    printf '%s' "$name" | grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' || err "$id" "name '$name' not spec-valid (lowercase/digits/single-hyphen)"
+    grep -qE '^[a-z0-9]+(-[a-z0-9]+)*$' <<<"$name" || err "$id" "name '$name' not spec-valid (lowercase/digits/single-hyphen)"
     [ ${#name} -le 64 ] || err "$id" "name too long (${#name} chars; max 64)"
   fi
 
@@ -210,13 +210,13 @@ for f in "${files[@]}"; do
   # description: this is the ROUTING TEXT the calling agent matches on, not a summary for humans.
   # Trigger phrasing ('Use when …') is what makes delegation fire at the right moment.
   if [ -n "$desc" ]; then
-    printf '%s' "$desc" | grep -qiE '^use ' || err "$id" "description should open with 'Use …' (trigger phrasing, not a summary)"
+    grep -qiE '^use ' <<<"$desc" || err "$id" "description should open with 'Use …' (trigger phrasing, not a summary)"
     [ ${#desc} -le 1024 ] || err "$id" "description too long (${#desc} chars; max 1024)"
   fi
 
   # tools: OPTIONAL — omitting it inherits every tool. Present-but-empty is not "inherit": it is an
   # empty allowlist, i.e. an agent that can do nothing, and it is a typo away from either intent.
-  if printf '%s\n' "$fm" | grep -qE '^tools:'; then
+  if grep -qE '^tools:' <<<"$fm"; then
     tools_val=$(printf '%s\n' "$fm" | grep -E '^tools:' | head -1 | sed -E 's/^tools:[[:space:]]*//; s/[[:space:]]*$//')
     if [ -z "$tools_val" ] && ! tools_is_sequence "$fm"; then
       err "$id" "'tools:' is present but empty (an agent with no tools can do nothing) — omit the key to inherit every tool"
@@ -227,7 +227,7 @@ for f in "${files[@]}"; do
   # The set of legal aliases is deliberately NOT pinned here. A hardcoded enum is precisely the kind
   # of claim that went stale in standards/ unnoticed, and a gate that rejects a model alias newer
   # than itself blocks the correct definition.
-  if printf '%s\n' "$fm" | grep -qE '^model:'; then
+  if grep -qE '^model:' <<<"$fm"; then
     model_val=$(printf '%s\n' "$fm" | grep -E '^model:' | head -1 | sed -E 's/^model:[[:space:]]*//; s/[[:space:]]*$//')
     if [ -z "$model_val" ]; then
       err "$id" "'model:' is present but empty — omit the key to inherit the caller's model"
@@ -247,7 +247,7 @@ for f in "${files[@]}"; do
   # An agent that names no standards doc restates the standards instead of routing to them, and a
   # restatement is a second copy that drifts from the first. Same rule check-skills.sh applies to
   # every SKILL.md.
-  printf '%s\n' "$body" | grep -qE 'standards/[A-Za-z0-9/_-]+\.md' ||
+  grep -qE 'standards/[A-Za-z0-9/_-]+\.md' <<<"$body" ||
     err "$id" "body references no standards/*.md doc (an agent that routes nowhere restates instead)"
 
   # Every *.md pointer in the body must resolve — from the agent file's own directory or from the
@@ -291,7 +291,7 @@ for f in "${files[@]}"; do
   done <<<"$ptrs"
 
   # no drift markers — an unresolved note in a system prompt is an instruction the agent will read
-  printf '%s\n' "$body" | grep -qE '\b(TODO|FIXME|XXX)\b' && err "$id" "body contains TODO/FIXME/XXX"
+  grep -qE '\b(TODO|FIXME|XXX)\b' <<<"$body" && err "$id" "body contains TODO/FIXME/XXX"
 done
 
 if [ "$fail" -eq 0 ]; then

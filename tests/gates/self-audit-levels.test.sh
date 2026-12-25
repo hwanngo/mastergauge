@@ -129,7 +129,7 @@ checklist_items() {
 # in_set <needle> <newline-separated-haystack> — "yes"/"no", so membership reads as an assertion
 # rather than as a bare exit status.
 in_set() {
-  if printf '%s\n' "$2" | grep -qxF -e "$1"; then echo yes; else echo no; fi
+  if grep -qxF -e "$1" <<<"$2"; then echo yes; else echo no; fi
 }
 
 # looks_like_level <token> — "yes"/"no". This chooses the WORDING of a failure, never the verdict:

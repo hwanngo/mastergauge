@@ -168,7 +168,7 @@ assert_eq "$JOB has exactly one run: block (the one this file drives)" "1" "$RUN
 
 # The scan only gates if the aggregator requires it — ci-required is the single branch-protection
 # check, so a job missing from its needs: cannot block a merge no matter what it finds.
-AGG_NEEDS="$(wf job 0 ci-required | grep -m1 '^ *needs:' || true)"
+AGG_NEEDS="$(grep -m1 '^ *needs:' <<<"$(wf job 0 ci-required)" || true)"
 assert_contains "ci-required requires the $JOB job (otherwise it cannot block a merge)" \
   "$JOB" "$AGG_NEEDS"
 
@@ -211,7 +211,7 @@ assert_contains "the tree as checked out is scanned too" \
 # was tried first and passed with the setting deleted: the run block's own error message names it,
 # so prose about the setting satisfied an assertion about the setting. Caught by mutation.
 job_key() { # <key: value> — present/absent, reading only real YAML lines of the job block
-  if printf '%s\n' "$JOB_BLOCK" | grep -qE "^[[:space:]]*$1[[:space:]]*$"; then
+  if grep -qE "^[[:space:]]*$1[[:space:]]*$" <<<"$JOB_BLOCK"; then
     echo present
   else
     echo absent

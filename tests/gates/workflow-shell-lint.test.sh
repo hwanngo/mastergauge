@@ -167,7 +167,16 @@ if [ -f "$WORKFLOW" ]; then RUN_COUNT="$(wf count)"; fi
 # the same reason — which is why actionlint was added here rather than there.)
 assert_eq "$JOB has exactly two run: | blocks (shfmt, actionlint)" "2" "$RUN_COUNT"
 
-AGG_NEEDS="$(wf job 0 ci-required | grep -m1 '^ *needs:' || true)"
+# One shellcheck version everywhere. When CI used the runner's and `just lint` the developer's, a
+# new local release failed on warnings CI never showed.
+sc_pin() { grep -oE 'shellcheck-py==[0-9.]+' "$1" | sort -u; }
+SC_PIN="$(sc_pin "$KIT/justfile")"
+assert_contains "just lint pins shellcheck" "shellcheck-py==" "$SC_PIN"
+assert_eq "CI runs the same shellcheck as just lint" "$SC_PIN" "$(sc_pin "$WORKFLOW")"
+assert_eq "pre-commit runs the same shellcheck as just lint" "$SC_PIN" \
+  "$(sc_pin "$KIT/.pre-commit-config.yaml")"
+
+AGG_NEEDS="$(grep -m1 '^ *needs:' <<<"$(wf job 0 ci-required)" || true)"
 assert_contains "ci-required requires the $JOB job (otherwise it cannot block a merge)" \
   "$JOB" "$AGG_NEEDS"
 

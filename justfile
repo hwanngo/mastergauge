@@ -45,7 +45,7 @@ go-gates: build
 # shell + markdown lint
 lint:
     find hooks scripts templates tests -name '*.sh' -print0 | xargs -0 shfmt -d -i 2
-    find hooks scripts templates tests -name '*.sh' -print0 | xargs -0 shellcheck
+    find hooks scripts templates tests -name '*.sh' -print0 | xargs -0 uvx --from shellcheck-py==0.12.0.1 shellcheck
     pnpm dlx markdownlint-cli2@0.23.2 "**/*.md"
 
 # the standards/skills/link gates

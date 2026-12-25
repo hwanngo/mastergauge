@@ -194,6 +194,29 @@ run_sync "$T"
 assert_eq "stale declaration (files identical): exits 1" "1" "$SYNC_RC"
 assert_contains "stale declaration: says to remove the entry" "now matches the kit" "$SYNC_OUT"
 
+# --- a declared workflow survives an action bump, but nothing else ------------------------------
+# Dependabot rewrites the pinned SHA and its version comment; that alone must not need a human to
+# re-declare. A different action, or a pin loosened to a tag, still must.
+WF=.github/workflows/ci.yml
+SHA_A=1111111111111111111111111111111111111111
+SHA_B=2222222222222222222222222222222222222222
+printf '      - uses: some/action@%s # v1.0.0\n' "$SHA_A" >>"$T/$WF"
+declare_diverge "$T" "$WF" >/dev/null
+run_sync "$T"
+assert_eq "declared workflow: exits 0" "0" "$SYNC_RC"
+wf_last_uses() { # <uses value> — replace the line appended above, then run the gate
+  sed '$d' "$T/$WF" >"$T/$WF.new" && mv "$T/$WF.new" "$T/$WF"
+  printf '      - uses: %s\n' "$1" >>"$T/$WF"
+  run_sync "$T"
+}
+wf_last_uses "some/action@$SHA_B # v2.3.4"
+assert_eq "declared workflow: a SHA bump still exits 0" "0" "$SYNC_RC"
+wf_last_uses "other/action@$SHA_B # v2.3.4"
+assert_eq "declared workflow: a different action exits 1" "1" "$SYNC_RC"
+wf_last_uses "some/action@v2"
+assert_eq "declared workflow: a pin loosened to a tag exits 1" "1" "$SYNC_RC"
+cp "$T/.touchstone/templates/github/workflows/ci.yml" "$T/$WF"
+
 # --- a diverge entry naming a file the kit does not manage is an error, not a no-op --------------
 sed '/^diverge = \[/,/^\]/d' "$T/.touchstone.toml" >"$T/.touchstone.toml.new"
 mv "$T/.touchstone.toml.new" "$T/.touchstone.toml"

@@ -240,9 +240,9 @@ assert_contains "glob-looking value is not expanded against the working director
 # The count guard above is only as good as the number it compares against. These rows pin EXPECTED
 # to the workflow's own `needs:` list, and that list to the workflow's own job list — so adding a
 # job without wiring it into the aggregator fails here instead of quietly leaving it unrequired.
-NEEDS_RAW="$(printf '%s\n' "$JOB_BLOCK" | grep -m1 '^ *needs:' || true)"
+NEEDS_RAW="$(grep -m1 '^ *needs:' <<<"$JOB_BLOCK" || true)"
 NEEDS_ITEMS="$(printf '%s\n' "$NEEDS_RAW" | sed -e 's/^ *needs: *\[//' -e 's/\] *$//' -e 's/,/ /g')"
-EXPECTED_RAW="$(printf '%s\n' "$JOB_BLOCK" | grep -m1 'EXPECTED:' || true)"
+EXPECTED_RAW="$(grep -m1 'EXPECTED:' <<<"$JOB_BLOCK" || true)"
 EXPECTED_VAL="$(printf '%s\n' "$EXPECTED_RAW" | sed -e 's/.*EXPECTED:[ ]*//' -e 's/[^0-9].*$//')"
 
 needs_count=0

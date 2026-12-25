@@ -163,7 +163,7 @@ assert_eq "$JOB has exactly three run: blocks (enumerate, pinact, zizmor)" "3" "
 
 # The gate only gates if the aggregator requires it — ci-required is the single branch-protection
 # check, so a job missing from its needs: is a job that cannot block a merge.
-AGG_NEEDS="$(wf job 0 ci-required | grep -m1 '^ *needs:' || true)"
+AGG_NEEDS="$(grep -m1 '^ *needs:' <<<"$(wf job 0 ci-required)" || true)"
 assert_contains "ci-required requires the $JOB job (otherwise it cannot block a merge)" \
   "$JOB" "$AGG_NEEDS"
 
