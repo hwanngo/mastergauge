@@ -667,4 +667,46 @@ check allow "wget --output-document=README.md https://x/y"
 check allow "wget -q -O- https://x/y"
 check allow "curl -o notes.txt https://x/y"
 
+# --- BYPASS H4: the hook-bypass rules stopped at commit/push/merge, but git-pull(1) and
+#     git-rebase(1) document --no-verify too, and core.hooksPath / the husky and pre-commit env
+#     vars are not subcommand-specific at all. ---
+check deny "$G pull --no-verify"
+check deny "$G pull --no-verify origin main"
+check deny "$G rebase --no-verify main"
+check deny "$G -c core.hooksPath=/dev/null pull"
+check deny "$G -c core.hooksPath=/dev/null rebase main"
+check deny "HUSKY=0 $G pull"
+check deny "SKIP=lint $G rebase main"
+# `-m` is --merge on rebase and takes no value, so it must not swallow the flag after it
+check deny "$G rebase -m --no-verify main"
+# controls: the ordinary forms, and pull's own --no-verify-signatures
+check allow "$G pull --rebase origin main"
+check allow "$G pull --no-verify-signatures"
+check allow "$G rebase -m main"
+check allow "$G rebase --onto main topic~3 topic"
+check allow "$G rebase -x \"just test\" main"
+# `-n` is --no-stat on both, not --no-verify
+check allow "$G pull -n"
+check allow "$G rebase -n main"
+
+# --- BYPASS H1: `4`/`6` are real push flags (--ipv4/--ipv6), so a cluster body may hold digits ---
+check deny "$G push -f4 origin main"
+check deny "$G push -4f origin main"
+check deny "$G push -f4q origin main"
+check allow "$G push -4 origin main"
+check allow "$G push -6q origin main"
+check allow "$G push -o4f origin main"
+check allow "$G $C -m4n"
+
+# --- BYPASS H2: bash expands braces before git sees argv, so a doubled alternative IS the flag ---
+check deny "$G push --forc{e,e} origin main"
+check deny "$G push -{f,f} origin main"
+check deny "$G push --force{,} origin main"
+check deny "$G $C --no-{verify,verify} -m x"
+check deny "$G $C -{n,n} -m x"
+check allow "$G push origin feature/{a,b}"
+check allow "$G add src/{a,b}.ts"
+check allow "$G $C -m x src/{n,f}.ts"
+check allow "$G push --force-with-lease{,} origin main"
+
 ts_report

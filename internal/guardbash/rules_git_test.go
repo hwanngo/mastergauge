@@ -302,19 +302,13 @@ func TestForcePushDenies(t *testing.T) {
 		mustDeny(t, forceRule, command)
 	}
 
-	// PRESERVED PARITY, KNOWN HOLE — not an oversight. ShortPush carries the digits `4` and `6`
-	// for `git push -4`/`-6`, but ClusterHas treats a token as a cluster only when EVERY
-	// character after the dash is a letter, so `-f4`, `-4f` and `-f6` are not clusters and this
-	// rule never sees their `f`. All three ALLOW on the live bash hook while `-f` denies
-	// (measured); phase 1's exit criterion is parity, so closing the hole here would manufacture
-	// a differential flip at Task 14 that is not a port bug.
-	// PINNED by the `-f` deny row above: these differ from it by one trailing digit.
+	// `-4`/`-6` are real push flags, so a digit does not end the cluster.
 	for _, command := range []string{
 		gitCmd + " push -f4 origin main",
 		gitCmd + " push -4f origin main",
 		gitCmd + " push -f6 origin main",
 	} {
-		mustAllow(t, command)
+		mustDeny(t, forceRule, command)
 	}
 
 	// Those same letters alone are not force-pushes, and `-o` takes its value attached, so
@@ -527,4 +521,27 @@ func TestPathQualifiedGitDenies(t *testing.T) {
 	}
 
 	mustAllow(t, gitCmd+"/ push --force origin main")
+}
+
+// bash expands braces before git sees argv, so a doubled alternative IS the flag.
+func TestBraceExpandedFlagDenies(t *testing.T) {
+	mustDeny(t, forceRule, gitCmd+" push --forc{e,e} origin main")
+	mustDeny(t, forceRule, gitCmd+" push -{f,f} origin main")
+	mustDeny(t, forceRule, gitCmd+" push --force{,} origin main")
+	mustDeny(t, noVerifyRule, gitCmd+" "+commitSub+" --no-{verify,verify} -m x")
+
+	mustAllow(t, gitCmd+" push origin feature/{a,b}")
+	mustAllow(t, gitCmd+" push --force-with-lease{,} origin main")
+}
+
+// git-pull(1) and git-rebase(1) document --no-verify, and core.hooksPath applies to any
+// subcommand. rebase's `-m` is --merge and must not swallow the flag after it.
+func TestPullAndRebaseHookBypassDenies(t *testing.T) {
+	mustDeny(t, noVerifyRule, gitCmd+" pull --no-verify")
+	mustDeny(t, noVerifyRule, gitCmd+" rebase --no-verify main")
+	mustDeny(t, noVerifyRule, gitCmd+" rebase -m --no-verify main")
+	mustDeny(t, hooksPathRule, gitCmd+" -c core.hooksPath=/dev/null pull")
+
+	mustAllow(t, gitCmd+" pull --no-verify-signatures")
+	mustAllow(t, gitCmd+" rebase -m main")
 }

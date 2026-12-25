@@ -95,11 +95,15 @@ PPK_RE='^[[:blank:]]*PuTTY-User-Key-File-[0-9]+:'
 # reconstructed a real .ppk header on disk and was not caught — even though reassembly across edits
 # is the entire reason `glued` exists. One missing alternative, in the one place the second view was
 # supposed to cover.
+#
+# Here-strings, never `printf … | grep -q`: grep exits on the first match, printf then dies of
+# SIGPIPE on a large body, and pipefail turns that into "no match" — an allow, exactly when a key
+# was found.
 if ! is_fixture_path "$path"; then
-  if printf '%s' "$content" | grep -qE -- "$PEM_RE" ||
-    printf '%s' "$glued" | grep -qE -- "$PEM_RE" ||
-    printf '%s' "$content" | grep -qE -- "$PPK_RE" ||
-    printf '%s' "$glued" | grep -qE -- "$PPK_RE"; then
+  if grep -qE -- "$PEM_RE" <<<"$content" ||
+    grep -qE -- "$PEM_RE" <<<"$glued" ||
+    grep -qE -- "$PPK_RE" <<<"$content" ||
+    grep -qE -- "$PPK_RE" <<<"$glued"; then
     deny "touchstone: that looks like a private key — never write secrets into the repo ($STD/practices/security.md)."
   fi
 fi

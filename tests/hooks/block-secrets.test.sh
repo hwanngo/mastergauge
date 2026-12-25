@@ -253,4 +253,22 @@ path_case deny "src/__fixtures__/.envrc"
 body_case_id BS-041e allow "tests/fixtures/key.ppk" "$PPK ssh-rsa
 Encryption: none"
 
+# --- FALSE NEGATIVE: a key at the TOP OF A LARGE FILE was allowed. `printf … | grep -q` lets grep
+#     exit on the first match while printf is still writing, printf dies of SIGPIPE, and pipefail
+#     reports the pipeline as "no match" — so the guard failed open exactly when it had found a key.
+#     The payload goes through a file: 200 KB does not fit in one argv entry on Linux. ---
+large_decision() { # <first-line> -> decision for that line followed by ~200 KB of filler
+  local payload
+  payload="$({
+    printf '%s\n' "$1"
+    awk 'BEGIN { for (i = 0; i < 2600; i++) print "filler filler filler filler filler filler filler filler filler filler filler" }'
+  } | jq -Rs '{tool_name:"Write",tool_input:{file_path:"notes.txt",content:.}}')"
+  _hook_decision_of "$(_hook_run "$HOOK" "$payload")"
+}
+assert_eq "a PEM header at the top of a large file denies" "deny" \
+  "$(large_decision "$BEG RSA $PK$DASH5")"
+assert_eq "a PuTTY header at the top of a large file denies" "deny" \
+  "$(large_decision "$PPK ssh-rsa")"
+assert_eq "a large file with no key allows" "allow" "$(large_decision "just notes")"
+
 ts_report

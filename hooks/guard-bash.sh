@@ -147,6 +147,14 @@ is_hookspath_key() {
 # for one of those would swallow a real flag. `--force-with-lease` in particular must never be
 # here — it is a bare flag as often as it is a valued one.
 takes_value() {
+  # rebase shares none of the message flags below — its `-m` is --merge, a BARE flag, and
+  # consuming the word after it would hide `git rebase -m --no-verify`.
+  if [ "$1" = rebase ]; then
+    case "$2" in
+    -s | --strategy | -X | --strategy-option | -x | --exec | --onto) return 0 ;;
+    esac
+    return 1
+  fi
   case "$2" in
   -m | --message | -F | --file | --author | --date | --cleanup | --trailer | --pathspec-from-file)
     return 0
@@ -163,7 +171,7 @@ takes_value() {
     -o | --push-option | --repo | --receive-pack | --exec) return 0 ;;
     esac
     ;;
-  merge)
+  merge | pull)
     case "$2" in
     -s | --strategy | -X | --strategy-option | --into-name) return 0 ;;
     esac
@@ -176,10 +184,12 @@ takes_value() {
 cluster_has() {
   local tok="$1" ok="$2" want="$3" valtaking="$4" body ch i cluster
   case "$tok" in
-  -[A-Za-z]*) body="${tok#-}" ;;
+  -[A-Za-z0-9]*) body="${tok#-}" ;;
   *) return 1 ;;
   esac
-  case "$body" in *[!A-Za-z]*) return 1 ;; esac
+  # Digits are allowed because `git push` has -4/-6: requiring letters read `-f4` as a word and
+  # hid its `f`. A digit that is not a real flag still fails the valid-letter test below.
+  case "$body" in *[!A-Za-z0-9]*) return 1 ;; esac
   # No length cap: any fixed ceiling is defeatable by padding a real flag with harmless
   # repeated valid letters (e.g. -nqqqqqqq). A token that is all letters and every letter valid
   # for this subcommand IS a cluster, no matter how long it is.
@@ -203,6 +213,31 @@ cluster_has() {
   done
   case "$cluster" in *"$want"*) return 0 ;; esac
   return 1
+}
+
+# brace_words <token> — set BRACE_WORDS to the words bash would expand <token> into, space-joined.
+#
+# bash expands braces before git sees argv, so `--forc{e,e}` IS `--force --force`. Same scope as
+# is_secret_target: one group, comma required, no nesting, never a `${…}`. Sets a variable rather
+# than printing because it runs on every git argument and a subshell each time is not free.
+BRACE_WORDS=""
+brace_words() {
+  local t="$1" pre post rest
+  BRACE_WORDS="$t"
+  case "$t" in
+  *'{'*','*'}'*) ;;
+  *) return 0 ;;
+  esac
+  pre="${t%%\{*}"
+  case "$pre" in *'$') return 0 ;; esac
+  post="${t#*\}}"
+  rest="${t#*\{}"
+  rest="${rest%%\}*},"
+  BRACE_WORDS=""
+  while [ -n "$rest" ]; do
+    BRACE_WORDS="$BRACE_WORDS${BRACE_WORDS:+ }$pre${rest%%,*}$post"
+    rest="${rest#*,}"
+  done
 }
 
 # check_secret_write <already-glued-split raw segment> — deny a Bash write whose target is a
@@ -1010,7 +1045,8 @@ while IFS= read -r seg && IFS= read -r rawseg; do
   argv=""
   while [ "$#" -gt 0 ]; do
     [ "$1" = "--" ] && break
-    argv="$argv${argv:+ }$1"
+    brace_words "$1"
+    argv="$argv${argv:+ }$BRACE_WORDS"
     if takes_value "$sub" "$1"; then
       shift
       [ "$#" -gt 0 ] && [ "$1" != "--" ] && shift
@@ -1022,7 +1058,7 @@ while IFS= read -r seg && IFS= read -r rawseg; do
   set -- $argv
 
   case "$sub" in
-  commit | push | merge)
+  commit | push | merge | pull | rebase)
     [ "$env_bypass" -eq 1 ] &&
       deny "touchstone: don't disable git hooks via the environment (HUSKY=0/SKIP=…) — fix the failing gate instead ($STD/practices/collaboration.md)."
     [ "$hookspath" -eq 1 ] &&

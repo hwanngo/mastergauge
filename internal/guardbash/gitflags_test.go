@@ -131,11 +131,14 @@ func TestPushForceDeleteCluster(t *testing.T) {
 	if !pushHas("-ufqv", "f") {
 		t.Error(`ClusterHas("-ufqv", push) should contain f`)
 	}
-	// `4` and `6` are in SHORT_PUSH, but a cluster body must be ALL LETTERS, so `-f4` is not a
-	// cluster and the `f` in it is not found. That is what hooks/guard-bash.sh does and the
-	// port matches it decision for decision; see the note on ClusterHas.
-	if pushHas("-f4", "f") {
-		t.Error(`"-f4" has a non-letter body, so it is not a cluster (bash parity)`)
+	// `4` and `6` are real push flags (--ipv4/--ipv6), so they do not end the cluster.
+	for _, token := range []string{"-f4", "-4f", "-f6q"} {
+		if !pushHas(token, "f") {
+			t.Errorf("ClusterHas(%q, push) should contain f", token)
+		}
+	}
+	if pushHas("-4", "f") {
+		t.Error(`ClusterHas("-4", push) should not contain f`)
 	}
 	if pushHas("-qv", "f") {
 		t.Error(`ClusterHas("-qv", push) should not contain f`)

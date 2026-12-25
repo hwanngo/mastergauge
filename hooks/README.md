@@ -67,12 +67,12 @@ The full deny set, so nothing blocks you without warning:
 
 | Denied | Do this instead |
 |---|---|
-| `git commit/push/merge --no-verify` (and any `--no-ver…` prefix except `--no-verb…` and `--no-verify-…`) | fix the failing gate |
+| `git commit/push/merge/pull/rebase --no-verify` (and any `--no-ver…` prefix except `--no-verb…` and `--no-verify-…`) | fix the failing gate |
 | `git commit -n`, or a short cluster containing it (`-nq`) | fix the failing gate |
-| `git -c core.hooksPath=… commit/push/merge`, `git -ccore.hooksPath=…`, `git --config-env=core.hooksPath=…` (the key is matched case-insensitively, as git itself matches it) | fix the failing gate |
+| `git -c core.hooksPath=… commit/push/merge/pull/rebase`, `git -ccore.hooksPath=…`, `git --config-env=core.hooksPath=…` (the key is matched case-insensitively, as git itself matches it) | fix the failing gate |
 | `git config [--local/--global/--system] core.hooksPath <path>` — a *persistent* hook disable | fix the failing gate |
-| `HUSKY=0`, `HUSKY_SKIP_HOOKS=…`, `SKIP=…`, `PRE_COMMIT_ALLOW_NO_CONFIG=…`, `GIT_CONFIG_KEY_n=core.hooksPath` in front of `git commit/push/merge` | fix the failing gate |
-| `git push --force` / `-f` / a short cluster containing `-f`, without a lease | `git push --force-with-lease` |
+| `HUSKY=0`, `HUSKY_SKIP_HOOKS=…`, `SKIP=…`, `PRE_COMMIT_ALLOW_NO_CONFIG=…`, `GIT_CONFIG_KEY_n=core.hooksPath` in front of `git commit/push/merge/pull/rebase` | fix the failing gate |
+| `git push --force` / `-f` / a short cluster containing `-f` (`-f4` included), without a lease | `git push --force-with-lease` |
 | `git push --force --force-if-includes` (`--force` disables the lease checks, so this is not a lease) | `git push --force-with-lease` |
 | `git push origin +branch` (a force refspec) | `git push --force-with-lease` |
 | Writing a `.env`-family file through a Bash redirect (`>`, `>>`, `>\|`, `&>`, `<>`), `tee`, `cp`, `mv`, `install`, `rsync`, `ln`, `dd of=`, curl/wget's output option in any of its spellings (`-o`/`-O`, attached `-o.env`/`-O.env`, `--output=`/`--output-document=`), or an in-place `sed -i`/`perl -pi` | keep secrets out of the repo |
@@ -98,6 +98,9 @@ keywords and wrapper options), or in a multi-call *shell-utility* dispatcher's s
 `grep -l cp .env` reads a file and is allowed. `git mv old.env new.env` is allowed too — it
 renames a file git already tracks, so no secret content enters the repo that was not already in
 it. The redirect rule is what covers git (`git config -l > .env` still denies).
+
+One comma-separated **brace group** in a git argument is expanded first, because bash expands it
+before git sees it: `git push --forc{e,e}` is `--force --force` and denies.
 
 Flag **values** are not scanned as flags. `git commit -m "-nope"` commits with that message and
 is allowed; `git push -o --force` sets a push-option string and force-pushes nothing. Exactly one
@@ -181,6 +184,10 @@ The guard matches literal argv tokens in the command string it is handed — it 
 the shell. That is what makes the following accepted limits (not an exhaustive list) inherent
 rather than incidental bugs, each verified against the live hook:
 
+- **Other subcommands that run hooks**: `git am --no-verify`, and `git -c core.hooksPath=…` in front
+  of `am`, `cherry-pick` or `revert`, allow. Only `commit`, `push`, `merge`, `pull` and `rebase` are
+  covered.
+- **More than one brace group in one word, or a nested one** (`--fo{r,r}c{e,e}`) allows.
 - **Command substitution** (`git push $(echo --force)`) and the contents of an **`eval`** string
   are not analyzed.
 - **A value arriving through variable expansion**: `X=--force; git push $X origin main` allows —
@@ -207,7 +214,8 @@ rather than incidental bugs, each verified against the live hook:
   change what the deny table *means*, which is a policy decision for this kit's owner and not a
   matcher fix; it is listed here so the gap is known rather than silent.
 
-Closing the first four of these would require actually interpreting the shell (tracking variable
+Closing command substitution, variable expansion, nested interpreters or the quoted-value limit
+would require actually interpreting the shell (tracking variable
 assignments, expanding substitutions, recursing into nested interpreters) rather than matching
 tokens, which is a different, much larger guard than this one. These are fail-open advisory
 guards, not a sandbox — `pre-commit` and branch protection are the enforcing layers.

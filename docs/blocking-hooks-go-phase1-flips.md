@@ -25,6 +25,11 @@ U1-U5, O2, O3, O5, O6, H1-H3, [§4](#4-the-three-suite-rows-that-flip)'s three f
 appearance in the differential above, and the 27-of-93-character whitelist count in
 [U2](#u2-the-quoted-target-byte-whitelist) — those stand on the original run.
 
+> **Update 2026-12-25: H1, H2 and H4 are closed in both guards**, ahead of phase 2, and are pinned
+> as deny rows in `tests/hooks/guard-bash.test.sh`. The replay tallies are now `TS_TALLY 374 3 0` and
+> `TS_TALLY 74 0 0`. H3 and H5 are still open. Everything below is the phase-1 measurement as it was
+> taken, so its "both guards allow" entries for H1, H2 and H4 describe that commit, not this one.
+
 ## Read this first
 
 Three things in this document are **not** differences between the two implementations. They are

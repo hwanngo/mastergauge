@@ -110,7 +110,7 @@ func checkGit(inv Invocation, std string) (string, bool) {
 	argv := subcommandArgv(args, cursor, subcommand)
 
 	switch subcommand {
-	case "commit", "push", "merge":
+	case "commit", "push", "merge", "pull", "rebase":
 		if bypass.env {
 			return reason(envBypassReason, std), true
 		}
@@ -154,7 +154,7 @@ func reason(template, std string) string {
 }
 
 // gitBypass is the pair of hook-disable flags that can be set BEFORE the subcommand is known —
-// from an assignment or from one of git's own options — and that only the commit/push/merge arm
+// from an assignment or from one of git's own options — and that only the commit/push/merge/pull/rebase arm
 // of checkGit reads. Carried as one value because both halves are collected in three places
 // (Assigns, the words in front of the binary, git's own options) and losing one of them in a
 // signature is a silent allow.
@@ -341,7 +341,7 @@ func subcommandArgv(args []Word, cursor int, subcommand string) []string {
 		if token == endOfOptions {
 			break
 		}
-		argv = append(argv, token)
+		argv = append(argv, expandBraces(token)...)
 		cursor++
 		if TakesValue(subcommand, token) && cursor < len(args) && args[cursor].Text != endOfOptions {
 			cursor++
@@ -349,6 +349,30 @@ func subcommandArgv(args []Word, cursor int, subcommand string) []string {
 	}
 
 	return argv
+}
+
+// expandBraces returns the words bash would expand token into, since braces are expanded before
+// git sees argv: `--forc{e,e}` IS `--force --force`. Same scope as isSecretTarget — one group,
+// comma required, no nesting.
+//
+// Word.Quoted is deliberately not consulted. It marks a word that is quoted ANYWHERE, so honouring
+// it would let `--forc{e,e}""` through; the cost is a deny on a quoted literal such as
+// `"--forc{e,e}"`, which git rejects as an unknown option anyway.
+func expandBraces(token string) []string {
+	group, pre, post, expands := braceGroup(token)
+	if !expands {
+		return []string{token}
+	}
+
+	var words []string
+	for _, alternative := range strings.Split(group, ",") {
+		// An empty expansion is no word at all to the shell.
+		if word := pre + alternative + post; word != "" {
+			words = append(words, word)
+		}
+	}
+
+	return words
 }
 
 // isNoVerify reports whether token is a spelling of git's `--no-verify`, which skips the
@@ -437,13 +461,6 @@ func isUnleasedForce(argv []string) bool {
 		case token == "--force", strings.HasPrefix(token, "+"):
 			force = true
 		}
-		// PRESERVED PARITY, KNOWN HOLE. ShortPush carries the digits `4` and `6` for
-		// `git push -4`/`-6`, but ClusterHas counts a token as a cluster only when every
-		// character after the dash is a LETTER — so `-f4`, `-4f` and `-f6` are not clusters
-		// and their `f` is never found. All three allow on the live bash hook while `-f`
-		// denies (measured). Phase 1's exit criterion is parity, not improvement: closing
-		// the hole here would manufacture a differential flip at Task 14 that is not a port
-		// bug. See ClusterHas, which records the same quirk from the other side.
 		if ClusterHas(token, ShortPush, "f", ValuePush) {
 			force = true
 		}

@@ -77,7 +77,7 @@ select_utf8_locale() {
   avail="$(locale -a 2>/dev/null)"
   [ -z "$avail" ] && return 0
   for cand in C.UTF-8 C.utf8; do
-    if printf '%s\n' "$avail" | grep -qxF "$cand"; then
+    if grep -qxF "$cand" <<<"$avail"; then
       printf '%s' "$cand"
       return 0
     fi

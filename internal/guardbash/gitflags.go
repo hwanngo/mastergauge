@@ -57,8 +57,8 @@ const hooksPathKey = "core.hooksPath"
 //
 // Two rules do the work, and both are load-bearing:
 //
-// A token is a cluster only if it begins with a single `-` followed by letters and NOTHING BUT
-// letters. That is what makes `-standards` a word rather than a cluster containing `-n`, and
+// A token is a cluster only if it begins with a single `-` followed by letters or digits and
+// NOTHING ELSE. That is what makes `-standards` a word rather than a cluster containing `-n`, and
 // what makes `--no-verify` not a cluster at all. There is no length cap, deliberately: any fixed
 // ceiling is defeated by padding a real flag with harmless repeated valid letters (`-nqqqqqqq`).
 //
@@ -68,20 +68,17 @@ const hooksPathKey = "core.hooksPath"
 // `-mnote` fix, one position over. Letters after the value-taking one are the value: they are
 // neither validated nor searched.
 //
-// One quirk is carried over on purpose. ShortPush contains `4` and `6`, but the all-letters test
-// above rejects any body with a digit in it, so `-f4` is not a cluster and its `f` is not found.
-// hooks/guard-bash.sh behaves the same way, and this port exists to make the same decisions as
-// that file, not better ones; tightening it here would move the Go guard off the differential
-// baseline the bash suite provides.
+// Digits count because `git push` has `-4` and `-6`: a letters-only test read `-f4` as a word and
+// hid its `f`. A digit that is not a real flag still fails the valid test below.
 func ClusterHas(token, valid, want, valueTaking string) bool {
-	// `-[A-Za-z]*`: a single leading dash, then at least one letter.
-	if len(token) < 2 || token[0] != '-' || !isASCIILetter(token[1]) {
+	// `-[A-Za-z0-9]*`: a single leading dash, then at least one letter or digit.
+	if len(token) < 2 || token[0] != '-' {
 		return false
 	}
 
 	body := token[1:]
 	for i := range len(body) {
-		if !isASCIILetter(body[i]) {
+		if !isASCIILetter(body[i]) && !isASCIIDigit(body[i]) {
 			return false
 		}
 	}
@@ -113,7 +110,18 @@ func ClusterHas(token, valid, want, valueTaking string) bool {
 // seeing the thing it was written to catch. `--force-with-lease` in particular must never be
 // here — it is a bare flag as often as it is a valued one.
 func TakesValue(subcommand, token string) bool {
-	// Shared by every subcommand.
+	// rebase shares none of the message flags below: its `-m` is --merge, a BARE flag, and
+	// consuming the word after it would hide `git rebase -m --no-verify`.
+	if subcommand == "rebase" {
+		switch token {
+		case "-s", "--strategy", "-X", "--strategy-option", "-x", "--exec", "--onto":
+			return true
+		}
+
+		return false
+	}
+
+	// Shared by every other subcommand.
 	switch token {
 	case "-m", "--message", "-F", "--file",
 		"--author", "--date", "--cleanup", "--trailer", "--pathspec-from-file":
@@ -132,7 +140,7 @@ func TakesValue(subcommand, token string) bool {
 		case "-o", "--push-option", "--repo", "--receive-pack", "--exec":
 			return true
 		}
-	case "merge":
+	case "merge", "pull":
 		switch token {
 		case "-s", "--strategy", "-X", "--strategy-option", "--into-name":
 			return true
