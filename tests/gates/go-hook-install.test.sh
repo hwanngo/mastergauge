@@ -33,7 +33,8 @@ ln -s /usr/bin/* /bin/* "$tmp/path/" 2>/dev/null
 ln -sf "$(command -v jq)" "$tmp/path/jq"
 rm -f "$tmp/path/go"
 assert_eq "control: Go is hidden" "" "$(PATH="$tmp/path" command -v go)"
-PATH="$tmp/path" bash "$KIT/scripts/init.sh" --target "$tmp/nogo" --with-hooks >"$tmp/log" 2>&1
+# Nor a prebuilt binary, which a kit that has been packed holds in prebuilt/.
+PATH="$tmp/path" MASTERGAUGE_PREBUILT="$tmp/none" bash "$KIT/scripts/init.sh" --target "$tmp/nogo" --with-hooks >"$tmp/log" 2>&1
 assert_eq "without Go, init still succeeds" "0" "$?"
 assert_contains "and says which guards it installed" "using the bash guards" "$(cat "$tmp/log")"
 H="$tmp/nogo/.claude/hooks"

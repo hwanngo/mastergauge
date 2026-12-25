@@ -144,7 +144,7 @@ trap cleanup EXIT
 net_ok=0
 if command -v curl >/dev/null 2>&1; then
   CACHE="$(mktemp -d 2>/dev/null || true)"
-  if [ -n "$CACHE" ] && curl -fsSL --max-time 20 \
+  if [ -n "$CACHE" ] && curl -fsSL --retry 4 --retry-all-errors --max-time 20 \
     "https://raw.githubusercontent.com/pre-commit/pre-commit-hooks/v5.0.0/.pre-commit-hooks.yaml" \
     >"$CACHE/probe.yaml" 2>/dev/null; then
     net_ok=1
@@ -178,7 +178,7 @@ fetch_hooks() {
   key="$(printf '%s@%s' "$repo" "$rev" | tr -c 'A-Za-z0-9' '_')"
   out="$CACHE/$key"
   if [ ! -f "$out" ]; then
-    curl -fsSL --max-time 20 "$(raw_url "$repo" "$rev")" >"$out" 2>/dev/null || {
+    curl -fsSL --retry 4 --retry-all-errors --max-time 20 "$(raw_url "$repo" "$rev")" >"$out" 2>/dev/null || {
       rm -f "$out"
       printf ''
       return 0

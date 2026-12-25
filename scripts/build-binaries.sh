@@ -2,13 +2,15 @@
 # build-binaries — build the Go commands into prebuilt/ for every platform the npm package serves, as
 # <command>-<os>-<arch>, with their SHA256SUMS. npm runs it before packing (`prepack`), so a package
 # cannot be made without them. The same commit gives the same bytes on any machine: no cgo, no paths,
-# no VCS stamp, and the toolchain is the one go.mod names.
+# no VCS stamp, and exactly the toolchain go.mod names, which Go itself treats as a minimum.
 #   usage: ./scripts/build-binaries.sh
 # See standards/languages/shell.md.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 version="$(cat VERSION)"
+GOTOOLCHAIN="$(awk '$1 == "toolchain" { print $2 }' go.mod)"
+export GOTOOLCHAIN
 mkdir -p prebuilt
 for platform in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64; do
   for command in mastergauge mastergauge-hook; do
