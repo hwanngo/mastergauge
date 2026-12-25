@@ -135,57 +135,41 @@ assert_eq "templates/pre-commit-config.yaml: no ruff hook is pinned to a rev pre
   "$(triples "$TEMPLATE" | awk '$3 ~ /^ruff-check$/ && $2 ~ /^v0\.[0-8]\./ { print }')"
 
 # --- the real files: live resolution --------------------------------------------------------------
-# Needs curl and network. Skipped as a group when either is absent — the offline rows above still ran.
+# Needs git and network. Skipped as a group when either is absent — the offline rows above still ran.
 
 CACHE=""
 cleanup() { [ -n "$CACHE" ] && rm -rf "$CACHE"; }
 trap cleanup EXIT
 
-net_ok=0
-if command -v curl >/dev/null 2>&1; then
-  CACHE="$(mktemp -d 2>/dev/null || true)"
-  if [ -n "$CACHE" ] && curl -fsSL --retry 4 --retry-all-errors --max-time 20 \
-    "https://raw.githubusercontent.com/pre-commit/pre-commit-hooks/v5.0.0/.pre-commit-hooks.yaml" \
-    >"$CACHE/probe.yaml" 2>/dev/null; then
-    net_ok=1
+# fetch_hooks <repo-url> <rev> — path to the cached hooks file, or empty on failure, with git's reason
+# in $CACHE/errors. Fetched with git, as pre-commit does: raw.githubusercontent.com failed for a
+# different repo on each CI run, retries included.
+fetch_hooks() {
+  local repo="$1" rev="$2" key="" dir="" try=""
+  key="$(printf '%s@%s' "$repo" "$rev" | tr -c 'A-Za-z0-9' '_')"
+  dir="$CACHE/$key"
+  if [ ! -d "$dir" ]; then
+    git init -q "$dir"
+    git -C "$dir" remote add origin "$repo"
+    for try in 1 2 3; do
+      if GIT_TERMINAL_PROMPT=0 git -C "$dir" fetch -q --depth 1 --filter=blob:none origin "$rev" 2>"$dir/err" &&
+        git -C "$dir" show FETCH_HEAD:.pre-commit-hooks.yaml >"$dir/part" 2>"$dir/err"; then
+        mv "$dir/part" "$dir/hooks.yaml"
+        break
+      fi
+      sleep "$try"
+    done
+    [ -f "$dir/hooks.yaml" ] || printf '%s@%s: %s\n' "$repo" "$rev" "$(tail -1 "$dir/err")" >>"$CACHE/errors"
   fi
-fi
+  if [ -f "$dir/hooks.yaml" ]; then printf '%s' "$dir/hooks.yaml"; fi
+}
 
-if [ "$net_ok" -eq 0 ]; then
-  ts_skip "pre-commit hook ids resolve upstream" "no network (or curl absent) — offline rows still ran"
+if command -v git >/dev/null 2>&1; then CACHE="$(mktemp -d 2>/dev/null || true)"; fi
+if [ -z "$CACHE" ] || [ -z "$(fetch_hooks https://github.com/pre-commit/pre-commit-hooks v5.0.0)" ]; then
+  ts_skip "pre-commit hook ids resolve upstream" "no network (or git absent) — offline rows still ran"
   ts_report
   exit 0
 fi
-
-# raw_url <repo-url> <rev> — the .pre-commit-hooks.yaml for a GitHub repo at a rev.
-raw_url() {
-  local repo="$1" rev="$2" slug=""
-  slug="${repo#https://github.com/}"
-  slug="${slug%.git}"
-  printf 'https://raw.githubusercontent.com/%s/%s/.pre-commit-hooks.yaml' "$slug" "$rev"
-}
-
-# fetch_hooks <repo-url> <rev> — path to the cached hooks file, or empty on failure.
-fetch_hooks() {
-  local repo="$1" rev="$2" key="" out=""
-  case "$repo" in
-  https://github.com/*) ;;
-  *)
-    printf ''
-    return 0
-    ;;
-  esac
-  key="$(printf '%s@%s' "$repo" "$rev" | tr -c 'A-Za-z0-9' '_')"
-  out="$CACHE/$key"
-  if [ ! -f "$out" ]; then
-    curl -fsSL --retry 4 --retry-all-errors --max-time 20 "$(raw_url "$repo" "$rev")" >"$out" 2>/dev/null || {
-      rm -f "$out"
-      printf ''
-      return 0
-    }
-  fi
-  printf '%s' "$out"
-}
 
 # check_live <label> <config> <floor> — one assertion row per (repo, rev) block, plus a floor row.
 check_live() {
@@ -215,4 +199,5 @@ check_live() {
 check_live "templates/pre-commit-config.yaml" "$TEMPLATE" 14
 check_live "the kit's own .pre-commit-config.yaml" "$OWN" 10
 
+if [ -s "$CACHE/errors" ]; then cat "$CACHE/errors"; fi
 ts_report
