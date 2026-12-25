@@ -3,6 +3,7 @@
 # standards/<domain>/*.md, run the matching touchstone auditor and surface any violations right away —
 # the gap a commit-time gate can't cover, since an agent can write a malformed instruction file long
 # before a commit. Warn-only, fail-open: a missing auditor, jq, or any error lets the action proceed.
+# Only the edited file is audited; the full sweep is `just gates`, and takes seconds per run.
 # See hooks/README.md and scripts/check-{skills,standards}.sh.
 set -uo pipefail
 command -v jq >/dev/null 2>&1 || exit 0
@@ -19,13 +20,13 @@ case "$path" in
 */skills/*/SKILL.md)
   [ -f "$root/scripts/check-skills.sh" ] || exit 0
   dir="$(basename "$(dirname "$path")")"
-  warn="$(bash "$root/scripts/check-skills.sh" 2>&1 | grep "^FAIL: $dir:")" || true
+  warn="$(bash "$root/scripts/check-skills.sh" "$dir" 2>&1 | grep "^FAIL: $dir:")" || true
   ;;
 */standards/*/*.md)
   case "$(basename "$path")" in README.md) exit 0 ;; esac
   [ -f "$root/scripts/check-standards.sh" ] || exit 0
   rel="${path#*/standards/}"
-  warn="$(bash "$root/scripts/check-standards.sh" 2>&1 | grep "^FAIL: $rel:")" || true
+  warn="$(bash "$root/scripts/check-standards.sh" "$rel" 2>&1 | grep "^FAIL: $rel:")" || true
   ;;
 *) exit 0 ;;
 esac

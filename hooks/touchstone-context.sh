@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# SessionStart + UserPromptSubmit hook: inject the touchstone hard rules into the agent's context
+# SessionStart hook: inject the touchstone hard rules into the agent's context
 # (mirrors superpowers' SessionStart pattern). Fail-open: any problem → no output, exit 0.
+# SessionStart fires again after a compaction, so the rules survive one without repeating on every prompt.
 set -uo pipefail
 command -v jq >/dev/null 2>&1 || exit 0
 

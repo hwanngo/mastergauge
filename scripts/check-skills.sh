@@ -6,7 +6,7 @@
 # *.md pointer resolving TO A FILE INSIDE THE REPO, no leaked '<tag>' scaffolding, and no drift
 # markers. Pointers are read from prose only: fenced code blocks, http(s) URLs and markdown link
 # labels are display text, not references, and are excluded before tokenising.
-#   usage: ./scripts/check-skills.sh   (no args; scans skills/*/SKILL.md)
+#   usage: ./scripts/check-skills.sh [skill-name]   (default: every skills/*/SKILL.md)
 # Exits 1 when there are no skills to scan: a gate that examined nothing has proved nothing.
 # Pure bash + awk/grep (no jq/yq) so CI needs zero install. `set -uo pipefail` (no -e) aggregates
 # all failures into one exit code — mirrors scripts/check-links.sh. See standards/languages/shell.md.
@@ -95,6 +95,13 @@ untagged_fence() {
 
 shopt -s nullglob
 files=(skills/*/SKILL.md)
+if [ -n "${1:-}" ]; then
+  files=("skills/$1/SKILL.md")
+  [ -f "${files[0]}" ] || {
+    echo "No such skill: ${files[0]}"
+    exit 1
+  }
+fi
 # A gate that examined nothing has proved nothing. Exiting 0 here let an adopting repo whose
 # skills/ never got populated (or got moved) show a green "skills validated" step forever.
 [ ${#files[@]} -eq 0 ] && {

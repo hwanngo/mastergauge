@@ -15,7 +15,7 @@
 # closer is genuinely wrong for them. They are exempt from THAT ONE RULE ONLY (see is_index_doc) and
 # are still counted and still checked against every other rule — an explicit, reported exemption
 # rather than an accident of glob depth.
-#   usage: ./scripts/check-standards.sh   (no args; scans standards/**.md at every depth)
+#   usage: ./scripts/check-standards.sh [doc]   (doc relative to standards/; default: every doc)
 # Pure bash + awk/grep (no jq/yq) so CI needs zero install. `set -uo pipefail` (no -e) aggregates
 # every failure into one exit code — mirrors scripts/check-skills.sh. See standards/languages/shell.md.
 set -uo pipefail
@@ -122,6 +122,11 @@ if [ ${#skill_files[@]} -gt 0 ]; then
   skill_refs=$(grep -hoE 'standards/[A-Za-z0-9/_-]+\.md' "${skill_files[@]}" 2>/dev/null | LC_ALL=C sort -u)
 fi
 
+if [ -n "${1:-}" ] && [ ! -f "standards/$1" ]; then
+  echo "No such standards doc: standards/$1"
+  exit 1
+fi
+
 examined=0
 exempt=0
 prose_lines=0
@@ -166,7 +171,7 @@ while IFS= read -r f; do
   README.md | */README.md) ;;
   *) grep -qxF "$f" <<<"$skill_refs" || orphans="$orphans $rel" ;;
   esac
-done < <(find standards -type f -name '*.md' 2>/dev/null | LC_ALL=C sort)
+done < <(if [ -n "${1:-}" ]; then printf '%s\n' "standards/$1"; else find standards -type f -name '*.md' 2>/dev/null | LC_ALL=C sort; fi)
 
 # Vacuity guard: a gate that enumerated nothing has proved nothing. This is the failure the old
 # fixed-depth glob made invisible, so it must never be reported as a pass.
