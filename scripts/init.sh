@@ -237,20 +237,41 @@ detect() { STACKS="$STACKS $1"; }
 
 # --- per-stack ---
 # projects NAME… — the folders holding a file of that name: empty for the repo's root, else ending in a
-# slash. The topmost only, since a manifest covers the folders below it (a workspace). Folders of
-# installed, generated and test data are not the repo's own projects. templates/justfile has this too.
+# slash. A manifest covers those below it, as a workspace does, except the ones own_project names.
+# Folders of installed, generated and test data are not the repo's own projects. templates/justfile has
+# this too.
 projects() {
+  local dir top=""
   local names=(-name "$1")
   if [ $# -gt 1 ]; then names+=(-o -name "$2"); fi
   (cd "$TARGET" && find . -maxdepth 4 \( -name '.?*' -o -name node_modules -o -name vendor -o -name testdata \
     -o -name fixtures -o -name dist -o -name build \) -prune -o ! -type d \( "${names[@]}" \) -print 2>/dev/null) |
-    sed 's#^\./##; s#[^/]*$##' | LC_ALL=C sort -u | awk 'NR == 1 || index($0, top) != 1 { print; top = $0 }'
+    sed 's#[^/]*$##' | LC_ALL=C sort -u | while IFS= read -r dir; do
+      if [ -z "$top" ] || [ "${dir#"$top"}" = "$dir" ]; then
+        top="$dir"
+      elif ! own_project "$1" "${dir#./}"; then
+        continue
+      fi
+      printf '%s\n' "${dir#./}"
+    done
+}
+# own_project NAME DIR — a manifest below another that is a project of its own: it has a lockfile, or it
+# is a Go module with code in it (one without code only pins tools)
+own_project() {
+  local dir="$TARGET/$2"
+  case "$1" in
+  pyproject.toml) [ -e "${dir}uv.lock" ] ;;
+  package.json) [ -e "${dir}pnpm-lock.yaml" ] || [ -e "${dir}package-lock.json" ] || [ -e "${dir}yarn.lock" ] ;;
+  Cargo.toml) [ -e "${dir}Cargo.lock" ] ;;
+  go.mod) [ -n "$(find "$dir" -name '*.go' -print 2>/dev/null | head -n 1)" ] ;;
+  *) false ;;
+  esac
 }
 # wire JOB DIRS — a stack outside the root: say which folders its CI job has to run in
 wire() {
   local list
-  if [ -z "$(head -n1 <<<"$2")" ]; then return 0; fi
-  list="dir: [$(printf '%s\n' "$2" | sed 's#/$##' | paste -sd, - | sed 's/,/, /g')]"
+  if [ -z "$2" ]; then return 0; fi
+  list="dir: [$(printf '%s\n' "$2" | sed 's#/$##; s#^$#.#' | paste -sd, - | sed 's/,/, /g')]"
   if grep -qsF "$list" "$TARGET/.github/workflows/ci.yml"; then return 0; fi
   say "note   set $list for the $1 job in .github/workflows/ci.yml, and its folders in .github/dependabot.yml"
 }

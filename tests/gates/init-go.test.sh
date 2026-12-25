@@ -103,6 +103,12 @@ subfolders() {
   touch api/uv.lock api/pyproject.toml api/tools/pyproject.toml svc/b/go.mod svc/a/testdata/go.mod api/Dockerfile.dev svc/a/Dockerfile
   ln -s /nowhere/at-all svc/a/go.mod
 }
+below() {
+  mkdir -p web packages/ui tools bin/cli jobs/deep fuzz crates/a
+  echo '{}' | tee package.json web/package.json >packages/ui/package.json
+  touch web/yarn.lock go.mod tools/go.mod bin/go.mod bin/cli/main.go pyproject.toml jobs/uv.lock jobs/deep/pyproject.toml \
+    Cargo.toml fuzz/Cargo.toml fuzz/Cargo.lock crates/a/Cargo.toml Dockerfile web/Dockerfile
+}
 ungated() {
   mkdir -p app docs core
   touch app/pom.xml app/build.gradle.kts app/requirements.txt docs/setup.py core/Cargo.toml
@@ -142,6 +148,7 @@ same "folders where files go, forced" folders --force
 same "stacks in subfolders" subfolders
 same "stacks in subfolders, wired already" subfolders_done
 same "stacks in subfolders, dry run" subfolders --dry-run
+same "projects below another" below
 same "stacks without a gate" ungated
 same "stacks without a gate, dry run" ungated --dry-run
 same "many of them" ungated_many

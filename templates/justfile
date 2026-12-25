@@ -28,10 +28,11 @@
 default:
     @just --list
 
-# A stack runs in every folder that holds its manifest, so web/package.json needs nothing here. Only
-# the topmost: a manifest covers the folders below it (a workspace). Folders of installed, generated and
-# test data are skipped, and so are hidden ones, `.mastergauge/` among them. No such manifest: nothing
-# runs. The first failure fails the recipe.
+# A stack runs in every folder that holds its manifest, so web/package.json needs nothing here. A
+# manifest covers those below it, as a workspace does, except one with a lockfile of its own and a Go
+# module with code in it: those are projects of their own. Folders of installed, generated and test data
+# are skipped, and so are hidden ones, `.mastergauge/` among them. No such manifest: nothing runs. The
+# first failure fails the recipe.
 
 not_projects := "\\( -name '.?*' -o -name node_modules -o -name vendor -o -name testdata -o -name fixtures -o -name dist -o -name build \\) -prune -o"
 in_each := quote(just_executable()) + " --justfile " + quote(justfile()) + " _in_each"
@@ -40,9 +41,19 @@ _in_each manifest cmd:
     #!/usr/bin/env bash
     set -euo pipefail
     dirs="$(find . -maxdepth 4 {{ not_projects }} ! -type d -name {{ quote(manifest) }} -print |
-      sed 's#[^/]*$##' | LC_ALL=C sort -u | awk 'NR == 1 || index($0, top) != 1 { print; top = $0 }')"
+      sed 's#[^/]*$##' | LC_ALL=C sort -u)"
     if [ -z "$dirs" ]; then exit 0; fi
+    own_project() {
+      case {{ quote(manifest) }} in
+      pyproject.toml) [ -e "$1uv.lock" ] ;;
+      package.json) [ -e "$1pnpm-lock.yaml" ] || [ -e "$1package-lock.json" ] || [ -e "$1yarn.lock" ] ;;
+      Cargo.toml) [ -e "$1Cargo.lock" ] ;;
+      go.mod) [ -n "$(find "$1" -name '*.go' -print | head -n 1)" ] ;;
+      esac
+    }
+    top=""
     while IFS= read -r dir <&3; do
+      if [ -z "$top" ] || [ "${dir#"$top"}" = "$dir" ]; then top="$dir"; elif ! own_project "$dir"; then continue; fi
       printf '%s: %s\n' "$dir" {{ quote(cmd) }} >&2
       (cd "$dir" && sh -c {{ quote(cmd) }})
     done 3<<<"$dirs"

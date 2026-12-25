@@ -2,6 +2,7 @@ package adopt
 
 import (
 	"bytes"
+	"cmp"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -134,12 +135,12 @@ func (in *installer) docker(dirs []string) error {
 // wire says which folders the CI job of a stack outside the repo's root has to run in.
 func (in *installer) wire(job string, dirs []string) {
 	const workflow = ".github/workflows/ci.yml"
-	if dirs[0] == "" {
+	if len(dirs) == 1 && dirs[0] == "" {
 		return
 	}
 	names := make([]string, len(dirs))
 	for i, dir := range dirs {
-		names[i] = strings.TrimSuffix(dir, "/")
+		names[i] = cmp.Or(strings.TrimSuffix(dir, "/"), ".")
 	}
 	list := "dir: [" + strings.Join(names, ", ") + "]"
 	if text, err := os.ReadFile(in.path(workflow)); err == nil && bytes.Contains(text, []byte(list)) {
@@ -164,8 +165,8 @@ func matches(file string, patterns []string) bool {
 }
 
 // projects lists the folders holding a file that matches one of the patterns: empty for the repo's root,
-// else ending in a slash. Only the topmost, since a manifest covers the folders below it (a workspace).
-// templates/justfile looks for them the same way.
+// else ending in a slash. A manifest covers those below it, as a workspace does, except the ones ownProject
+// names. templates/justfile looks for them the same way.
 func (in *installer) projects(patterns ...string) []string {
 	var dirs []string
 	for _, file := range in.tree(notProject) {
@@ -179,14 +180,49 @@ func (in *installer) projects(patterns ...string) []string {
 		dirs = append(dirs, dir)
 	}
 	slices.Sort(dirs)
-	var top []string
-	for _, dir := range dirs {
-		if len(top) == 0 || !strings.HasPrefix(dir, top[len(top)-1]) {
-			top = append(top, dir)
+	var found []string
+	top := ""
+	for _, dir := range slices.Compact(dirs) {
+		switch {
+		case len(found) == 0 || !strings.HasPrefix(dir, top):
+			top = dir
+		case !in.ownProject(patterns[0], dir):
+			continue
 		}
+		found = append(found, dir)
 	}
 
-	return top
+	return found
+}
+
+var lockfiles = map[string][]string{
+	"pyproject.toml": {"uv.lock"},
+	"package.json":   {"pnpm-lock.yaml", "package-lock.json", "yarn.lock"},
+	"Cargo.toml":     {"Cargo.lock"},
+}
+
+// ownProject reports whether a manifest below another is a project of its own: it has a lockfile, or it
+// is a Go module with code in it. One without code only pins tools.
+func (in *installer) ownProject(manifest, dir string) bool {
+	if manifest != "go.mod" {
+		return slices.ContainsFunc(lockfiles[manifest], func(lock string) bool { return exists(in.path(dir + lock)) })
+	}
+	hasCode := false
+	walk := func(name string, _ fs.DirEntry, err error) error {
+		if err != nil {
+			return nil //nolint:nilerr // what cannot be read shows no code
+		}
+		if strings.HasSuffix(name, ".go") {
+			hasCode = true
+
+			return fs.SkipAll
+		}
+
+		return nil
+	}
+	_ = filepath.WalkDir(in.path(dir), walk) // walk returns no error
+
+	return hasCode
 }
 
 // tree lists the repo's files, links included, at most four levels down, leaving out the folders skip

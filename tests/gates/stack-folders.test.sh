@@ -87,6 +87,25 @@ assert_eq "a manifest at the root runs at the root, and only there" " pnpm test"
   echo '{}' >"$TMP/root/web/package.json"
   ran "$TMP/root" test
 )"
+# --- a project below another ------------------------------------------------------------------------
+B="$TMP/below"
+mkdir -p "$B/web" "$B/packages/ui" "$B/tools" "$B/bin/cli" "$B/jobs" "$B/fuzz" "$B/crates/a"
+echo '{}' | tee "$B/package.json" "$B/web/package.json" >"$B/packages/ui/package.json"
+touch "$B/web/pnpm-lock.yaml" "$B/go.mod" "$B/tools/go.mod" "$B/bin/go.mod" "$B/bin/cli/main.go" \
+  "$B/pyproject.toml" "$B/jobs/pyproject.toml" "$B/jobs/uv.lock" "$B/Cargo.toml" "$B/fuzz/Cargo.toml" "$B/fuzz/Cargo.lock" "$B/crates/a/Cargo.toml"
+log="$(init "$B")"
+assert_eq "one with its own lockfile, or a Go module with code, runs by itself; a workspace member does not" " uv run pytest -q --ignore=.mastergauge
+/jobs uv run pytest -q --ignore=.mastergauge
+ pnpm test
+/web pnpm test
+ go test -race ./...
+/bin go test -race ./...
+ cargo test --workspace --all-features
+/fuzz cargo test --workspace --all-features" "$(ran "$B" test)"
+for want in "dir: [., jobs] for the python" "dir: [., web] for the node" "dir: [., bin] for the go" "dir: [., fuzz] for the rust"; do
+  assert_contains "init names it: $want" "$want" "$log"
+done
+
 for pair in "test:pnpm test" "build:go build" "lint:golangci-lint run" "fmt:pnpm biome" "setup:uv sync"; do
   got=failed
   if (cd "$R" && REPO="$R" FAIL="${pair#*:}" just "${pair%%:*}") >/dev/null 2>&1; then got=passed; fi

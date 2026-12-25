@@ -19,7 +19,8 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 - **Stacks in subfolders.** `init` finds a `pyproject.toml`, `package.json`, `go.mod` or `Dockerfile` up to
   four levels down, and `templates/justfile` runs its recipes in each of those folders. Only the root was
   looked at before, so `just ci` passed a repo with its code in `web/` without checking it: expect new
-  findings after you take the new justfile. A manifest at the root still covers everything below it. In
+  findings after you take the new justfile. A manifest covers those below it, as in a workspace,
+  except one with a lockfile of its own and a Go module with code: those run by themselves. In
   `templates/github/workflows/ci.yml` each stack's job has a `dir:` list, and `init` says what to put in it.
 
 - **`just ci` no longer passes code it did not check.** In `templates/justfile` it now fails, naming the
@@ -40,6 +41,9 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 
 ### Fixed
 
+- **`guard-bash.sh`** expands every unquoted brace group, nested ones, letter ranges and whole commands
+  included. `git push --fo{r,r}c{e,e}`, `{git,push,--force}` and `cat > {a,{b,.env}}` got through the bash
+  guard, which is the one the plugin runs; the Go guard already denied them.
 - **`bootstrap.sh --dry-run`** added the submodule for real. It now says what it would vendor and stops.
 - **`nudge-ci`** could miss an edit made in the same second as a commit, or remind twice for one edit.
 
