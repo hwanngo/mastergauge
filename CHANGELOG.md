@@ -281,6 +281,14 @@ Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `h
   `noFloatingPromises`, pytest's import mode, monorepo path filters that left a required check pending,
   and end-of-life .NET, Rails and Go versions.
 
+### Changed — the blocking guards run in Go where they can
+
+- `init.sh --with-hooks` builds the Go guards into `.claude/hooks/bin/` when Go is installed, and
+  `guard-bash.sh` and `block-secrets.sh` hand over to them. They catch more spellings of the same
+  forbidden commands. Without Go nothing changes. Re-run `init.sh --with-hooks --force` to pick this up,
+  because the two hook files changed; `--force` also rewrites the other placed files.
+- `check-sync.sh` reports a guard binary built from an older pin.
+
 ### Added — npm package and plugin branch
 
 - `pnpm dlx mastergauge adopt` adopts the kit without cloning it first. The package holds the skills,

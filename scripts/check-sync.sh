@@ -272,6 +272,16 @@ if [ -f "$TARGET/$settings" ] && { [ "$skip_untracked" -eq 0 ] ||
   fi
 fi
 
+# The guards prefer a built Go binary, and git ignores it, so bumping the pin leaves the old one.
+bin="$TARGET/.claude/hooks/bin/mastergauge-hook"
+if [ "$skip_untracked" -eq 0 ] && [ -x "$bin" ]; then
+  built="$("$bin" --version 2>/dev/null || true)"
+  if [ -n "$built" ] && [ "$built" != "$KIT_VER" ]; then
+    echo "  ! .claude/hooks/bin/mastergauge-hook was built from $built, kit is $KIT_VER — re-run init.sh --with-hooks"
+    rc=1
+  fi
+fi
+
 # A declaration that names something the kit does not manage cannot be verified by anything above —
 # it would sit in the marker forever looking like a reviewed exception.
 while IFS= read -r line; do

@@ -90,17 +90,13 @@ Full index with one-line descriptions: **[standards/README.md](standards/README.
 `.mastergauge.toml` marker. Nothing to copy by hand:
 
 ```bash
-cd my-repo
-pnpm dlx mastergauge adopt --with-hooks   # --dry-run to preview, --force to overwrite
-```
-
-It needs `bash` and `git`, and pins the release that matches the package. Without Node, clone the kit
-and run the same script:
-
-```bash
 git clone https://github.com/hwanngo/mastergauge ~/mastergauge       # once, anywhere
-~/mastergauge/scripts/bootstrap.sh --ref "$(git -C ~/mastergauge rev-parse HEAD)" --with-hooks   # inside my-repo
+cd my-repo
+~/mastergauge/scripts/bootstrap.sh --ref "$(git -C ~/mastergauge rev-parse HEAD)" --with-hooks
 ```
+
+`--dry-run` previews and `--force` overwrites. There is no release tag yet, so `--ref` is required. An
+npm package that does the same without the clone is ready but not published.
 
 `--ref` takes any tag, branch or commit SHA; run again with a new one, it moves the pin.
 `--allow-unpinned` vendors the default branch without a pin, which gives up the reproducibility the

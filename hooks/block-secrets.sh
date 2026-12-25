@@ -10,6 +10,11 @@ if ! . "$HOOK_DIR/lib/secret-paths.sh" 2>/dev/null; then
   exit 0
 fi
 
+# Prefer the Go build of this guard; see the same lines in guard-bash.sh.
+if "$HOOK_DIR/bin/mastergauge-hook" --version >/dev/null 2>&1; then
+  exec "$HOOK_DIR/bin/mastergauge-hook" block-secrets
+fi
+
 if ! command -v jq >/dev/null 2>&1; then
   printf '%s\n' '{"systemMessage":"mastergauge: jq not installed — the Write guard is OFF"}'
   exit 0

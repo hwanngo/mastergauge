@@ -40,7 +40,8 @@ echo '{}' | tee "$TMP/a/package.json" >"$TMP/b/package.json"
 bash "$KIT/scripts/init.sh" --target "$TMP/a" --with-hooks >/dev/null 2>&1
 bash "$P/scripts/init.sh" --target "$TMP/b" --with-hooks >/dev/null 2>&1
 assert_eq "control: init placed files" "yes" "$([ -f "$TMP/a/.claude/hooks/guard-bash.sh" ] && echo yes)"
-assert_eq "init from the package places what init from the repo does" "" "$(diff -r "$TMP/a" "$TMP/b" 2>&1)"
+# The Go guards are the one difference: the package does not carry their source.
+assert_eq "init from the package places what init from the repo does" "" "$(diff -r -x bin "$TMP/a" "$TMP/b" 2>&1)"
 bash "$P/scripts/check-sync.sh" --target "$TMP/b" >/dev/null 2>&1
 assert_eq "check-sync runs from the package" "0" "$?"
 

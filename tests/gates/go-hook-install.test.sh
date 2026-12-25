@@ -1,29 +1,11 @@
 #!/usr/bin/env bash
-# Gate: the Go hook binary builds, the two *-bin.sh shims behave, and the install path does not
-# ship them.
+# Gate: the Go guards are installed where they can be built, and never cost anyone the bash ones.
 #
-#   - `just build` produces a binary whose `--version` is the VERSION file's contents
-#   - a shim with the binary absent allows (empty stdout is NOT enough: it must emit a
-#     systemMessage saying the guard is OFF) and exits 0
-#   - a shim with the binary present decides exactly as the binary does
-#   - the binary still exits 0 when its stdout reader is already gone (SIGPIPE ignored)
-#   - `scripts/init.sh --with-hooks` installs the bash hooks and NOT the *-bin.sh shims
-#
-# THE INSTALL ROW IS THE PHASE-1 DECISION MADE ENFORCEABLE. This header used to say install-time
-# wiring was "NOT COVERED… deliberately untouched in phase 1", which was an assertion about a file
-# nothing here read: `scripts/init.sh` globbed `hooks/*.sh`, so BOTH shims were installed into
-# every `--with-hooks` adopter's `.claude/hooks/` with no binary beside them. The row below reads
-# the install path instead of claiming a property of it.
-#
-# NOT COVERED, measured rather than assumed: `templates/claude-settings.json` is untouched in
-# phase 1 and no row here asserts which hook it names.
-#
-# The build rows need a BINARY, not `just`. They used to be gated on `command -v just`, and `just`
-# is not on `ubuntu-latest`, so in CI every row below SKIPPED and tests/run.sh counts a skip
-# without failing: nothing in CI asserted that the shims work or that `--version` equals VERSION.
-# justfile:28 states the principle they were skipping past. They now run against
-# $MASTERGAUGE_HOOK_BIN or $KIT/bin/mastergauge-hook — which CI's `go` job has already built by the
-# time it runs this file — and build it with `just` when `just` and `go` are both present.
+#   - `init.sh --with-hooks` builds the binary when Go is present, and installs the bash guards always
+#   - the installed guard-bash.sh and block-secrets.sh answer from the binary when it runs, and from
+#     bash when it is absent or cannot run on this machine
+#   - check-sync reports a binary left over from an older pin
+#   - the binary exits 0 even when its stdout reader is gone
 set -uo pipefail
 
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,43 +13,59 @@ DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$DIR/../lib/assert.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
 
-tmp="$(mktemp -d)"
+tmp="$(cd -P "$(mktemp -d)" && pwd)"
 trap 'rm -rf "$tmp"' EXIT
 
-# Shims resolve the binary relative to themselves (<dir>/bin/mastergauge-hook), so copy each into
-# a scratch dir: that gives an "absent" arm and a "present" arm without touching the real tree.
-mkdir -p "$tmp/absent" "$tmp/present/bin"
-for s in guard-bash block-secrets; do
-  cp "$KIT/hooks/$s-bin.sh" "$tmp/absent/" && cp "$KIT/hooks/$s-bin.sh" "$tmp/present/"
-done
+bash_input() { jq -nc --arg c "$1" '{tool_name: "Bash", tool_input: {command: $c}}'; }
+decide() { # decide <dir> <hook> <payload> -> deny | allow
+  case "$(printf '%s' "$3" | bash "$1/$2.sh" 2>&1)" in *'"deny"'*) echo deny ;; *) echo allow ;; esac
+}
+PUSH="git push --for""ce origin main"
+# The flag in ANSI-C quoting: a real force push that only the Go guard decodes, so it tells the two apart.
+# shellcheck disable=SC2016,SC1003 # literal text for the guard to parse
+SNEAKY='git push $'"'"'\x2d\x2dfor''ce'"'"' origin main'
+ENVFILE='{"tool_name":"Write","tool_input":{"file_path":".env","content":"x"}}'
 
-# --- absent binary: fixed systemMessage, exit 0 ---
-for s in guard-bash block-secrets; do
-  out="$(printf '{"tool_name":"Bash","tool_input":{"command":"ls"}}' | bash "$tmp/absent/$s-bin.sh" 2>"$tmp/err")"
-  rc=$?
-  assert_eq "$s shim, binary absent: exit 0" "0" "$rc"
-  assert_contains "$s shim, binary absent: systemMessage says OFF" '"systemMessage"' "$out"
-  assert_contains "$s shim, binary absent: names the guard as OFF" 'is OFF' "$out"
-  assert_eq "$s shim, binary absent: stderr empty" "" "$(cat "$tmp/err")"
-done
+# --- bash alone: no Go on PATH ---
+mkdir "$tmp/path" "$tmp/nogo"
+ln -s "$(command -v jq)" "$tmp/path/jq"
+PATH="$tmp/path:/usr/bin:/bin" command -v go >/dev/null 2>&1 && hidden=no || hidden=yes
+if [ "$hidden" = yes ]; then
+  PATH="$tmp/path:/usr/bin:/bin" bash "$KIT/scripts/init.sh" --target "$tmp/nogo" --with-hooks >"$tmp/log" 2>&1
+  assert_eq "without Go, init still succeeds" "0" "$?"
+  assert_contains "and says which guards it installed" "using the bash guards" "$(cat "$tmp/log")"
+  H="$tmp/nogo/.claude/hooks"
+  assert_eq "the bash guards deny on their own" "deny deny" "$(decide "$H" guard-bash "$(bash_input "$PUSH")") $(decide "$H" block-secrets "$ENVFILE")"
+  mkdir "$H/bin"
+  printf '\177ELF\001\002garbage' >"$H/bin/mastergauge-hook"
+  chmod +x "$H/bin/mastergauge-hook"
+  assert_eq "a binary from another platform falls back to bash" "deny deny" "$(decide "$H" guard-bash "$(bash_input "$PUSH")") $(decide "$H" block-secrets "$ENVFILE")"
+  assert_eq "and still allows an ordinary command, in silence" "" "$(bash_input ls | bash "$H/guard-bash.sh" 2>&1)"
+else
+  ts_skip "the no-Go rows" "go lives in /usr/bin here, so it cannot be hidden"
+fi
 
-# --- the install path: `--with-hooks` ships the bash hooks, not the shims ---
-# Deliberately the real init.sh against a real target directory rather than --dry-run: the claim
-# is about what lands on an adopter's disk. No `git init` needed — init.sh does not require one.
-adopt="$tmp/adopt"
-mkdir -p "$adopt"
-bash "$KIT/scripts/init.sh" --target "$adopt" --with-hooks >"$tmp/init.log" 2>&1
-assert_eq "init.sh --with-hooks exits 0" "0" "$?"
-installed="$(cd "$adopt/.claude/hooks" 2>/dev/null && ls)"
-# Positive control FIRST: without it, an init.sh that installed no hooks at all would satisfy
-# every "not installed" row below and this gate would pass having verified nothing.
-assert_contains "init.sh installs the bash Bash guard" "guard-bash.sh" "$installed"
-assert_contains "init.sh installs the bash write guard" "block-secrets.sh" "$installed"
-assert_contains "init.sh installs the shared lib" "secret-paths.sh" "$(ls "$adopt/.claude/hooks/lib" 2>/dev/null)"
-for s in guard-bash block-secrets; do
-  assert_eq "init.sh does NOT install the $s shim" "" \
-    "$(ls "$adopt/.claude/hooks/$s-bin.sh" 2>/dev/null)"
-done
+# --- with Go: init builds the binary ---
+if command -v go >/dev/null 2>&1 && (cd "$KIT" && go build -o "$tmp/probe" ./cmd/mastergauge-hook) >/dev/null 2>&1; then
+  git init -q "$tmp/adopt"
+  bash "$KIT/scripts/init.sh" --target "$tmp/adopt" --with-hooks >"$tmp/log" 2>&1
+  H="$tmp/adopt/.claude/hooks"
+  assert_eq "init builds the binary, stamped with the kit's version" "$(cat "$KIT/VERSION")" "$("$H/bin/mastergauge-hook" --version 2>&1)"
+  assert_eq "git never offers it for commit" "" "$(git -C "$tmp/adopt" status --porcelain -uall | grep hooks/bin)"
+  assert_eq "the installed guard answers from it" "deny" "$(decide "$H" guard-bash "$(bash_input "$SNEAKY")")"
+  assert_eq "and allows an ordinary command, in silence" "" "$(bash_input ls | bash "$H/guard-bash.sh" 2>&1)"
+  assert_eq "the write guard denies too" "deny" "$(decide "$H" block-secrets "$ENVFILE")"
+  bash "$KIT/scripts/check-sync.sh" --target "$tmp/adopt" >/dev/null 2>&1
+  assert_eq "check-sync accepts the fresh install" "0" "$?"
+  printf '#!/bin/sh\necho 0.0.1\n' >"$H/bin/mastergauge-hook"
+  assert_contains "check-sync reports a binary from an older pin" "built from 0.0.1" "$(bash "$KIT/scripts/check-sync.sh" --target "$tmp/adopt" 2>&1)"
+  bash "$KIT/scripts/init.sh" --target "$tmp/adopt" --with-hooks >/dev/null 2>&1
+  assert_eq "re-running init replaces it" "$(cat "$KIT/VERSION")" "$("$H/bin/mastergauge-hook" --version 2>&1)"
+  mv "$H/bin/mastergauge-hook" "$H/bin/off"
+  assert_eq "control: bash alone does not catch that spelling" "allow" "$(decide "$H" guard-bash "$(bash_input "$SNEAKY")")"
+else
+  ts_skip "the Go rows" "no Go toolchain that can build the kit"
+fi
 
 # --- the binary ---
 # $MASTERGAUGE_HOOK_BIN is the same override tests/tools/*-go.sh honour, so one environment
@@ -94,21 +92,7 @@ assert_eq "binary --version is the VERSION file" "$(tr -d '[:space:]' <"$KIT/VER
 printf '%s' '{"tool_input":{"command":"git push --force origin main"}}' | "$BIN" guard-bash | true
 assert_eq "binary exits 0 when its stdout reader is already gone" "0" "${PIPESTATUS[1]}"
 
-# --- present binary: shim decision == binary decision ---
-cp "$BIN" "$tmp/present/bin/mastergauge-hook"
-deny_cmd='{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}'
-allow_cmd='{"tool_name":"Bash","tool_input":{"command":"ls"}}'
-for input in "$deny_cmd" "$allow_cmd"; do
-  want="$(printf '%s' "$input" | "$BIN" guard-bash 2>&1)"
-  got="$(printf '%s' "$input" | bash "$tmp/present/guard-bash-bin.sh" 2>&1)"
-  assert_eq "guard-bash shim == binary on $input" "$want" "$got"
-done
-# the deny arm must really deny, else the equality above holds trivially for two empty strings
-assert_contains "guard-bash binary denies force-push to main" '"permissionDecision":"deny"' "$(printf '%s' "$deny_cmd" | "$BIN" guard-bash 2>&1)"
-w_deny='{"tool_name":"Write","tool_input":{"file_path":".env","content":"x"}}'
-assert_eq "block-secrets shim == binary on .env write" \
-  "$(printf '%s' "$w_deny" | "$BIN" block-secrets 2>&1)" \
-  "$(printf '%s' "$w_deny" | bash "$tmp/present/block-secrets-bin.sh" 2>&1)"
-assert_contains "block-secrets binary denies .env write" '"permissionDecision":"deny"' "$(printf '%s' "$w_deny" | "$BIN" block-secrets 2>&1)"
+# the row above is only worth something if the binary writes on this input
+assert_contains "binary denies that input" '"permissionDecision":"deny"' "$(bash_input "$PUSH" | "$BIN" guard-bash 2>&1)"
 
 ts_report

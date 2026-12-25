@@ -83,6 +83,14 @@ if ! . "$HOOK_DIR/lib/secret-paths.sh" 2>/dev/null; then
   exit 0
 fi
 
+# The Go build of this guard (cmd/mastergauge-hook) parses the command instead of matching its text and
+# catches more, so it answers when init.sh could build it. The bash below is for everyone else: no Go
+# toolchain, or a binary for another platform, as when a container mounts a checkout made on a Mac.
+# Asking for its version first is what tells: a failed exec would end this script, guard and all.
+if "$HOOK_DIR/bin/mastergauge-hook" --version >/dev/null 2>&1; then
+  exec "$HOOK_DIR/bin/mastergauge-hook" guard-bash
+fi
+
 if ! command -v jq >/dev/null 2>&1; then
   printf '%s\n' '{"systemMessage":"mastergauge: jq not installed — the Bash guard is OFF"}'
   exit 0

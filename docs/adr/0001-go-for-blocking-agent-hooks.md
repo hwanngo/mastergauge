@@ -1,6 +1,6 @@
 # 0001. Go for the blocking agent hooks
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-10
 - **Deciders:** hwanngo
 
@@ -93,6 +93,17 @@ be naturally right where the text scanner was wrong — `git push "--force" orig
 documented example, a deny→allow regression the bash guard fought through nine review rounds — and
 forcing the AST to reproduce such a bug would mean deliberately making it worse. Any irreducible
 flip is justified and recorded, never hidden.
+
+**Rollout (2026-12-25).** Phase 1 met its exit criterion: 656 of 659 corpus records agree and the other
+three are justified. The Go guards are therefore in use wherever `init.sh` can build them. The bash
+guards stay as the entry point and the fallback, which drops the Go prerequisite listed below, at the
+price of keeping two implementations until prebuilt binaries exist. The order from here:
+
+1. Prebuilt binaries for macOS and Linux, so that the plugin and npm users get the Go guards too.
+2. Phase 2 in Go only: the bypasses both guards still share. Then delete the bash guards.
+3. `check-links`, `check-sync` and `init` as subcommands, one at a time, each against its existing tests.
+
+Scripts short enough for shell.md §8 stay in bash.
 
 ## Consequences
 

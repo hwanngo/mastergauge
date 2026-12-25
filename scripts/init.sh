@@ -240,20 +240,36 @@ fi
 STACKS="$(echo "$STACKS" | xargs || true)"
 STACKS_DISPLAY="${STACKS:-(none detected — pass the templates you need manually)}"
 
+# build_go_guards — build the Go guards beside the bash ones, which then hand over to them. Best
+# effort: without Go, or if the build fails, the bash guards do the work themselves. Rebuilt on every
+# run, so a new pin never keeps an old binary. The folder ignores itself: a binary runs on one
+# platform only, so it must not reach a teammate through git.
+build_go_guards() {
+  local bin=".claude/hooks/bin"
+  if [ ! -d "$KIT/cmd/mastergauge-hook" ] || ! command -v go >/dev/null 2>&1; then
+    say "note   using the bash guards (install Go and re-run for the stricter Go ones)"
+    return
+  fi
+  if [ "$DRY" -eq 1 ]; then
+    say "would  $bin/mastergauge-hook (built from the kit's source)"
+    return
+  fi
+  ready "$bin/mastergauge-hook" || return 0
+  rm -f "$TARGET/$bin/mastergauge-hook"
+  if (cd "$KIT" && CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=$VERSION" \
+    -o "$TARGET/$bin/mastergauge-hook" ./cmd/mastergauge-hook) >/dev/null 2>&1; then
+    echo '*' >"$TARGET/$bin/.gitignore"
+    say "build  $bin/mastergauge-hook"
+  else
+    say "note   the Go guards did not build, using the bash ones (see: cd $KIT_REL && go build ./cmd/mastergauge-hook)"
+  fi
+}
+
 # --- opt-in Claude Code agent hooks ---
 if [ "$WITH_HOOKS" -eq 1 ]; then
   for h in "$KIT"/hooks/*.sh; do
     [ -e "$h" ] || continue
     name="$(basename "$h")"
-    # PHASE 1 INSTALLS THE BASH HOOKS, NOT THE GO BINARY, so hooks/*-bin.sh is excluded here.
-    # Those two are shims that exec .claude/hooks/bin/mastergauge-hook; nothing in adoption builds
-    # that binary, so installing them put a shim in every adopter's hook directory whose only
-    # possible outcome is the "binary is missing, the guard is OFF" message. A glob over every
-    # *.sh shipped them by accident. Excluding them here makes the install path ENFORCE the
-    # phase-1 decision instead of leaving it to templates/claude-settings.json never changing.
-    case "$name" in
-    *-bin.sh) continue ;;
-    esac
     dest=".claude/hooks/$name"
     place "hooks/$name" "$dest"
     [ "$DRY" -eq 0 ] && chmod +x "$TARGET/$dest" 2>/dev/null
@@ -266,6 +282,7 @@ if [ "$WITH_HOOKS" -eq 1 ]; then
     place "hooks/lib/$(basename "$h")" "$dest"
     [ "$DRY" -eq 0 ] && chmod +x "$TARGET/$dest" 2>/dev/null
   done
+  build_go_guards
   # never clobber an existing settings file — place if absent, else tell the user to merge
   if exists .claude/settings.json; then
     say "note   merge templates/claude-settings.json into .claude/settings.json"

@@ -224,9 +224,8 @@ jobs:
 
       # The install gate, which ran NOWHERE in CI until this step existed. It gated its binary
       # rows on `command -v just`, `just` is not on ubuntu-latest, and tests/run.sh (the `tests`
-      # job) counts a skip without failing — so nothing in CI asserted that the *-bin.sh shims
-      # work, that `--version` equals VERSION, or that `init.sh --with-hooks` keeps the shims out
-      # of an adopter's .claude/hooks/. It belongs in this job because this job already has Go and
+      # job) counts a skip without failing — so nothing in CI asserted that the installed
+      # guards hand over to the binary, or that `--version` equals VERSION. It belongs in this job because this job already has Go and
       # has just built the binary with the same flags `just build` uses; the gate finds that
       # binary at bin/mastergauge-hook and runs its rows without needing `just` at all.
       #
@@ -235,7 +234,7 @@ jobs:
       # on a red gate; and the runner fails a file that emitted no tally at all. The skip check is
       # the second half — a skip costs nothing in tests/run.sh's exit code, and the whole defect
       # being fixed here was a row that skipped in CI forever.
-      - name: Gate the binary's install path and shims
+      - name: Gate the binary's install path
         run: |
           set -eu
           if ! out="$(bash tests/run.sh tests/gates/go-hook-install.test.sh)"; then

@@ -15,8 +15,6 @@ hook that injects the foundational rules), extended with a few narrow guards.
 | `format-touched.sh` | PostToolUse(Write\|Edit\|MultiEdit\|NotebookEdit) | warn-only | Runs the standard formatter on the file just edited, resolved **project-locally first** — see [how it finds a formatter](#how-format-touched-finds-a-formatter). Never silent: it says so when it reformats the file, when the formatter fails, and when none is installed. |
 | `audit-touched.sh` | PostToolUse(Write\|Edit\|MultiEdit\|NotebookEdit) | warn-only | When a `SKILL.md` or `standards/*.md` is edited, runs the matching auditor (`check-skills`/`check-standards`) on that one file and surfaces its violations immediately — catches a malformed instruction file long before commit. Skips silently if the repo doesn't ship the auditors. |
 | `nudge-ci.sh` | Stop · SessionStart | warn-only | Reminds the agent to run `just ci` and show output before claiming done, once per change: it compares the working tree with the last time it spoke (SessionStart records the first baseline, silently) and stays quiet when nothing changed. |
-| `guard-bash-bin.sh` | — | **not installed in phase 1** | Shim that `exec`s `bin/mastergauge-hook guard-bash`, the [Go port](../docs/blocking-hooks-go-phase1-flips.md) of `guard-bash.sh`. `init.sh` deliberately does **not** copy `hooks/*-bin.sh`, and `templates/claude-settings.json` wires the bash hook: nothing in adoption builds the binary, so wiring `settings.json` at this file would disable the guard for anyone who never builds it. With the binary absent it emits a "the guard is OFF" `systemMessage` rather than silence. |
-| `block-secrets-bin.sh` | — | **not installed in phase 1** | The same shim for `block-secrets`, with the same caveats. |
 
 **All hooks fail open**: a missing tool, bad input, or error lets the action proceed — hooks never
 wedge your session. Only the two `PreToolUse` guards block, and only on unambiguous patterns. The
@@ -238,9 +236,8 @@ guards, not a sandbox — `pre-commit` and branch protection are the enforcing l
 > against Go `deny`, in
 > [the decision differential](../docs/blocking-hooks-go-phase1-flips.md#pre-existing-accepted-limits).
 > The limits that **do** carry over unchanged are command substitution, parameter expansion,
-> `eval` and nested interpreters (also measured). In phase 1 the hooks installed by
-> `scripts/init.sh --with-hooks` are these bash ones, so the list above is what is running — but
-> do not read it as a property of the Go port.
+> `eval` and nested interpreters (also measured). The list above describes the
+> bash guard, which is what runs in the plugin and wherever `init.sh` could not build the Go one.
 
 ### What the Write guard denies, and what it deliberately does not
 
@@ -275,15 +272,20 @@ Its stated limits:
 
 ## The Go port of the two blocking guards
 
-The two `PreToolUse` guards above have been ported to one Go binary, `cmd/mastergauge-hook`, which
-parses the command with `mvdan.cc/sh` instead of matching its text. **In phase 1 the bash hooks
-are still the installed hooks** and the binary is the candidate: `scripts/init.sh --with-hooks`
-installs `guard-bash.sh` and `block-secrets.sh`, not the `*-bin.sh` shims. Four documents, in the
-order a maintainer needs them:
+The two `PreToolUse` guards above also exist as one Go binary, `cmd/mastergauge-hook`, which parses the
+command with `mvdan.cc/sh` instead of matching its text. It catches spellings the bash guard lets
+through, such as a flag written in ANSI-C quoting. **`init.sh --with-hooks` builds it when Go is
+installed**, into `.claude/hooks/bin/`, and `guard-bash.sh` and `block-secrets.sh` hand over to it.
+Without Go they do the work themselves, so nobody needs a toolchain to be guarded.
+
+- The binary is git-ignored, because it runs on one platform. Each clone builds its own by running
+  `init.sh --with-hooks`; until then that clone uses bash.
+- `check-sync.sh` reports a binary built from an older pin.
+- **The plugin and the npm package do not carry it.** The plugin's hooks are the bash guards.
 
 | Document | Read it for |
 |---|---|
-| [**docs/blocking-hooks-go-phase1-flips.md**](../docs/blocking-hooks-go-phase1-flips.md) | **The decision differential — the ledger to read before trusting the binary.** Every measured divergence, the shared bypasses both guards have, and what the port closes. |
+| [**docs/blocking-hooks-go-phase1-flips.md**](../docs/blocking-hooks-go-phase1-flips.md) | **The decision differential.** Every measured divergence, the shared bypasses both guards have, and what the port closes. |
 | [docs/adr/0001-go-for-blocking-agent-hooks.md](../docs/adr/0001-go-for-blocking-agent-hooks.md) | Why Go, why one binary, and where it is installed (`.claude/hooks/bin/`) |
 | [docs/blocking-hooks-go-design.md](../docs/blocking-hooks-go-design.md) | The design: the package boundaries and the parity contract |
 | [docs/blocking-hooks-go-plan.md](../docs/blocking-hooks-go-plan.md) | The implementation plan the port was built from |
