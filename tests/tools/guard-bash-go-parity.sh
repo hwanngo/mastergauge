@@ -16,7 +16,7 @@
 #      when a fourth divergence appears at the same time an expected one is fixed, and passes when
 #      a different row flips into the place of an expected one. Both have the same shape: a policy
 #      violation now allowed, with a tally that still reads "3 failures, as expected".
-#   1b. guard-bash.test.sh still PASSES 374 assertions. Point 1 says nothing about how many
+#   1b. guard-bash.test.sh still PASSES 493 assertions. Point 1 says nothing about how many
 #      assertions ran, so a suite with rows deleted satisfies it at `TS_TALLY 300 3 0`.
 #   2. Neither suite reports a `STDERR:` sentinel. The harness turns any stderr byte into a
 #      sentinel that matches no decision; the Go side must never write one, on any input.
@@ -100,11 +100,10 @@ check_no_skips "$table" "guard-bash.test.sh"
 # exists for and which a skip-free deletion slips past. No binary can reach this; only a human
 # edit can, which is why one line is the right price.
 #
-# 374 IS A MEASURED NUMBER, NOT A TARGET: 377 assertions in the suite (323 `check` + 51 `checkid`
-# rows + 3 bare assert_eq), minus the 3 enumerated failures. If a row is legitimately added or
+# 493 IS A MEASURED NUMBER, NOT A TARGET: 496 assertions in the suite, minus the 3 enumerated failures. If a row is legitimately added or
 # removed, re-measure against the bash hook first (`bash tests/hooks/guard-bash.test.sh`) and
 # update this with the new tally, never the other way round.
-EXPECTED_PASSES=374
+EXPECTED_PASSES=493
 table_passed="$(tally_field "$table" 2)"
 if [ "$table_passed" != "$EXPECTED_PASSES" ]; then
   fail "guard-bash.test.sh passed $table_passed assertion(s), expected $EXPECTED_PASSES — rows were added or removed, or assertions stopped running"

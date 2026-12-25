@@ -196,9 +196,9 @@ func Parse(command string) ([]Invocation, error) {
 // `HUSKY_SKIP_HOOKS=1` with no command is allowed by hooks/guard-bash.sh too. What such a
 // statement ASSIGNS is still walked, so the force-push inside that substitution is not lost.
 //
-// `export HUSKY=0` is a *syntax.DeclClause rather than a CallExpr and so contributes nothing
-// here. That is parity, not an oversight: the bash guard breaks out of its own scan at `export`
-// and allows the segment.
+// `export HUSKY=0` is a *syntax.DeclClause rather than a CallExpr. It is reported as the argv it
+// reads like (`export`, `HUSKY=0`), because what it exports is still set for every later command:
+// see exportedAssigns in decide.go. Other declarations export nothing and are dropped.
 func invocationOf(stmt *syntax.Stmt) (Invocation, bool) {
 	var invocation Invocation
 
@@ -220,6 +220,17 @@ func invocationOf(stmt *syntax.Stmt) (Invocation, bool) {
 				Value:  flattenWord(assign.Value),
 				Append: assign.Append,
 			})
+		}
+	}
+
+	if decl, isDecl := stmt.Cmd.(*syntax.DeclClause); isDecl && decl.Variant.Value == exportCommand {
+		invocation.Args = append(invocation.Args, Word{Text: exportCommand})
+		for _, assign := range decl.Args {
+			word := flattenWord(assign.Value)
+			if assign.Name != nil {
+				word.Text = assignToken(Assign{Name: assign.Name.Value, Value: word, Append: assign.Append})
+			}
+			invocation.Args = append(invocation.Args, word)
 		}
 	}
 

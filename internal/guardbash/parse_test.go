@@ -573,10 +573,17 @@ func TestAssignmentOnlyStatementIsNoInvocation(t *testing.T) {
 	if invocations := mustParse(t, `HUSKY=0`); len(invocations) != 0 {
 		t.Errorf("Parse(\"HUSKY=0\") = %v, want no invocation for a statement that runs nothing", invocations)
 	}
-	// `export HUSKY=0` is a declaration, not a call, and contributes nothing — which is parity:
-	// the bash guard breaks out of its scan at `export` and allows that segment.
-	if invocations := mustParse(t, `export HUSKY=0`); len(invocations) != 0 {
-		t.Errorf("Parse(\"export HUSKY=0\") = %v, want no invocation", invocations)
+	// `export HUSKY=0` is a declaration, not a call, but what it exports outlives it, so it is
+	// reported as the argv it reads like. A declaration that exports nothing is not.
+	exported := mustParse(t, `export HUSKY=0`)
+	if len(exported) != 1 {
+		t.Fatalf("Parse(\"export HUSKY=0\") returned %d invocations, want 1", len(exported))
+	}
+	if got := argTexts(exported[0]); !slices.Equal(got, []string{"export", "HUSKY=0"}) {
+		t.Errorf("args = %q, want [export HUSKY=0]", got)
+	}
+	if invocations := mustParse(t, `declare HUSKY=0`); len(invocations) != 0 {
+		t.Errorf("Parse(\"declare HUSKY=0\") = %v, want no invocation", invocations)
 	}
 }
 

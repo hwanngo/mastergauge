@@ -100,12 +100,11 @@ func TestNoVerifyDenies(t *testing.T) {
 		mustDeny(t, noVerifyRule, command)
 	}
 
-	// `--` ENDS THE VALUE AS WELL AS THE FLAGS, and this row is the only thing in either suite
-	// that pins it. `git commit -m -- --no-verify` commits with an EMPTY message and treats
-	// `--no-verify` as a pathspec, so no hook is skipped and the bash hook allows it (measured).
-	// subcommandArgv therefore refuses to swallow a `--` as a flag's value; drop that one guard
-	// and this denies, with nothing in the 346-row suite flipping to say so.
-	mustAllow(t, gitCmd+" "+commitSub+" -m -- --no-verify")
+	// A `--` can be a flag's VALUE. git reads `-m --` as the message `--` and then honours
+	// `--no-verify`: checked against a repository whose pre-commit hook always fails, where this
+	// command commits. An earlier version of this row asserted the opposite.
+	mustDeny(t, noVerifyRule, gitCmd+" "+commitSub+" -m -- --no-verify")
+	mustAllow(t, gitCmd+" "+commitSub+" -m x -- --no-verify")
 }
 
 // Two carve-outs, both of them real git options with nothing to do with hooks, and both of them

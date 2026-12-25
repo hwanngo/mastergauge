@@ -64,8 +64,11 @@ fi
 # the guard off. Deliberately narrow — a full path COMPONENT, never a substring, so
 # `src/fixtures_helper.go` is not exempt. This does NOT relax the .env-family PATH check above;
 # a `tests/fixtures/.env` is still a real secret file.
+#
+# A path containing `..` is never exempt: `tests/fixtures/../../deploy/id_rsa` is not a fixture.
 is_fixture_path() {
   case "/$1/" in
+  */../*) return 1 ;;
   */fixtures/* | */testdata/* | */test-fixtures/* | */__fixtures__/*) return 0 ;;
   esac
   return 1
@@ -86,9 +89,11 @@ is_fixture_path() {
 # quotes a header mid-sentence, inside backticks, used to deny — which blocked writing the very
 # docs this kit ships.
 PEM_LABEL='[A-Z0-9 ]*PRIVATE KEY( BLOCK)?'
-PEM_RE="^[[:blank:]]*-{4,5} ?(BEGIN|END) ${PEM_LABEL} ?-{4,5}"
+# A UTF-8 byte-order mark may sit in front of the first line.
+BOM=$'\xef\xbb\xbf'
+PEM_RE="^(${BOM})?[[:blank:]]*-{4,5} ?(BEGIN|END) ${PEM_LABEL} ?-{4,5}"
 # A PuTTY .ppk private key carries no PEM header of any kind; this line is its file magic.
-PPK_RE='^[[:blank:]]*PuTTY-User-Key-File-[0-9]+:'
+PPK_RE="^(${BOM})?[[:blank:]]*PuTTY-User-Key-File-[0-9]+:"
 
 # BOTH views are matched against BOTH patterns. The `glued` view was tested against PEM_RE only,
 # so a PuTTY magic line split across two MultiEdit edits (`PuTTY-User-Key-File-` / `2: ssh-rsa`)

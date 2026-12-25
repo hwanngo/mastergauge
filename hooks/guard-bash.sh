@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash) guard: deny narrow, unambiguous policy violations. Fail-open.
 #
-# Pipeline: normalize continuations -> one awk pass redacts quoted spans/comments AND splits
+# Pipeline: one awk pass joins continuations, redacts quoted spans/comments AND splits
 # into command segments (quote state must span the whole buffer, not per-line, so a multi-line
 # quoted string doesn't leak its closing-quote line as a bare segment) -> evaluate rules per
 # segment. Redaction is load-bearing: it stops a commit message that merely MENTIONS
@@ -10,9 +10,9 @@
 # `rm -rf dist && git push` from looking like a force-push, while still exposing the git
 # command inside `( git push --force )`, `{ git push --force; }`, a `case` arm, a backgrounded
 # `cmd & git push --force`, or a control-flow body (`if`/`while`/`until`/`for` ... `git push
-# --force` ...). Before testing for `git`, a fixed set of shell keywords/modifiers (if then
-# else elif fi while until for do done case esac in ! time command builtin exec nohup eval sudo
-# doas env timeout nice) is consumed repeatedly, so `if ! git push --force` and `sudo git push
+# --force` ...). Before testing for `git`, a fixed set of shell keywords (if then else elif fi
+# while until for do done case esac in ! builtin eval coproc) and command wrappers (see
+# wrapper_opts) is consumed repeatedly, so `if ! git push --force` and `sudo git push
 # --force` are still caught — and, for the WRAPPERS in that set only, their leading options are
 # consumed too (`sudo -u deploy`, `env -i`, `timeout 60`), since one standard option used to end
 # the search short of the git binary. Only that fixed set is skipped, so `echo git push --force`
@@ -33,7 +33,11 @@
 #     turned `> ${HOME}/.env` into three segments with no redirect target left in any of them,
 #     and did the same to `cp secrets.txt {.env,}`. Both are ordinary, non-adversarial shell.
 #
-# NOT analyzed: command substitution ($(...) / `...`), and ANSI-C quoting ($'\x2d\x2dforce'),
+# A substitution ($(...), <(...), >(...)) is ONE word of the command around it, whose value is
+# unknown, and a command of its own: scan_chunk emits `_` for it and queues its body, so
+# `git push origin $(git branch --show-current) --force` keeps its flag.
+#
+# NOT analyzed: what a substitution PRINTS, backquotes, and ANSI-C quoting ($'\x2d\x2dforce'),
 # which the shell decodes to a different string than the one written. This is an advisory guard,
 # not a sandbox; consuming eval/command as leading modifiers narrows that gap incidentally but
 # does not close it. See hooks/README.md for the full list of accepted limits and why decoding
@@ -115,12 +119,15 @@ SHORT_COMMIT='amneqvsFCcpuSoizt'
 # and hides the dangerous letter sitting next to it. Leaving them out meant `git push -fd origin
 # topic` — a real force-delete — was not recognized as containing `-f` at all.
 SHORT_PUSH='fnqvu46do'
+SHORT_AM='in3qsukmcrCpS'
 
 # Value-taking short flags per subcommand: the token's letters are scanned left to right and the
 # scan STOPS at the first of these, because everything after it is that flag's attached value
 # rather than more flag letters — so `-mnote` is `-m note` and `-amnote` is `-am note`, neither
-# of them a cluster containing `-n`.
-VALUE_COMMIT='mCcFtS'
+# of them a cluster containing `-n`. `u` is here for its optional value: `-uno` is
+# --untracked-files=no, not a cluster containing `-n`.
+VALUE_COMMIT='mCcFtSu'
+VALUE_AM='CpS'
 # `o` (--push-option) takes a value, so `-of` is push-option `f`, not a force-push.
 VALUE_PUSH='o'
 
@@ -134,10 +141,120 @@ VALUE_PUSH='o'
 # the guard reads; `[.]` is a literal dot, not the any-character wildcard a bare `.` would be.
 is_hookspath_key() {
   case "$1" in
+  # The `_*` form is a QUOTED `"core.hooksPath=/x"`: the raw view maps `=` to `_`.
   [Cc][Oo][Rr][Ee][.][Hh][Oo][Oo][Kk][Ss][Pp][Aa][Tt][Hh] | \
-    [Cc][Oo][Rr][Ee][.][Hh][Oo][Oo][Kk][Ss][Pp][Aa][Tt][Hh]=*) return 0 ;;
+    [Cc][Oo][Rr][Ee][.][Hh][Oo][Oo][Kk][Ss][Pp][Aa][Tt][Hh][=_]*) return 0 ;;
   esac
   return 1
+}
+
+# bypass_assign <token> — if this NAME=value word can disable git hooks, record how (env_bypass or
+# hookspath) and return 0. Used for a prefix assignment and for the arguments of `export`.
+env_bypass=0
+hookspath=0
+bypass_assign() {
+  case "$1" in
+  HUSKY=0 | HUSKY_SKIP_HOOKS=* | SKIP=* | PRE_COMMIT_ALLOW_NO_CONFIG=*) env_bypass=1 ;;
+  # GIT_CONFIG_COUNT / GIT_CONFIG_KEY_n / GIT_CONFIG_VALUE_n set config from the environment.
+  # Pointing core.hooksPath somewhere from there is the same bypass as `-c core.hooksPath=`.
+  GIT_CONFIG_KEY_[0-9]*=*) is_hookspath_key "${1#*=}" && hookspath=1 ;;
+  # What `git -c` itself uses to hand config to the commands it runs.
+  GIT_CONFIG_PARAMETERS=*[Cc][Oo][Rr][Ee][.][Hh][Oo][Oo][Kk][Ss][Pp][Aa][Tt][Hh]*) hookspath=1 ;;
+  *) return 1 ;;
+  esac
+  return 0
+}
+
+# wrapper_opts <word> — is this a program (or builtin) that runs the command after its own options?
+# Sets WRAP_VAL (short flags that take a value), WRAP_LONG (long ones, space-delimited) and WRAP_DUR
+# (1 when it also takes one bare operand first). Which options take a value differs per wrapper:
+# `sudo -p` takes a prompt, `command -p` takes nothing, and getting that wrong swallows the command.
+WRAP_VAL=""
+WRAP_LONG=""
+WRAP_DUR=0
+wrapper_opts() {
+  WRAP_VAL=""
+  WRAP_LONG=""
+  WRAP_DUR=0
+  case "$1" in
+  sudo | */sudo | doas | */doas)
+    WRAP_VAL="ugpCUrthDRT"
+    WRAP_LONG=" user group prompt close-from other-user role type host chdir chroot command-timeout "
+    ;;
+  env | */env)
+    WRAP_VAL="uCSP"
+    WRAP_LONG=" unset chdir split-string "
+    ;;
+  timeout | */timeout)
+    WRAP_VAL="sk"
+    WRAP_LONG=" signal kill-after "
+    WRAP_DUR=1
+    ;;
+  nice | */nice)
+    WRAP_VAL="n"
+    WRAP_LONG=" adjustment "
+    ;;
+  ionice | */ionice)
+    WRAP_VAL="cn"
+    WRAP_LONG=" class classdata "
+    ;;
+  stdbuf | */stdbuf)
+    WRAP_VAL="ioe"
+    WRAP_LONG=" input output error "
+    ;;
+  xargs | */xargs)
+    WRAP_VAL="nILPsEdaJRS"
+    WRAP_LONG=" max-args max-procs max-chars delimiter arg-file "
+    ;;
+  time | */time)
+    WRAP_VAL="fo"
+    WRAP_LONG=" format output "
+    ;;
+  exec) WRAP_VAL="a" ;;
+  command | nohup | */nohup | setsid | */setsid) ;;
+  *) return 1 ;;
+  esac
+  return 0
+}
+
+# wrapper_takes_next <option> — does this option of the current wrapper consume the next word?
+# A short cluster does when its value-taking letter comes last (`-Eu deploy`); anything after that
+# letter is the value itself (`-udeploy`).
+wrapper_takes_next() {
+  local body
+  case "$1" in
+  --*=*) return 1 ;;
+  --*)
+    case "$WRAP_LONG" in *" ${1#--} "*) return 0 ;; esac
+    return 1
+    ;;
+  esac
+  body="${1#-}"
+  while [ -n "$body" ]; do
+    case "$WRAP_VAL" in *"${body%"${body#?}"}"*)
+      [ "${#body}" -eq 1 ]
+      return
+      ;;
+    esac
+    body="${body#?}"
+  done
+  return 1
+}
+
+# git_config_arg <key=value> — one `-c` argument: core.hooksPath, or an alias that renames the
+# subcommand (`git -c alias.p=push p --force`).
+alias_name=""
+alias_sub=""
+git_config_arg() {
+  local a
+  is_hookspath_key "$1" && hookspath=1
+  case "$1" in
+  [Aa][Ll][Ii][Aa][Ss].*=*)
+    a="${1#*.}"
+    alias_name="${a%%=*}"
+    alias_sub="${a#*=}"
+    ;;
+  esac
 }
 
 # takes_value <subcommand> <token> — does this git flag take its value as the NEXT word?
@@ -152,6 +269,13 @@ takes_value() {
   if [ "$1" = rebase ]; then
     case "$2" in
     -s | --strategy | -X | --strategy-option | -x | --exec | --onto) return 0 ;;
+    esac
+    return 1
+  fi
+  # nor does am: its `-m` is --message-id, bare.
+  if [ "$1" = am ]; then
+    case "$2" in
+    -C | -p | --directory | --exclude | --include | --patch-format | --whitespace | --quoted-cr) return 0 ;;
     esac
     return 1
   fi
@@ -188,8 +312,8 @@ cluster_has() {
   *) return 1 ;;
   esac
   # Digits are allowed because `git push` has -4/-6: requiring letters read `-f4` as a word and
-  # hid its `f`. A digit that is not a real flag still fails the valid-letter test below.
-  case "$body" in *[!A-Za-z0-9]*) return 1 ;; esac
+  # hid its `f`. A character that is not a real flag fails the valid-letter test below — but only
+  # up to a value-taking letter, since `-nm"fix bug"` is `-n -m "fix bug"`.
   # No length cap: any fixed ceiling is defeatable by padding a real flag with harmless
   # repeated valid letters (e.g. -nqqqqqqq). A token that is all letters and every letter valid
   # for this subcommand IS a cluster, no matter how long it is.
@@ -302,7 +426,8 @@ is_secret_target() {
 
 check_secret_write() {
   local arg="$1" tok target body awaiting=0 wcmd="" in_place=0 checking=0
-  local cmdword=1 kw=0 subwriter=0 msg
+  local fetch_out="" fetch_val="" ch
+  local cmdword=1 wrap=0 wrap_dur=0 skip=0 subwriter=0 msg
   msg="touchstone: don't write a .env-family file from Bash — the Write guard blocks these names and switching tools doesn't change the policy ($STD/practices/security.md)."
   # shellcheck disable=SC2086 # deliberate word-split: an already glued-split raw segment
   set -- $arg
@@ -311,8 +436,8 @@ check_secret_write() {
       case "$awaiting" in
       1)
         case "$tok" in
-        '&'*) : ;; # fd-dup target (`> &2`) — not a file
-        *) is_secret_target "$tok" && deny "$msg" ;;
+        '&'[0-9-]*) : ;; # fd-dup target (`> &2`) — not a file
+        *) is_secret_target "${tok#&}" && deny "$msg" ;;
         esac
         ;;
       *) : ;; # awaiting==2: a read source — consume it, never check it
@@ -356,8 +481,8 @@ check_secret_write() {
       target="${tok##*>}"
       target="${target#|}"
       case "$target" in
-      '' | '&'*) : ;; # nothing attached (a bare operator handled above), or a fd-dup target
-      *) is_secret_target "$target" && deny "$msg" ;;
+      '' | '&'[0-9-]*) : ;;                               # nothing attached (a bare operator handled above), or a fd-dup target
+      *) is_secret_target "${target#&}" && deny "$msg" ;; # `>&word` writes the file `word`
       esac
       continue
       ;;
@@ -373,23 +498,45 @@ check_secret_write() {
     # A trailing path component counts, exactly as it does for the git binary: `/bin/cp` is cp.
     if [ "$cmdword" -eq 1 ] || [ "$subwriter" -eq 1 ]; then
       if [ "$cmdword" -eq 1 ]; then
+        # An option's value (`sudo -u deploy cp …`): the command word is still ahead.
+        if [ "$skip" -eq 1 ]; then
+          skip=0
+          continue
+        fi
         case "$tok" in
         *=*) continue ;; # a leading assignment — the command word is still ahead
         if | then | else | elif | fi | while | until | for | do | done | case | "esac" | in | "!" | \
-          time | command | builtin | exec | nohup | eval | sudo | doas | env | timeout | nice)
-          kw=1
+          builtin | eval | coproc)
+          wrap=0
           continue
           ;;
         -*)
-          # An option belonging to one of those wrappers (`sudo -u deploy cp …`). Only ever
-          # skipped when a wrapper keyword actually preceded it, so an ordinary command's flags
+          # Only ever skipped when a wrapper actually preceded it, so an ordinary command's flags
           # cannot walk the search forward.
-          [ "$kw" -eq 1 ] && continue
+          if [ "$wrap" -eq 1 ]; then
+            wrapper_takes_next "$tok" && skip=1
+            continue
+          fi
+          ;;
+        [0-9]*)
+          if [ "$wrap_dur" -eq 1 ]; then
+            wrap_dur=0
+            continue
+          fi
           ;;
         esac
+        if wrapper_opts "$tok"; then
+          wrap=1
+          wrap_dur="$WRAP_DUR"
+          continue
+        fi
       fi
       cmdword=0
       subwriter=0
+      # A case-insensitive filesystem (the macOS default) runs `CP` as cp.
+      case "$tok" in
+      *[[:upper:]]*) tok="$(printf '%s' "$tok" | tr '[:upper:]' '[:lower:]')" ;;
+      esac
       case "$tok" in
       tee | cp | mv | install | rsync | ln | */tee | */cp | */mv | */install | */rsync | */ln)
         wcmd="cp"
@@ -408,8 +555,16 @@ check_secret_write() {
         wcmd="dd"
         continue
         ;;
-      curl | */curl | wget | */wget)
+      curl | */curl)
         wcmd="fetch"
+        fetch_out="o"
+        fetch_val="AbcCdDeEFHKmPQrtTuUwxXyYz"
+        continue
+        ;;
+      wget | */wget)
+        wcmd="fetch"
+        fetch_out="Oo"
+        fetch_val="aeiBtTwQPUlARDIX"
         continue
         ;;
       busybox | */busybox | toybox | */toybox)
@@ -435,9 +590,24 @@ check_secret_write() {
     case "$wcmd" in
     sed)
       # `-i`, `-i.bak` AND `-ie`: an attached backup suffix with no dot is still in-place, and
-      # missing it let `sed -ie "s/a/b/" .env` through.
+      # missing it let `sed -ie "s/a/b/" .env` through. Also behind other bare flags (`-Ei`), up to
+      # the first letter that takes a value (`-ne s/i/j/`), and BSD's `-I`. `--i*` is in-place in
+      # any of getopt's abbreviations: sed has no other long option starting with `i`.
       case "$tok" in
-      -i* | --in-place | --in-place=*) in_place=1 ;;
+      --i*) in_place=1 ;;
+      -[!-]*)
+        body="${tok#-}"
+        while :; do
+          case "$body" in
+          [iI]*)
+            in_place=1
+            break
+            ;;
+          [nErsuzab]*) body="${body#?}" ;;
+          *) break ;;
+          esac
+        done
+        ;;
       esac
       [ "$in_place" -eq 1 ] && checking=1
       ;;
@@ -469,9 +639,26 @@ check_secret_write() {
       case "$tok" in
       -o | -O | --output | --output-document) awaiting=1 ;;
       --output=*) is_secret_target "${tok#--output=}" && deny "$msg" ;;
-      --output-document=*) is_secret_target "${tok#--output-document=}" && deny "$msg" ;;
+      # wget accepts any unique abbreviation of --output-document (curl's --output-dir is not one)
+      --output-d=* | --output-do*=*) is_secret_target "${tok#*=}" && deny "$msg" ;;
+      --output-d | --output-do*) awaiting=1 ;;
       -o*) is_secret_target "${tok#-o}" && deny "$msg" ;;
       -O*) is_secret_target "${tok#-O}" && deny "$msg" ;;
+      -[!-]*)
+        # The option inside a cluster (`-sSLo .env`, `-qO.env`), up to the first letter that takes
+        # a value of its own.
+        body="${tok#-}"
+        while [ -n "$body" ]; do
+          ch="${body%"${body#?}"}"
+          body="${body#?}"
+          case "$fetch_out" in *"$ch"*)
+            if [ -z "$body" ]; then awaiting=1; else is_secret_target "$body" && deny "$msg"; fi
+            break
+            ;;
+          esac
+          case "$fetch_val" in *"$ch"*) break ;; esac
+        done
+        ;;
       esac
       continue
       ;;
@@ -564,13 +751,10 @@ is_redirect() {
   return 0
 }
 
-# 1. normalize: fold backslash-newline continuations into a space
-norm="${cmd//\\$'\n'/ }"
-
-# 2. one awk pass, two accumulators: `out` (redacted — byte-identical to before this dual-view
+# 1. one awk pass, two accumulators: `out` (redacted — byte-identical to before this dual-view
 #    was added) redacts quoted spans to Q (backslash-escape aware in "..." and $'...', but not
-#    in plain '...' where backslash is literal), strips # comments (only at a token boundary; a
-#    comment ends at the next newline), and splits into segments on ; && || | |& & and on
+#    in plain '...' where backslash is literal), joins backslash-newline continuations, strips
+#    # comments (only at a token boundary; a comment ends at the next newline), and splits into segments on ; && || | |& & and on
 #    grouping constructs ( ) { }. `raw` is built from the SAME scan position and the SAME branch
 #    decisions: a quoted span contributes its whitelisted content (scan_quoted sets the global
 #    QCONTENT) instead of Q, and an outside-quote backslash-escape contributes its whitelisted
@@ -598,7 +782,7 @@ norm="${cmd//\\$'\n'/ }"
 #    names. The pin makes the crash unreachable; the awk program additionally uses ZERO regex
 #    match operators (index()-lookups against a constant whitelist, plain string comparisons)
 #    so correctness does not depend on the pin surviving a future edit — see WL below.
-segments="$(printf '%s\n' "$norm" | LC_ALL=C awk -v SQ="'" '
+segments="$(printf '%s\n' "$cmd" | LC_ALL=C awk -v SQ="'" '
 function wl(s,   r, k, ch) {
   r = ""
   for (k = 1; k <= length(s); k++) {
@@ -653,32 +837,141 @@ function has_delim_line(b, pos, nn, d, strip,   line, e, s) {
   }
   return 0
 }
-function scan_quoted(buf, qpos, n, escaped,   i, c, q, ec) {
+# parse_heredoc: pos is at a `<<`. Sets HD_DELIM, HD_STRIP (the <<- form), HD_OUT (the delimiter as
+# the redacted view shows it) and HD_END (the position after the delimiter).
+function parse_heredoc(b, pos, nn,   j, q, c) {
+  j = pos + 2
+  HD_STRIP = 0
+  HD_DELIM = ""
+  if (substr(b, j, 1) == "-") { HD_STRIP = 1; j++ }
+  while (j <= nn && (substr(b, j, 1) == " " || substr(b, j, 1) == "\t")) j++
+  q = substr(b, j, 1)
+  if (q == SQ || q == "\"") {
+    j++
+    while (j <= nn && substr(b, j, 1) != q) { HD_DELIM = HD_DELIM substr(b, j, 1); j++ }
+    j++
+    HD_OUT = "Q"
+  } else {
+    while (j <= nn) {
+      c = substr(b, j, 1)
+      if (c == " " || c == "\t" || c == "\n" || c == ";" || c == "&" ||
+          c == "|" || c == ">" || c == "<" || c == "(" || c == ")") break
+      if (c == "\\") { j++; if (j > nn) break; c = substr(b, j, 1) }
+      HD_DELIM = HD_DELIM c
+      j++
+    }
+    HD_OUT = HD_DELIM
+  }
+  HD_END = j
+}
+# is_boundary: does a word start after (or end before) this character? "" is the buffer edge.
+function is_boundary(c) {
+  return c == "" || c == " " || c == "\t" || c == "\n" || c == ";" || c == "&" || c == "|" ||
+    c == "(" || c == ")"
+}
+# prev_char: the character before pos as the shell sees it, with continuations already removed.
+function prev_char(b, pos,   k) {
+  k = pos - 1
+  while (k > 1 && substr(b, k, 1) == "\n" && substr(b, k - 1, 1) == "\\") k -= 2
+  return (k > 0) ? substr(b, k, 1) : ""
+}
+# find_close: the position of the `)` that closes a substitution whose body starts at pos, or 0.
+# It reads quotes, comments and heredoc bodies the way the main scan does, because each of them may
+# hold a `)` or a lone quote that means nothing. In arithmetic, `<<` and `#` are operators.
+function find_close(b, pos, nn,   i, c, two, depth, arith, k, hn, hd, hs) {
+  arith = (substr(b, pos, 1) == "(")
+  depth = 1
+  hn = 0
+  i = pos
+  while (i <= nn) {
+    c = substr(b, i, 1)
+    two = substr(b, i, 2)
+    if (c == "\\") { i += 2; continue }
+    if (two == "$" SQ) { i = scan_quoted(b, i + 1, nn, 1); continue }
+    if (c == SQ) { i = scan_quoted(b, i, nn, 0); continue }
+    if (c == "\"") { i = scan_quoted(b, i, nn, 1); continue }
+    if (!arith && c == "#" && is_boundary(prev_char(b, i))) {
+      while (i <= nn && substr(b, i, 1) != "\n") i++
+      continue
+    }
+    if (!arith && two == "<<") {
+      if (substr(b, i, 3) == "<<<") { i += 3; continue }
+      parse_heredoc(b, i, nn)
+      if (HD_DELIM != "" && has_delim_line(b, i, nn, HD_DELIM, HD_STRIP)) {
+        hn++
+        hd[hn] = HD_DELIM
+        hs[hn] = HD_STRIP
+        i = HD_END
+        continue
+      }
+    }
+    if (c == "\n" && hn > 0) {
+      i++
+      for (k = 1; k <= hn; k++) i = skip_heredoc_body(b, i, nn, hd[k], hs[k])
+      hn = 0
+      continue
+    }
+    if (c == "(") depth++
+    else if (c == ")") { depth--; if (depth == 0) return i }
+    i++
+  }
+  return 0
+}
+# take_subst: a substitution opens with the two characters at pos. Queue its body to be scanned as
+# commands of its own and return the position after it, or 0 when it never closes. Arithmetic keeps
+# its parentheses, so that the scan of the body still knows it is arithmetic.
+function take_subst(b, pos, nn,   e, body) {
+  QUEUE = 0
+  e = find_close(b, pos + 2, nn)
+  QUEUE = 1
+  if (e == 0) return 0
+  body = substr(b, pos + 2, e - pos - 2)
+  chunk_n++
+  chunk[chunk_n] = (substr(body, 1, 1) == "(") ? "(" body ")" : body
+  return e + 1
+}
+function scan_quoted(buf, qpos, n, escaped,   i, c, q, ec, e, acc) {
+  # QCONTENT is assigned only on return: a substitution inside "..." may hold quotes of its own.
   q = substr(buf, qpos, 1)
   i = qpos + 1
-  QCONTENT = ""
+  acc = ""
   while (i <= n) {
     c = substr(buf, i, 1)
     if (escaped && c == "\\") {
       if (i + 1 <= n) {
         ec = substr(buf, i + 1, 1)
-        QCONTENT = QCONTENT (index(WL, ec) > 0 ? ec : "_")
+        if (!(q == "\"" && ec == "\n")) acc = acc (index(WL, ec) > 0 ? ec : "_")
       }
       i += 2
       continue
     }
-    if (c == q) { return i + 1 }
-    QCONTENT = QCONTENT (index(WL, c) > 0 ? c : "_")
+    if (c == q) { QCONTENT = acc; return i + 1 }
+    if (q == "\"" && substr(buf, i, 2) == "$(") {
+      e = (QUEUE ? take_subst(buf, i, n) : find_close(buf, i + 2, n) + 1)
+      if (e > 1) { acc = acc "_"; i = e; continue }
+    }
+    acc = acc (index(WL, c) > 0 ? c : "_")
     i++
   }
+  QCONTENT = acc
   return n + 1
 }
 BEGIN { WL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._/-" }
-{ buf = buf (NR > 1 ? "\n" : "") $0 }
-END {
+{ cmdbuf = cmdbuf (NR > 1 ? "\n" : "") $0 }
+# emit_quoted: a quoted span as each view shows it. An EMPTY span that is a whole word (`""`) is
+# still an argument, so it must not vanish from raw.
+function emit_quoted(buf, start, end) {
+  out = out "Q"
+  if (QCONTENT == "" && is_boundary(prev_char(buf, start)) && is_boundary(substr(buf, end, 1))) raw = raw "_"
+  else raw = raw QCONTENT
+  return end
+}
+# scan_chunk: append one buffer to the two views. The command is the first; each substitution body
+# found on the way is queued as another, with quote and heredoc state of its own.
+function scan_chunk(buf,   n, i, c, two, ec, p, e, arith, hd_n, hd_delim, hd_strip, hdk, prev, nxt) {
   n = length(buf)
-  out = ""
-  raw = ""
+  arith = 0
+  hd_n = 0
   i = 1
   while (i <= n) {
     c = substr(buf, i, 1)
@@ -686,16 +979,23 @@ END {
     if (c == "\\") {
       if (i + 1 <= n) {
         ec = substr(buf, i + 1, 1)
-        raw = raw (index(WL, ec) > 0 ? ec : "_")
+        if (ec != "\n") raw = raw (index(WL, ec) > 0 ? ec : "_")
       }
       i += 2
       continue
     }
-    if (two == "$" SQ) { i = scan_quoted(buf, i + 1, n, 1); out = out "Q"; raw = raw QCONTENT; continue }
-    if (c == SQ) { i = scan_quoted(buf, i, n, 0); out = out "Q"; raw = raw QCONTENT; continue }
-    if (c == "\"") { i = scan_quoted(buf, i, n, 1); out = out "Q"; raw = raw QCONTENT; continue }
-    p = (i > 1) ? substr(buf, i - 1, 1) : ""
-    if (c == "#" && (i == 1 || p == " " || p == "\t")) {
+    if (two == "$" SQ || two == "$\"") { i = emit_quoted(buf, i, scan_quoted(buf, i + 1, n, 1)); continue }
+    if (c == SQ) { i = emit_quoted(buf, i, scan_quoted(buf, i, n, 0)); continue }
+    if (c == "\"") { i = emit_quoted(buf, i, scan_quoted(buf, i, n, 1)); continue }
+    if (two == "$(" || two == "<(" || two == ">(") {
+      e = take_subst(buf, i, n)
+      if (e > 0) { out = out "_"; raw = raw "_"; i = e; continue }
+    }
+    p = prev_char(buf, i)
+    # A comment starts at the start of any word, so also at the start of a line and right after a
+    # separator. Reading `# don\047t` on a second line as text let its apostrophe open a "quote"
+    # that swallowed every command after it.
+    if (c == "#" && arith == 0 && is_boundary(p)) {
       while (i <= n && substr(buf, i, 1) != "\n") i++
       continue
     }
@@ -746,37 +1046,16 @@ END {
       #   2. has_delim_line() below: a delimiter with no terminator line anywhere ahead is not a
       #      heredoc at all. Both are needed — (1) is the precise rule, (2) is the net that
       #      catches any other spelling that reaches here by mistake.
-      hdj = i + 2
-      hdstrip = 0
-      if (substr(buf, hdj, 1) == "-") { hdstrip = 1; hdj++ }
-      while (hdj <= n && (substr(buf, hdj, 1) == " " || substr(buf, hdj, 1) == "\t")) hdj++
-      hdq = substr(buf, hdj, 1)
-      hddelim = ""
-      if (hdq == SQ || hdq == "\"") {
-        hdj++
-        while (hdj <= n && substr(buf, hdj, 1) != hdq) { hddelim = hddelim substr(buf, hdj, 1); hdj++ }
-        hdj++
-        hdout = "Q"
-      } else {
-        while (hdj <= n) {
-          hdc = substr(buf, hdj, 1)
-          if (hdc == " " || hdc == "\t" || hdc == "\n" || hdc == ";" || hdc == "&" ||
-              hdc == "|" || hdc == ">" || hdc == "<" || hdc == "(" || hdc == ")") break
-          if (hdc == "\\") { hdj++; if (hdj > n) break; hdc = substr(buf, hdj, 1) }
-          hddelim = hddelim hdc
-          hdj++
-        }
-        hdout = hddelim
-      }
-      if (hddelim != "" && has_delim_line(buf, i, n, hddelim, hdstrip)) {
+      parse_heredoc(buf, i, n)
+      if (HD_DELIM != "" && has_delim_line(buf, i, n, HD_DELIM, HD_STRIP)) {
         hd_n++
-        hd_delim[hd_n] = hddelim
-        hd_strip[hd_n] = hdstrip
+        hd_delim[hd_n] = HD_DELIM
+        hd_strip[hd_n] = HD_STRIP
         # Emit exactly what the previous scanner emitted for this operator, so the command line
         # tokenizes identically: `<<` verbatim, then the delimiter as Q when it was quoted.
-        out = out "<<" hdout
-        raw = raw "<<" wl(hddelim)
-        i = hdj
+        out = out "<<" HD_OUT
+        raw = raw "<<" wl(HD_DELIM)
+        i = HD_END
         continue
       }
     }
@@ -837,6 +1116,18 @@ END {
     }
     out = out c; raw = raw c; i++
   }
+  out = out "\n"
+  raw = raw "\n"
+}
+END {
+  out = ""
+  raw = ""
+  # QUEUE is off while find_close looks ahead, so that a nested substitution is queued once: when
+  # the body holding it is itself scanned.
+  QUEUE = 1
+  chunk_n = 1
+  chunk[1] = cmdbuf
+  for (ci = 1; ci <= chunk_n; ci++) scan_chunk(chunk[ci])
   # Emission: interleaved pairs (each redacted line immediately followed by its raw line), one
   # heredoc, no sentinel. If the two views ever end up with a different number of lines (a
   # construction bug), every raw line degrades to empty instead of raising an error — the git
@@ -850,9 +1141,14 @@ END {
   }
 }')"
 
-# 3. evaluate each segment independently — each redacted line is immediately followed by its
+# 2. evaluate each segment independently — each redacted line is immediately followed by its
 #    raw counterpart (see the awk END block above), so reading two lines per iteration keeps
 #    them paired.
+#
+#    exported_env/exported_hookspath outlive a segment: `export HUSKY=0; git commit` disables hooks
+#    exactly as the one-command prefix does.
+exported_env=0
+exported_hookspath=0
 while IFS= read -r seg && IFS= read -r rawseg; do
   [ -z "${seg//[[:space:]]/}" ] && continue
 
@@ -900,75 +1196,43 @@ while IFS= read -r seg && IFS= read -r rawseg; do
   # still recognized. Only this fixed keyword set is skipped; an arbitrary leading word
   # (e.g. `echo`) is NOT skipped, so `echo git push --force` — which pushes nothing — is
   # correctly left alone.
-  env_bypass=0
-  hookspath=0
-  # wrapper/wrapper_val/wrapper_dur: a leading command WRAPPER (sudo, env, timeout, …) was in the
+  env_bypass="$exported_env"
+  hookspath="$exported_hookspath"
+  alias_name=""
+  # wrapper/wrapper_dur: a leading command WRAPPER (sudo, env, timeout, …) was in the
   # skip list, but the loop only skipped the bare keyword — so one standard option
   # (`sudo -u deploy`, `env -i`, `command -p`) left a `-u`/`-i`/`-p` where the git binary was
   # expected and the search stopped there. Options are now skipped, but ONLY while a wrapper
   # keyword actually precedes them: an arbitrary leading word still stops the search, which is
   # what keeps `echo git push --force` (which pushes nothing) allowed.
   wrapper=0
-  wrapper_val=""
   wrapper_dur=0
   while [ "$#" -gt 0 ]; do
     case "$1" in
-    HUSKY=0 | HUSKY_SKIP_HOOKS=* | SKIP=* | PRE_COMMIT_ALLOW_NO_CONFIG=*)
-      env_bypass=1
-      shift
-      ;;
-    GIT_CONFIG_KEY_[0-9]*=*)
-      # GIT_CONFIG_COUNT / GIT_CONFIG_KEY_n / GIT_CONFIG_VALUE_n set config from the environment,
-      # and all three matched the generic assignment arm below without ever being read. Pointing
-      # core.hooksPath somewhere from there is the same bypass as `-c core.hooksPath=`.
-      is_hookspath_key "${1#*=}" && hookspath=1
-      shift
-      ;;
-    sudo | doas | env | command | timeout | nice | nohup | */sudo | */doas | */env | */timeout | */nice | */nohup)
-      wrapper=1
-      wrapper_dur=0
-      wrapper_val=""
-      case "$1" in
-      sudo | */sudo | doas | */doas) wrapper_val="ugpCUrth" ;;
-      env | */env) wrapper_val="uCS" ;;
-      timeout | */timeout)
-        wrapper_val="sk"
-        wrapper_dur=1
-        ;;
-      nice | */nice) wrapper_val="n" ;;
-      esac
-      shift
-      ;;
-    if | then | else | elif | fi | while | until | for | do | done | case | "esac" | in | "!" | time | builtin | exec | eval)
+    if | then | else | elif | fi | while | until | for | do | done | case | "esac" | in | "!" | builtin | eval | coproc)
       wrapper=0
       shift
       ;;
-    *=*) shift ;;
+    *=*)
+      bypass_assign "$1"
+      shift
+      ;;
     -*)
-      # An option belonging to the wrapper in front of it. A value-taking short flag consumes the
-      # next token too — which flags those are depends on WHICH wrapper, because `sudo -p` takes
-      # a prompt while `command -p` takes nothing, and getting that backwards would swallow the
-      # git binary itself.
+      # An option belonging to the wrapper in front of it, with its value if it takes one.
       [ "$wrapper" -eq 1 ] || break
-      case "$1" in
-      -[A-Za-z])
-        case "$wrapper_val" in
-        *"${1#-}"*)
-          shift
-          [ "$#" -gt 0 ] && shift
-          ;;
-        *) shift ;;
-        esac
-        ;;
-      *) shift ;;
-      esac
+      if wrapper_takes_next "$1"; then shift; fi
+      [ "$#" -gt 0 ] && shift
       ;;
     *)
       # A leading redirection is plumbing the shell strips before the command word, so the git
       # binary sits after it (`2>&1 git push …`, `>out.log git …`). Skip the operator, plus its
       # target when that was written as a separate token. `timeout`'s DURATION is the one bare
       # word any wrapper takes as an operand, and it is consumed once, only for `timeout`.
-      if is_redirect "$1"; then
+      if wrapper_opts "$1"; then
+        wrapper=1
+        wrapper_dur="$WRAP_DUR"
+        shift
+      elif is_redirect "$1"; then
         shift
         [ "$REDIR_SPAN" -eq 2 ] && [ "$#" -gt 0 ] && shift
       elif [ "$wrapper_dur" -eq 1 ]; then
@@ -990,8 +1254,15 @@ while IFS= read -r seg && IFS= read -r rawseg; do
   # same binary, so requiring the token to be exactly `git` was a two-character bypass. Still
   # deliberately narrow — an arbitrary unknown word is never accepted, so `echo git push --force`
   # (which pushes nothing) stays allowed, and `mygit`/`_git` do not match either.
+  # Case-insensitive, because the filesystem may be: macOS runs `GIT` as git.
   case "${1-}" in
-  git | */git) ;;
+  [Gg][Ii][Tt] | */[Gg][Ii][Tt]) ;;
+  export)
+    for t in "$@"; do bypass_assign "$t"; done
+    exported_env="$env_bypass"
+    exported_hookspath="$hookspath"
+    continue
+    ;;
   *) continue ;;
   esac
   shift
@@ -999,12 +1270,12 @@ while IFS= read -r seg && IFS= read -r rawseg; do
   while [ "$#" -gt 0 ]; do
     case "$1" in
     -c)
-      is_hookspath_key "${2-}" && hookspath=1
+      git_config_arg "${2-}"
       shift
       [ "$#" -gt 0 ] && shift
       ;;
     -c*)
-      is_hookspath_key "${1#-c}" && hookspath=1
+      git_config_arg "${1#-c}"
       shift
       ;;
     --config-env=*)
@@ -1013,11 +1284,15 @@ while IFS= read -r seg && IFS= read -r rawseg; do
       is_hookspath_key "${1#--config-env=}" && hookspath=1
       shift
       ;;
-    -C)
+    --config-env)
+      is_hookspath_key "${2-}" && hookspath=1
       shift
       [ "$#" -gt 0 ] && shift
       ;;
-    --git-dir=* | --work-tree=* | --namespace=* | --exec-path=*) shift ;;
+    -C | --git-dir | --work-tree | --namespace | --attr-source)
+      shift
+      [ "$#" -gt 0 ] && shift
+      ;;
     -*) shift ;;
     *)
       # Same for a redirection sitting between `git` and its subcommand (`git 2>&1 push …`).
@@ -1030,6 +1305,7 @@ while IFS= read -r seg && IFS= read -r rawseg; do
 
   sub="${1-}"
   [ -n "$sub" ] && shift
+  [ -n "$alias_name" ] && [ "$sub" = "$alias_name" ] && sub="$alias_sub"
 
   # Stop examining tokens once a literal `--` end-of-options marker is seen — everything
   # after it is a pathspec, not a flag, no matter what it looks like.
@@ -1044,12 +1320,18 @@ while IFS= read -r seg && IFS= read -r rawseg; do
   # `git commit -m --no-verify` commits with that message and runs every hook.
   argv=""
   while [ "$#" -gt 0 ]; do
-    [ "$1" = "--" ] && break
+    if [ "$1" = "--" ]; then
+      # For `git config` the words after it are still the key and the value.
+      [ "$sub" = config ] || break
+      shift
+      continue
+    fi
     brace_words "$1"
     argv="$argv${argv:+ }$BRACE_WORDS"
     if takes_value "$sub" "$1"; then
+      # A `--` here is the value (`git commit -m -- --no-verify`), not the end of the options.
       shift
-      [ "$#" -gt 0 ] && [ "$1" != "--" ] && shift
+      [ "$#" -gt 0 ] && shift
       continue
     fi
     shift
@@ -1058,7 +1340,7 @@ while IFS= read -r seg && IFS= read -r rawseg; do
   set -- $argv
 
   case "$sub" in
-  commit | push | merge | pull | rebase)
+  commit | push | merge | pull | rebase | am | cherry-pick | revert)
     [ "$env_bypass" -eq 1 ] &&
       deny "touchstone: don't disable git hooks via the environment (HUSKY=0/SKIP=…) — fix the failing gate instead ($STD/practices/collaboration.md)."
     [ "$hookspath" -eq 1 ] &&
@@ -1120,14 +1402,20 @@ while IFS= read -r seg && IFS= read -r rawseg; do
     ;;
   esac
 
-  if [ "$sub" = commit ]; then
+  if [ "$sub" = commit ] || [ "$sub" = am ]; then
+    short="$SHORT_COMMIT"
+    short_val="$VALUE_COMMIT"
+    if [ "$sub" = am ]; then
+      short="$SHORT_AM"
+      short_val="$VALUE_AM"
+    fi
     for t in "$@"; do
-      cluster_has "$t" "$SHORT_COMMIT" n "$VALUE_COMMIT" &&
+      cluster_has "$t" "$short" n "$short_val" &&
         deny "touchstone: don't bypass git hooks with -n — fix the failing gate instead ($STD/practices/collaboration.md)."
     done
   fi
 
-  if [ "$sub" = push ]; then
+  if [ "$sub" = push ] || [ "$sub" = send-pack ]; then
     force=0
     lease=0
     for t in "$@"; do
@@ -1138,6 +1426,7 @@ while IFS= read -r seg && IFS= read -r rawseg; do
       # as leased. On its own --force-if-includes is a no-op and never sets `force`, so dropping
       # it here does not deny anything it used to allow.
       --force-with-lease | --force-with-lease=*) lease=1 ;;
+      --no-force-with-lease) lease=0 ;;
       --force) force=1 ;;
       +*) force=1 ;;
       esac

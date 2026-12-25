@@ -271,4 +271,18 @@ assert_eq "a PuTTY header at the top of a large file denies" "deny" \
   "$(large_decision "$PPK ssh-rsa")"
 assert_eq "a large file with no key allows" "allow" "$(large_decision "just notes")"
 
+# --- BYPASS (guardrail-redteam, 2026-12-25) ---
+# a suffix after *.env is still the file, but only for backup and stage words: *.env.ts is source
+path_case deny "config/prod.env.bak"
+path_case deny "config/prod.env.local"
+path_case deny "prod.env.production"
+path_case allow "src/vite.env.d.ts"
+path_case allow "config/webpack.env.js"
+path_case allow "prod.env.example"
+# `..` can leave the fixtures directory again, so it earns no exemption
+body_case_id H5-dotdot deny "tests/fixtures/../../deploy/id_rsa" "$BEG RSA $PK$DASH5"
+body_case_id H5-fixture allow "tests/fixtures/tls/id_rsa" "$BEG RSA $PK$DASH5"
+# a UTF-8 byte-order mark in front of the header
+body_case_id H5-bom deny "deploy/a.pem" $'\xef\xbb\xbf'"$BEG RSA $PK$DASH5"
+
 ts_report

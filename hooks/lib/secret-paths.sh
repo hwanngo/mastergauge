@@ -50,6 +50,11 @@ is_secret_path() {
   .env-example | .env-example.* | .env-sample | .env-sample.* | .env-template | .env-template.* | \
     .env_example | .env_example.* | .env_sample | .env_sample.* | .env_template | .env_template.*) rc=1 ;;
   .env | .env.* | .env-* | .env_* | .envrc | .envrc.* | .flaskenv | *.env) rc=0 ;;
+  # `prod.env.bak` is `prod.env` with a suffix. A fixed list again, for the same reason as the
+  # dotless family below: `vite.env.d.ts` and `webpack.env.js` are source files.
+  *.env.bak | *.env.backup | *.env.old | *.env.orig | *.env.save | *.env.swp | \
+    *.env.prod | *.env.production | *.env.stage | *.env.staging | *.env.dev | *.env.development | \
+    *.env.local | *.env.test | *.env.ci | *.env.qa | *.env.preview) rc=0 ;;
   env.prod | env.production | env.stage | env.staging | env.dev | env.development | \
     env.local | env.test | env.ci | env.qa | env.preview) rc=0 ;;
   esac

@@ -6,7 +6,7 @@
 #   just build && bash tests/tools/block-secrets-go-parity.sh
 #
 # WHY A PINNED TALLY AND NOT JUST AN EXIT CODE: a suite with rows deleted, or one that stopped
-# invoking the binary, still exits 0. The tally must read exactly `TS_TALLY 74 0 0` (74 pass,
+# invoking the binary, still exits 0. The tally must read exactly `TS_TALLY 83 0 0` (83 pass,
 # 0 fail, 0 skip). Update EXPECTED_PASS in the same commit as any deliberate change to the row count.
 #
 # NOT COVERED: this proves the suite's rows decide identically. It does not compare against
@@ -16,7 +16,7 @@ set -uo pipefail
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd -P "$DIR/../.." && pwd)"
 BIN="${TOUCHSTONE_HOOK_BIN:-$ROOT/bin/touchstone-hook}"
-EXPECTED_PASS=74
+EXPECTED_PASS=83
 
 if [ ! -x "$BIN" ]; then
   printf 'block-secrets-go-parity: no binary at %s\n' "$BIN" >&2

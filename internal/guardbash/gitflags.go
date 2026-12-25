@@ -40,11 +40,17 @@ const (
 	// stops at the first of these, because everything after it is that flag's value rather
 	// than more flag letters — so `-mnote` is `-m note` and `-amnote` is `-am note`, neither
 	// of them a cluster containing `-n`.
-	ValueCommit = "mCcFtS"
+	//
+	// `u` is here for its optional value: `-uno` is --untracked-files=no, not a cluster with `-n`.
+	ValueCommit = "mCcFtSu"
 
 	// ValuePush is the same for `git push`: `o` (--push-option) takes a value, so `-of` is
 	// push-option `f`, not a force-push.
 	ValuePush = "o"
+
+	// ShortAm and ValueAm are the same two sets for `git am`, whose `-n` is --no-verify.
+	ShortAm = "in3qsukmcrCpS"
+	ValueAm = "CpS"
 )
 
 // hooksPathKey is git's hook-bypass config key, in the canonical spelling. IsHooksPathKey
@@ -57,8 +63,8 @@ const hooksPathKey = "core.hooksPath"
 //
 // Two rules do the work, and both are load-bearing:
 //
-// A token is a cluster only if it begins with a single `-` followed by letters or digits and
-// NOTHING ELSE. That is what makes `-standards` a word rather than a cluster containing `-n`, and
+// A token is a cluster only if it begins with a single `-` and every character up to the first
+// value-taking letter is a legal flag letter. That is what makes `-standards` a word rather than a cluster containing `-n`, and
 // what makes `--no-verify` not a cluster at all. There is no length cap, deliberately: any fixed
 // ceiling is defeated by padding a real flag with harmless repeated valid letters (`-nqqqqqqq`).
 //
@@ -66,22 +72,18 @@ const hooksPathKey = "core.hooksPath"
 // first. Checking only position 0 read `-amnote` as the cluster `amnote`, so `git commit -amnote`
 // denied with a message wrongly claiming `-n` had been used — the same defect as the earlier
 // `-mnote` fix, one position over. Letters after the value-taking one are the value: they are
-// neither validated nor searched.
+// neither validated nor searched, so they may be anything: `-nm"fix bug"` is `-n -m "fix bug"`.
 //
 // Digits count because `git push` has `-4` and `-6`: a letters-only test read `-f4` as a word and
 // hid its `f`. A digit that is not a real flag still fails the valid test below.
 func ClusterHas(token, valid, want, valueTaking string) bool {
-	// `-[A-Za-z0-9]*`: a single leading dash, then at least one letter or digit.
+	// A single leading dash, then at least one character. A second dash is no legal letter, so a
+	// long option fails the valid test below.
 	if len(token) < 2 || token[0] != '-' {
 		return false
 	}
 
 	body := token[1:]
-	for i := range len(body) {
-		if !isASCIILetter(body[i]) && !isASCIIDigit(body[i]) {
-			return false
-		}
-	}
 
 	// clusterLen delimits the prefix of body that is really flag letters. The letter which
 	// STOPS the scan is included in it, because that flag was still used: `-mnote` does
@@ -115,6 +117,16 @@ func TakesValue(subcommand, token string) bool {
 	if subcommand == "rebase" {
 		switch token {
 		case "-s", "--strategy", "-X", "--strategy-option", "-x", "--exec", "--onto":
+			return true
+		}
+
+		return false
+	}
+	// Nor does am: its `-m` is --message-id, bare.
+	if subcommand == "am" {
+		switch token {
+		case "-C", "-p", "--directory", "--exclude", "--include",
+			"--patch-format", "--whitespace", "--quoted-cr":
 			return true
 		}
 
@@ -195,11 +207,4 @@ func lowerASCII(c byte) byte {
 	}
 
 	return c
-}
-
-// isASCIILetter is the `[A-Za-z]` of the bash's own glob, spelled out: not unicode.IsLetter,
-// which would widen the set of tokens treated as clusters beyond what git's parse-options
-// accepts.
-func isASCIILetter(c byte) bool {
-	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 }

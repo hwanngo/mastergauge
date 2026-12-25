@@ -1,6 +1,9 @@
 package guardbash
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // This file holds the two policies the kit cares most about — don't disable git hooks, and don't
 // force-push without a lease — as four deny rules over ONE invocation. Port of
@@ -21,8 +24,8 @@ import "strings"
 //     proves.
 //   - NO SHELL KEYWORDS, MOSTLY. syntax.Walk unwraps `if`, `!`, `while`, `until`, `for`, `case`
 //     and `time` into their own node types, so none of them can reach Args[0] — measured, not
-//     assumed. `builtin`, `exec` and `eval` are NOT shell grammar and do arrive as ordinary
-//     command words, so the modifier set below is still needed for exactly those three. The
+//     assumed. `builtin` and `eval` are NOT shell grammar and do arrive as ordinary
+//     command words, so the modifier set below is still needed for exactly those two. The
 //     rest are kept in it anyway, costing nothing, so the set reads as the bash's own list.
 
 // The deny reasons, copied verbatim from hooks/guard-bash.sh — the `$STD` interpolation included,
@@ -82,35 +85,31 @@ func checkGit(inv Invocation, std string) (string, bool) {
 	if cursor >= len(args) {
 		return "", false
 	}
-	if command := args[cursor].Text; command != "git" && !strings.HasSuffix(command, "/git") {
+	//
+	// Case is ignored because the filesystem may ignore it: macOS runs `GIT` as git.
+	if command := baseCommand(args[cursor].Text); command != "git" {
 		return "", false
 	}
 	cursor++
 
-	cursor, bypass.hooksPath = scanGitOptions(args, cursor, bypass.hooksPath)
+	cursor, options := scanGitOptions(args, cursor)
+	bypass.hooksPath = bypass.hooksPath || options.hooksPath
 
-	// RECORDED DIVERGENCE, DO NOT "FIX" THIS. An argv word whose Text is empty occupies the
-	// subcommand slot here, so `git "" push --force origin main` yields the subcommand `""`, no
-	// rule fires, and it ALLOWS — while hooks/guard-bash.sh denies it, because its unquoted word
-	// split dropped the empty word and `push` moved up (both measured). Go's reading is the
-	// semantically right one: the shell really does hand git an empty first argument, and git
-	// rejects it rather than pushing. No row of the bash suite has the shape; it is on Task 14's
-	// ledger.
-	//
-	// The obvious closure — skip words with an empty Text when choosing the subcommand — would
-	// CREATE a worse divergence than it closes. `git $X push --force origin main` is allowed by
-	// both guards today, and its `$X` flattens to an empty Text too (Unknowable, which phase 1
-	// does not read), so skipping empty words would start denying it in Go alone: an over-deny on
-	// ordinary shell, traded for an under-deny on a command that cannot push.
+	// An argv word whose Text is empty occupies the subcommand slot, so `git "" push --force`
+	// allows: the shell really does hand git an empty first argument, and git rejects it. Skipping
+	// empty words would also deny `git $X push --force`, whose `$X` flattens to an empty Text.
 	subcommand := ""
 	if cursor < len(args) {
 		subcommand = args[cursor].Text
 		cursor++
 	}
+	if options.aliasName != "" && subcommand == options.aliasName {
+		subcommand = options.aliasValue
+	}
 	argv := subcommandArgv(args, cursor, subcommand)
 
 	switch subcommand {
-	case "commit", "push", "merge", "pull", "rebase":
+	case "commit", "push", "merge", "pull", "rebase", "am", "cherry-pick", "revert":
 		if bypass.env {
 			return reason(envBypassReason, std), true
 		}
@@ -131,15 +130,19 @@ func checkGit(inv Invocation, std string) (string, bool) {
 		}
 	}
 
-	if subcommand == "commit" {
+	if subcommand == "commit" || subcommand == "am" {
+		short, value := ShortCommit, ValueCommit
+		if subcommand == "am" {
+			short, value = ShortAm, ValueAm
+		}
 		for _, token := range argv {
-			if ClusterHas(token, ShortCommit, "n", ValueCommit) {
+			if ClusterHas(token, short, "n", value) {
 				return reason(shortNReason, std), true
 			}
 		}
 	}
 
-	if subcommand == "push" && isUnleasedForce(argv) {
+	if (subcommand == "push" || subcommand == "send-pack") && isUnleasedForce(argv) {
 		return reason(forceReason, std), true
 	}
 
@@ -195,6 +198,9 @@ func applyAssign(bypass *gitBypass, token string) (isAssign bool) {
 		bypass.env = true
 	case assignConfigKey:
 		bypass.hooksPath = bypass.hooksPath || IsHooksPathKey(value)
+	case assignConfigParameters:
+		bypass.hooksPath = bypass.hooksPath ||
+			strings.Contains(strings.ToLower(value), strings.ToLower(hooksPathKey))
 	case assignOther:
 	case notAssign:
 		return false
@@ -218,10 +224,9 @@ func applyAssign(bypass *gitBypass, token string) (isAssign bool) {
 // same reason.
 func scanPrefix(args []Word, bypass gitBypass) (int, gitBypass) {
 	var (
-		cursor          int
-		inWrapper       bool
-		wrapperValues   string
-		wrapperDuration bool
+		cursor    int
+		inWrapper bool
+		wrapper   wrapperOptions
 	)
 
 	for cursor < len(args) {
@@ -233,8 +238,8 @@ func scanPrefix(args []Word, bypass gitBypass) (int, gitBypass) {
 			continue
 		}
 
-		if values, duration, isWrapper := wrapperOf(token); isWrapper {
-			inWrapper, wrapperValues, wrapperDuration = true, values, duration
+		if options, isWrapper := wrapperOf(token); isWrapper {
+			inWrapper, wrapper = true, options
 			cursor++
 
 			continue
@@ -252,11 +257,7 @@ func scanPrefix(args []Word, bypass gitBypass) (int, gitBypass) {
 				break
 			}
 			cursor++
-			// A value-taking short flag consumes the next word too — and WHICH flags those
-			// are depends on which wrapper, because `sudo -p` takes a prompt while
-			// `command -p` takes nothing. Getting that backwards swallows the git binary.
-			if len(token) == 2 && isASCIILetter(token[1]) &&
-				strings.IndexByte(wrapperValues, token[1]) >= 0 && cursor < len(args) {
+			if wrapper.takesNext(token) && cursor < len(args) {
 				cursor++
 			}
 
@@ -265,8 +266,8 @@ func scanPrefix(args []Word, bypass gitBypass) (int, gitBypass) {
 
 		// `timeout`'s DURATION is the one bare word any wrapper takes as an operand, and it is
 		// consumed once, only for `timeout`. Any other bare word is the command word.
-		if wrapperDuration && len(token) > 0 && isASCIIDigit(token[0]) {
-			wrapperDuration = false
+		if wrapper.duration && len(token) > 0 && isASCIIDigit(token[0]) {
+			wrapper.duration = false
 			cursor++
 
 			continue
@@ -278,56 +279,77 @@ func scanPrefix(args []Word, bypass gitBypass) (int, gitBypass) {
 	return cursor, bypass
 }
 
+// gitOptions is what git's own options, the ones before the subcommand, mean for the rules.
+type gitOptions struct {
+	// hooksPath records core.hooksPath being pointed somewhere.
+	hooksPath bool
+	// aliasName and aliasValue are an inline alias, which renames the subcommand:
+	// `git -c alias.p=push p --force`.
+	aliasName, aliasValue string
+}
+
+// config reads one `-c` argument.
+func (o *gitOptions) config(setting string) {
+	o.hooksPath = o.hooksPath || IsHooksPathKey(setting)
+	section, rest, _ := strings.Cut(setting, ".")
+	if name, value, isSet := strings.Cut(rest, "="); isSet && equalFoldASCII(section, "alias") {
+		o.aliasName, o.aliasValue = name, value
+	}
+}
+
 // scanGitOptions walks git's OWN options — the ones that sit between the binary and the
-// subcommand — and returns where the subcommand starts, plus whether any of them pointed
-// core.hooksPath somewhere.
+// subcommand — and returns where the subcommand starts, plus what they mean for the rules.
 //
-// Three spellings of that one bypass, because each of them reached the generic `-*` arm at some
-// point and had its key thrown away unread: `-c core.hooksPath=X`, the attached `-ccore.hooksPath=X`,
-// and `--config-env=core.hooksPath=VAR` (git >= 2.31), which sets config from an env var.
+// Each spelling of the core.hooksPath bypass is read here: `-c core.hooksPath=X`, the attached
+// `-ccore.hooksPath=X`, and `--config-env` (git >= 2.31) with its value attached or separate.
 //
-// `-C` is listed only to consume its following word: it is a directory, and leaving it in place
-// stops the search at a path where the subcommand was expected.
-func scanGitOptions(args []Word, cursor int, hooksPath bool) (int, bool) {
-options:
+// The other options that take a separate word are listed only to consume it: leaving a directory
+// in place stops the search at a path where the subcommand was expected.
+func scanGitOptions(args []Word, cursor int) (int, gitOptions) {
+	var options gitOptions
+
 	for cursor < len(args) {
-		token := args[cursor].Text
+		option := args[cursor].Text
+		if !strings.HasPrefix(option, "-") {
+			break
+		}
+		cursor++
+
+		next := ""
+		if cursor < len(args) {
+			next = args[cursor].Text
+		}
+		takesNext := false
+
 		switch {
-		case token == "-c":
-			if cursor+1 < len(args) && IsHooksPathKey(args[cursor+1].Text) {
-				hooksPath = true
-			}
+		case option == "-c":
+			options.config(next)
+			takesNext = true
+		case strings.HasPrefix(option, "-c"):
+			options.config(strings.TrimPrefix(option, "-c"))
+		case option == "--config-env":
+			options.hooksPath = options.hooksPath || IsHooksPathKey(next)
+			takesNext = true
+		case strings.HasPrefix(option, "--config-env="):
+			options.hooksPath = options.hooksPath || IsHooksPathKey(strings.TrimPrefix(option, "--config-env="))
+		case option == "-C", option == "--git-dir", option == "--work-tree",
+			option == "--namespace", option == "--attr-source":
+			takesNext = true
+		}
+
+		if takesNext && cursor < len(args) {
 			cursor++
-			if cursor < len(args) {
-				cursor++
-			}
-		case strings.HasPrefix(token, "-c"):
-			hooksPath = hooksPath || IsHooksPathKey(strings.TrimPrefix(token, "-c"))
-			cursor++
-		case strings.HasPrefix(token, "--config-env="):
-			hooksPath = hooksPath || IsHooksPathKey(strings.TrimPrefix(token, "--config-env="))
-			cursor++
-		case token == "-C":
-			cursor++
-			if cursor < len(args) {
-				cursor++
-			}
-		case strings.HasPrefix(token, "-"):
-			cursor++
-		default:
-			// The bash guard also stepped over a redirection sitting between `git` and its
-			// subcommand (`git 2>&1 push …`). Parse took those off argv already.
-			break options
 		}
 	}
 
-	return cursor, hooksPath
+	return cursor, options
 }
 
 // subcommandArgv collects the subcommand's own words, dropping the ones git reads as DATA.
 //
 // Two things are dropped, and both of them were false positives of the rules below. Everything
-// from a literal `--` onwards is a pathspec. And a flag's VALUE is not a flag:
+// from a literal `--` onwards is a pathspec, except for `git config`, where it is still the key and
+// the value. And a flag's VALUE is not a flag, even when that value is `--`:
 // `git commit -m "-nope"` denied with "don't bypass git hooks with -n", which was a block on an
 // ordinary commit plus a false statement about which flag caused it.
 //
@@ -339,11 +361,16 @@ func subcommandArgv(args []Word, cursor int, subcommand string) []string {
 	for cursor < len(args) {
 		token := args[cursor].Text
 		if token == endOfOptions {
-			break
+			if subcommand != "config" {
+				break
+			}
+			cursor++
+
+			continue
 		}
 		argv = append(argv, expandBraces(token)...)
 		cursor++
-		if TakesValue(subcommand, token) && cursor < len(args) && args[cursor].Text != endOfOptions {
+		if TakesValue(subcommand, token) && cursor < len(args) {
 			cursor++
 		}
 	}
@@ -450,18 +477,22 @@ func setsHooksPath(argv []string) bool {
 // so `--force --force-if-includes` is a full unleased force push that the guard once read as
 // leased. On its own `--force-if-includes` is a no-op and never sets force.
 //
+// `--no-force-with-lease` cancels a lease given before it, so that one is positional.
+//
 // `+refspec` is the third spelling of a force, and the one with no flag at all: `git push origin
 // +main:main` overwrites the remote branch exactly as `--force` does.
 func isUnleasedForce(argv []string) bool {
 	force, lease := false, false
-	for _, token := range argv {
+	for _, word := range argv {
 		switch {
-		case token == "--force-with-lease" || strings.HasPrefix(token, "--force-with-lease="):
+		case word == "--force-with-lease" || strings.HasPrefix(word, "--force-with-lease="):
 			lease = true
-		case token == "--force", strings.HasPrefix(token, "+"):
+		case word == "--no-force-with-lease":
+			lease = false
+		case word == "--force", strings.HasPrefix(word, "+"):
 			force = true
 		}
-		if ClusterHas(token, ShortPush, "f", ValuePush) {
+		if ClusterHas(word, ShortPush, "f", ValuePush) {
 			force = true
 		}
 	}
@@ -482,6 +513,9 @@ const (
 	assignEnvBypass
 	// assignConfigKey is a GIT_CONFIG_KEY_n whose value may be core.hooksPath.
 	assignConfigKey
+	// assignConfigParameters is GIT_CONFIG_PARAMETERS, what `git -c` itself uses to hand
+	// config to the commands it runs. Its value may name core.hooksPath anywhere.
+	assignConfigParameters
 )
 
 // classifyAssign classifies one word and returns the value after its FIRST `=`, which is the
@@ -514,6 +548,8 @@ func classifyAssign(token string) (assignKind, string) {
 		strings.HasPrefix(token, gitConfigKeyPrefix) &&
 		isASCIIDigit(token[len(gitConfigKeyPrefix)]):
 		return assignConfigKey, value
+	case strings.HasPrefix(token, "GIT_CONFIG_PARAMETERS="):
+		return assignConfigParameters, value
 	default:
 		return assignOther, value
 	}
@@ -531,48 +567,88 @@ func assignToken(assign Assign) string {
 	return assign.Name + "=" + assign.Value.Text
 }
 
-// wrapperOf reports whether token is one of the command wrappers that may stand in front of the
-// git binary, and if so which of its SHORT FLAGS take the following word as a value, plus
-// whether it also takes one bare word as an operand.
+// wrapperOptions is how one command wrapper reads the words between itself and the command it runs.
+type wrapperOptions struct {
+	// short is the short flags that take a value, long the long ones without their dashes.
+	short string
+	long  []string
+	// duration is set when the wrapper also takes one bare operand first (`timeout 60`).
+	duration bool
+}
+
+// takesNext reports whether option consumes the next word as its value.
 //
-// The set is fixed and copied from hooks/guard-bash.sh. Note that `command` has no path form
-// there — it is a shell builtin — while the other six do, so `/usr/bin/sudo git push --force` is
-// still reached.
-func wrapperOf(token string) (values string, duration, ok bool) {
-	name := token
-	if slash := strings.LastIndexByte(token, '/'); slash >= 0 {
-		name = token[slash+1:]
-		if name == "command" {
-			return "", false, false
-		}
+// WHICH flags do depends on the wrapper, because `sudo -p` takes a prompt while `command -p` takes
+// nothing, and getting that backwards swallows the command. A short cluster does when its
+// value-taking letter comes last (`-Eu deploy`); anything after that letter is the value itself
+// (`-udeploy`).
+func (w wrapperOptions) takesNext(option string) bool {
+	if name, isLong := strings.CutPrefix(option, "--"); isLong {
+		return slices.Contains(w.long, name)
+	}
+	letters := strings.TrimPrefix(option, "-")
+	first := strings.IndexAny(letters, w.short)
+
+	return first >= 0 && first == len(letters)-1
+}
+
+// wrapperOf reports whether token is one of the command wrappers that may stand in front of the
+// command word, and how it reads its options.
+//
+// The set is fixed and copied from wrapper_opts in hooks/guard-bash.sh. `command` and `exec` have
+// no path form — they are shell builtins — while the others do, so `/usr/bin/sudo git push
+// --force` is still reached.
+func wrapperOf(token string) (wrapperOptions, bool) {
+	switch token {
+	case "command":
+		return wrapperOptions{}, true
+	case "exec":
+		return wrapperOptions{short: "a"}, true
 	}
 
-	switch name {
+	switch token[strings.LastIndexByte(token, '/')+1:] {
 	case "sudo", "doas":
-		// -u user, -g group, -p prompt, -C fd, -U user, -r role, -t type, -h host.
-		return "ugpCUrth", false, true
+		return wrapperOptions{short: "ugpCUrthDRT", long: []string{
+			"user", "group", "prompt", "close-from", "other-user", "role", "type", "host",
+			"chdir", "chroot", "command-timeout",
+		}}, true
 	case "env":
-		return "uCS", false, true
+		return wrapperOptions{short: "uCSP", long: []string{"unset", "chdir", "split-string"}}, true
 	case "timeout":
-		// -s signal, -k duration — and the DURATION operand, which no other wrapper has.
-		return "sk", true, true
+		return wrapperOptions{short: "sk", long: []string{"signal", "kill-after"}, duration: true}, true
 	case "nice":
-		return "n", false, true
-	case "command", "nohup":
-		return "", false, true
+		return wrapperOptions{short: "n", long: []string{"adjustment"}}, true
+	case "ionice":
+		return wrapperOptions{short: "cn", long: []string{"class", "classdata"}}, true
+	case "stdbuf":
+		return wrapperOptions{short: "ioe", long: []string{"input", "output", "error"}}, true
+	case "xargs":
+		return wrapperOptions{short: "nILPsEdaJRS", long: []string{
+			"max-args", "max-procs", "max-chars", "delimiter", "arg-file",
+		}}, true
+	case "time":
+		return wrapperOptions{short: "fo", long: []string{"format", "output"}}, true
+	case "nohup", "setsid":
+		return wrapperOptions{}, true
 	default:
-		return "", false, false
+		return wrapperOptions{}, false
 	}
+}
+
+// baseCommand is the name of the program a command word runs: its last path component, in lower
+// case. A trailing slash leaves an empty name, which matches nothing.
+func baseCommand(token string) string {
+	return strings.ToLower(token[strings.LastIndexByte(token, '/')+1:])
 }
 
 // isShellModifier reports whether token is a shell keyword or modifier that can precede a
 // command without being one.
 //
 // Most of this set cannot reach Args[0] at all: syntax.Walk unwraps `if`, `!`, `while`, `for`,
-// `case`, `time` and their friends into their own node types, so the git call inside
+// `case` and their friends into their own node types, so the git call inside
 // `if ! git push --force; then …` arrives with the git binary already first. Measured, not
-// assumed. `builtin`, `exec` and `eval` are the three that DO arrive as ordinary command words,
-// and they are the reason this function exists; the rest are kept so the set reads as the bash's
+// assumed. `builtin` and `eval` are the two that DO arrive as ordinary command words, and they
+// are the reason this function exists; the rest are kept so the set reads as the bash's
 // own list, and so a future parser change cannot quietly turn one of them into a command word
 // that stops the scan.
 //
@@ -582,8 +658,8 @@ func isShellModifier(token string) bool {
 	switch token {
 	case "if", "then", "else", "elif", "fi",
 		"while", "until", "for", "do", "done",
-		"case", "esac", "in", "!", "time",
-		"builtin", "exec", "eval":
+		"case", "esac", "in", "!",
+		"builtin", "eval", "coproc":
 		return true
 	default:
 		return false

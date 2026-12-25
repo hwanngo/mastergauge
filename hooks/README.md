@@ -67,19 +67,20 @@ The full deny set, so nothing blocks you without warning:
 
 | Denied | Do this instead |
 |---|---|
-| `git commit/push/merge/pull/rebase --no-verify` (and any `--no-ver…` prefix except `--no-verb…` and `--no-verify-…`) | fix the failing gate |
-| `git commit -n`, or a short cluster containing it (`-nq`) | fix the failing gate |
-| `git -c core.hooksPath=… commit/push/merge/pull/rebase`, `git -ccore.hooksPath=…`, `git --config-env=core.hooksPath=…` (the key is matched case-insensitively, as git itself matches it) | fix the failing gate |
+| `git commit/push/merge/pull/rebase/am --no-verify` (and any `--no-ver…` prefix except `--no-verb…` and `--no-verify-…`) | fix the failing gate |
+| `git commit -n`, `git am -n`, or a short cluster containing it (`-nq`, `-nm"msg"`) | fix the failing gate |
+| `git -c core.hooksPath=… commit/push/merge/pull/rebase/am/cherry-pick/revert`, `git -ccore.hooksPath=…`, `git --config-env[=]core.hooksPath=…` (the key is matched case-insensitively, as git itself matches it) | fix the failing gate |
 | `git config [--local/--global/--system] core.hooksPath <path>` — a *persistent* hook disable | fix the failing gate |
-| `HUSKY=0`, `HUSKY_SKIP_HOOKS=…`, `SKIP=…`, `PRE_COMMIT_ALLOW_NO_CONFIG=…`, `GIT_CONFIG_KEY_n=core.hooksPath` in front of `git commit/push/merge/pull/rebase` | fix the failing gate |
-| `git push --force` / `-f` / a short cluster containing `-f` (`-f4` included), without a lease | `git push --force-with-lease` |
+| `HUSKY=0`, `HUSKY_SKIP_HOOKS=…`, `SKIP=…`, `PRE_COMMIT_ALLOW_NO_CONFIG=…`, `GIT_CONFIG_KEY_n=core.hooksPath`, `GIT_CONFIG_PARAMETERS=…core.hooksPath…` in front of any of those subcommands, or set by an earlier `export` in the same command | fix the failing gate |
+| `git push --force` / `-f` / a short cluster containing `-f` (`-f4` included), without a lease (`--no-force-with-lease` cancels one); the same for `git send-pack` | `git push --force-with-lease` |
 | `git push --force --force-if-includes` (`--force` disables the lease checks, so this is not a lease) | `git push --force-with-lease` |
 | `git push origin +branch` (a force refspec) | `git push --force-with-lease` |
-| Writing a `.env`-family file through a Bash redirect (`>`, `>>`, `>\|`, `&>`, `<>`), `tee`, `cp`, `mv`, `install`, `rsync`, `ln`, `dd of=`, curl/wget's output option in any of its spellings (`-o`/`-O`, attached `-o.env`/`-O.env`, `--output=`/`--output-document=`), or an in-place `sed -i`/`perl -pi` | keep secrets out of the repo |
+| Writing a `.env`-family file through a Bash redirect (`>`, `>>`, `>\|`, `&>`, `<>`), `tee`, `cp`, `mv`, `install`, `rsync`, `ln`, `dd of=`, curl/wget's output option in any of its spellings (`-o`/`-O`, attached `-o.env`/`-O.env`, inside a cluster `-sSLo .env`, `--output=`/`--output-document=`), or an in-place `sed -i`/`perl -pi` | keep secrets out of the repo |
 
-All of those are recognized behind a **leading wrapper** (`sudo -u deploy`, `doas`, `env -i`,
-`command -p`, `timeout 60`, `nice -n 10`) and behind a **path-qualified command word**
-(`/usr/bin/git`, `/bin/cp`) — but only for that fixed wrapper set, so `echo git push --force`,
+All of those are recognized behind a **leading wrapper** (`sudo -u deploy`, `sudo --user deploy`,
+`doas`, `env -i`, `command -p`, `exec -a x`, `timeout 60`, `nice -n 10`, `ionice`, `stdbuf`, `time`,
+`xargs`, `nohup`, `setsid`), behind a **path-qualified command word** (`/usr/bin/git`, `/bin/cp`) and
+in any letter case (macOS runs `GIT` as `git`) — but only for that fixed wrapper set, so `echo git push --force`,
 which pushes nothing, still allows.
 
 Three of those are worth calling out because they are *not* pure bypasses:
@@ -104,7 +105,8 @@ before git sees it: `git push --forc{e,e}` is `--force --force` and denies.
 
 Flag **values** are not scanned as flags. `git commit -m "-nope"` commits with that message and
 is allowed; `git push -o --force` sets a push-option string and force-pushes nothing. Exactly one
-word is consumed, so `git commit -m x --no-verify` still denies.
+word is consumed, so `git commit -m x --no-verify` still denies. That word may be `--`: git reads
+`git commit -m -- --no-verify` as the message `--`, and skips the hooks.
 
 `--no-verbose` is **allowed**. It is parse-options auto-negation of `-v/--verbose` and has nothing
 to do with hooks; `--no-verb…` is the shortest prefix that belongs to it and not to `--no-verify`.
@@ -121,7 +123,8 @@ So there are **two** carve-outs, not one: `--no-verb…` and `--no-verify-…`. 
 `--no-veri`, `--no-verif`, which for `git commit`/`git push` really do resolve to `--no-verify`.
 
 The guard checks **file names only** for the `.env` family (`.env`, `.env.*`, `.env-*`, `.env_*`,
-`.envrc`, `.envrc.*`, `.flaskenv`, `*.env`, and the dotless `env.<deployment-stage>`, minus
+`.envrc`, `.envrc.*`, `.flaskenv`, `*.env`, `*.env.<backup suffix or deployment-stage>`, and the
+dotless `env.<deployment-stage>`, minus
 `*.example.*`/`*.sample.*`/`*.template.*`; a trailing `~` is stripped first, so `.env~` denies and
 `README.md~` does not). It does **not** inspect content and has **no private-key detection at
 all** — neither by filename nor by body. Only `block-secrets.sh`, on the Write/Edit tools, checks
@@ -152,6 +155,16 @@ scan, characters outside a safe whitelist replaced — is what the rules actuall
 flag (`git push "--force"`) or a quoted `.env` target is still seen; only actual redirect targets
 and the arguments of a writer *at the command word* are treated as write targets, never every
 token in the segment.
+
+A **substitution** (`$(…)`, `<(…)`, `>(…)`), also inside double quotes, is one word of the command
+around it and a command of its own. So `git push origin $(git branch --show-current) --force` keeps
+its flag, and `x="$(git push --force)"` is seen. Its body is read with its own quotes, comments and
+heredocs, which is what keeps a commit message written as `"$(cat <<'EOF' … EOF)"` from being
+mistaken for commands.
+
+A **comment** starts at the start of any word, including the start of a line and right after a
+separator. Until 2026-12-25 the guard missed those two, so the apostrophe in a second-line
+`# don't …` opened a "quote" that hid every command after it.
 
 A **heredoc body** is skipped. It is data the shell feeds a command on stdin, never command text,
 so a line inside a `<<'EOF'` block that merely *describes* a banned command is not a violation —
@@ -184,19 +197,15 @@ The guard matches literal argv tokens in the command string it is handed — it 
 the shell. That is what makes the following accepted limits (not an exhaustive list) inherent
 rather than incidental bugs, each verified against the live hook:
 
-- **Other subcommands that run hooks**: `git am --no-verify`, and `git -c core.hooksPath=…` in front
-  of `am`, `cherry-pick` or `revert`, allow. Only `commit`, `push`, `merge`, `pull` and `rebase` are
-  covered.
 - **More than one brace group in one word, or a nested one** (`--fo{r,r}c{e,e}`) allows.
-- **Command substitution** (`git push $(echo --force)`) and the contents of an **`eval`** string
-  are not analyzed.
+- **What a command substitution prints** (`git push $(echo --force)`), the inside of **backquotes**,
+  and the contents of an **`eval`** string are not analyzed.
 - **A value arriving through variable expansion**: `X=--force; git push $X origin main` allows —
   the literal token the guard sees is `$X`, not `--force`.
 - **A nested interpreter**: `bash -c "git push --force origin main"` allows — the guarded flag is
   inside a string literal passed to another shell, not a token in the outer command.
-- **A quoted `-c core.hooksPath=` value or a quoted force refspec**: `git -c "core.hooksPath=/dev/null"
-  commit` and `git push origin "+main:main"` allow, while their unquoted forms deny. The unredacted
-  view maps `=` and `+` to `_`, so those two patterns no longer match. The *flag* rules
+- **A quoted force refspec**: `git push origin "+main:main"` allows, while its unquoted form denies.
+  The unredacted view maps `+` to `_`, so the pattern no longer matches. The *flag* rules
   (`--no-verify`, `--force`, `-n`, `-f`) are **not** affected — quoting those is caught.
 - **ANSI-C quoting**: `git push $'\x2d\x2dforce' origin main` allows, as do the octal
   (`$'\055\055force'`) and `--` spellings, and the same trick on
@@ -220,9 +229,9 @@ assignments, expanding substitutions, recursing into nested interpreters) rather
 tokens, which is a different, much larger guard than this one. These are fail-open advisory
 guards, not a sandbox — `pre-commit` and branch protection are the enforcing layers.
 
-> **These limits describe the bash hooks, and three of them do not hold for the Go binary.**
+> **These limits describe the bash hooks, and two of them do not hold for the Go binary.**
 > `cmd/touchstone-hook` parses the command instead of matching its text, and it **denies** the
-> quoted `-c core.hooksPath=` value, the quoted force refspec, and the ANSI-C spellings named
+> quoted force refspec and the ANSI-C spellings named
 > above — all six measured: `$'\x2d\x2dforce'`, `$'\055\055force'`, `$'\x2d\x2dno\x2dverify'`,
 > `$'\x2dn'`, `$'\x2df'` and `> $'\x2eenv'`. `internal/ansic` exists precisely to close the bypass
 > this list calls "a verified live bypass". Ten spellings in all were measured, bash `allow`

@@ -31,13 +31,13 @@ import (
 // YAML or JSON is indented): a real key's header BEGINS a line. Security DOCUMENTATION that
 // quotes a header mid-sentence, inside backticks, used to deny — which blocked writing the very
 // docs this kit ships. `(?m)` is what makes `^` anchor every line the way `grep -E` does, which
-// reads each line of its input on its own.
+// reads each line of its input on its own. A UTF-8 byte-order mark may sit in front of the first.
 const pemLabel = `[A-Z0-9 ]*PRIVATE KEY( BLOCK)?`
 
 var (
-	pemRE = regexp.MustCompile(`(?m)^[[:blank:]]*-{4,5} ?(BEGIN|END) ` + pemLabel + ` ?-{4,5}`)
+	pemRE = regexp.MustCompile(`(?m)^\x{FEFF}?[[:blank:]]*-{4,5} ?(BEGIN|END) ` + pemLabel + ` ?-{4,5}`)
 	// A PuTTY .ppk private key carries no PEM header of any kind; this line is its file magic.
-	ppkRE = regexp.MustCompile(`(?m)^[[:blank:]]*PuTTY-User-Key-File-[0-9]+:`)
+	ppkRE = regexp.MustCompile(`(?m)^\x{FEFF}?[[:blank:]]*PuTTY-User-Key-File-[0-9]+:`)
 )
 
 // fixtureDirs are the path components that exempt a file from the private-key content check.
@@ -102,8 +102,13 @@ func Decide(p hookio.Payload, std string) (string, bool) {
 // the guard off. Deliberately narrow — a full path COMPONENT, never a substring, so
 // `src/fixtures_helper.go` is not exempt. This does NOT relax the .env-family PATH check above;
 // a `tests/fixtures/.env` is still a real secret file.
+//
+// A path containing `..` is never exempt: `tests/fixtures/../../deploy/id_rsa` is not a fixture.
 func isFixturePath(path string) bool {
 	padded := "/" + path + "/"
+	if strings.Contains(padded, "/../") {
+		return false
+	}
 	for _, dir := range fixtureDirs {
 		if strings.Contains(padded, dir) {
 			return true

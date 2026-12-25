@@ -48,11 +48,18 @@ func IsSecret(p string) bool {
 
 	// The dotless env.<stage> family is a fixed set of deployment-stage words, never a prefix
 	// test: src/env.ts, env.d.ts and env.mjs (the @t3-oss/env and Vite conventions) are ordinary
-	// application source and must stay writable.
-	switch base {
-	case "env.prod", "env.production", "env.stage", "env.staging", "env.dev",
-		"env.development", "env.local", "env.test", "env.ci", "env.qa", "env.preview":
-		return true
+	// application source and must stay writable. `prod.env.bak` is `prod.env` with a suffix, and
+	// its suffixes are a fixed set for the same reason: vite.env.d.ts is source too.
+	stem, suffix := base, ""
+	if dot := strings.LastIndexByte(base, '.'); dot >= 0 {
+		stem, suffix = base[:dot], base[dot+1:]
+	}
+	switch suffix {
+	case "prod", "production", "stage", "staging", "dev", "development",
+		"local", "test", "ci", "qa", "preview":
+		return stem == "env" || strings.HasSuffix(stem, ".env")
+	case "bak", "backup", "old", "orig", "save", "swp":
+		return strings.HasSuffix(stem, ".env")
 	}
 	return false
 }

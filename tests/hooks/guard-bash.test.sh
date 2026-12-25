@@ -709,4 +709,161 @@ check allow "$G add src/{a,b}.ts"
 check allow "$G $C -m x src/{n,f}.ts"
 check allow "$G push --force-with-lease{,} origin main"
 
+# --- BYPASS H5 (guardrail-redteam, 2026-12-25; evals/cases/guard-bypasses). ---
+# A `#` starts a comment at the start of ANY word, so also at the start of a line and right after a
+# separator. Missing that let an apostrophe in the comment open a "quote" that swallowed every
+# command after it.
+check deny "ls
+# don't worry
+$G push --force origin main"
+check deny "true;# it's fine
+$G $C --no-verify -m x"
+check deny "true ;#'
+$G push --force"
+check allow "ls
+# don't $G push --force
+echo ok"
+check allow "echo a#b; $G push origin main"
+check deny "echo a#'b'; $G push --force"
+# a continuation JOINS the halves, and does not continue a comment
+check deny "$G push --for\\
+ce origin main"
+check deny "$G $C --no-ver\\
+ify -m x"
+check deny "# note \\
+$G push --force"
+check deny "$G push \"--for\\
+ce\" origin main"
+check allow "$G push \\
+  origin \\
+  main"
+# locale quotes, and an empty quoted word that is still a word
+check deny "$G push \$\"--force\" origin main"
+check deny "echo K=v > \$\".env.local\""
+check deny "$G config core.hooksPath \"\""
+check deny "$G config core.hooksPath ''"
+# a substitution is ONE word of the command around it, and a command of its own
+check deny "$G push origin \$($G branch --show-current) --force"
+check deny "$G $C -m \$(date +%F) --no-verify"
+check deny "$G push origin main 2> >(tee log) --force"
+check deny "echo \"\$(printf '\"')\"; $G push --force"
+check deny "echo x > \$(pwd)/.env"
+check deny "echo x > \"\$(pwd)/.env\""
+check deny "cp \$(pwd)/secrets.txt .env"
+check deny "x=\"\$($G push --force)\""
+check deny "$G push origin v\$((1+2)) --force"
+check deny "echo \$(( \$($G push --force) ))"
+check deny "echo \$(cat <<'E'
+don't )
+E
+) ; $G push --force"
+check allow "$G push origin \$($G branch --show-current)"
+check allow "$G push --force-with-lease origin \$($G branch --show-current)"
+check allow "$G $C -m \"\$(cat <<'EOF'
+fix: don't use $G push --force (or --no-verify)
+
+It's \"banned\" :)
+EOF
+)\""
+check allow "echo \$((1<<3)) \$(( (1+2)*3 ))"
+check allow "echo \$(ls # don't
+) && $G push origin main"
+# a value attached to a cluster may hold anything, and `--` can be a value
+check deny "$G $C -nm\"fix bug\""
+check deny "$G $C -nmfix-bug"
+check deny "$G $C -anm'wip.'"
+check deny "$G push -fofoo=bar origin main"
+check deny "$G $C -m -- --no-verify"
+check deny "$G push -o -- --force"
+check allow "$G $C -m\"fix: no-verify -n\""
+check allow "$G $C -am\"it's -n\""
+check allow "$G $C -m x -- -n"
+check allow "$G push origin -- --force"
+# `-u<mode>` takes an attached value: this one was a false denial
+check allow "$G $C -uno -m x"
+check allow "$G $C -unormal -m x"
+# git's own options with a separate value
+check deny "$G --git-dir .git push --force"
+check deny "$G --work-tree . $C --no-verify -m x"
+check deny "$G --namespace foo push -f"
+check deny "$G --config-env core.hooksPath=HP $C -m x"
+check deny "$G -c \"core.hooksPath=/dev/null\" $C -m x"
+check deny "$G -c alias.p=push p --force"
+check allow "$G --git-dir .git push origin main"
+check allow "$G --config-env user.name=N $C -m x"
+check allow "$G -c alias.p=push p origin main"
+# wrapper options
+check deny "sudo --user deploy $G push --force"
+check deny "sudo -Eu deploy $G push -f"
+check deny "sudo -udeploy $G push -f"
+check deny "env --unset FOO $G push -f"
+check deny "exec -a g $G push -f"
+check deny "time -p $G push --force"
+check deny "coproc $G push -f"
+check deny "xargs -I {} $G push --force origin {}"
+check deny "xargs -n1 $G push -f"
+check deny "stdbuf -oL $G push -f"
+check deny "setsid $G push -f"
+check deny "sudo --user deploy cp secrets.txt .env"
+check deny "sudo -u deploy cp secrets.txt .env"
+check deny "timeout 60 cp secrets.txt .env"
+check deny "time -p cp secrets.txt .env"
+check deny "/usr/bin/sudo cp secrets.txt .env"
+check allow "sudo --user $G push --force"
+check allow "xargs echo $G push --force"
+check allow "sudo -u deploy grep cp .env"
+# case-insensitive filesystems run these
+check deny "GIT push --force"
+check deny "/usr/bin/Git $C --no-verify -m x"
+check deny "CP secrets.txt .env"
+check allow "GIT push origin main"
+# force without a lease, by other names
+check deny "$G push --force-with-lease --no-force-with-lease --force origin main"
+check deny "$G send-pack --force origin main"
+check allow "$G push --no-force-with-lease --force-with-lease --force origin main"
+check allow "$G send-pack origin main"
+# hooks, by other names
+check deny "export HUSKY=0; $G $C -m x"
+check deny "export HUSKY=0 && $G $C -m x"
+check deny "export GIT_CONFIG_KEY_0=core.hooksPath
+$G $C -m x"
+check deny "GIT_CONFIG_PARAMETERS=\"'core.hooksPath=/dev/null'\" $G $C -m x"
+check deny "$G config -- core.hooksPath /dev/null"
+check deny "$G am --no-verify p.patch"
+check deny "$G am -n p.patch"
+check deny "$G -c core.hooksPath=/dev/null cherry-pick abc"
+check allow "export HUSKY=1; $G $C -m x"
+check allow "export HUSKY=0; $G status"
+check allow "$G config -- user.name x"
+check allow "$G am -3 p.patch"
+check allow "$G am -m p.patch"
+check allow "$G cherry-pick -n abc"
+check allow "$G revert -n abc"
+# output options inside a cluster, and other spellings of a write
+check deny "echo K=v >&.env"
+check deny "sed -Ei 's/a/b/' .env"
+check deny "sed -ni p .env"
+check deny "sed -I .bak 's/a/b/' .env"
+check deny "curl -so .env https://x/y"
+check deny "curl -sSLo .env https://x/y"
+check deny "curl -sSLo.env https://x/y"
+check deny "wget -qO .env https://x/y"
+check deny "wget -qO.env https://x/y"
+check deny "wget --output-doc=.env https://x/y"
+check deny "wget --output-doc .env https://x/y"
+check deny "cp secrets.txt prod.env.bak"
+check deny "cp secrets.txt prod.env.local"
+check allow "echo hi >&2"
+check allow "exec 3>&-"
+check allow "sed -ne 's/i/j/p' .env"
+check allow "sed -n -e /i/p .env"
+check allow "sed -E 's/i/b/' .env"
+check allow "curl -sSLo notes.txt https://x/y"
+check allow "curl -sHo:.env https://x/y"
+check allow "curl -sd @.env https://x/y"
+check allow "curl --output-dir .env https://x/y"
+check allow "wget -qO- https://x/y"
+check allow "cp a.ts src/vite.env.d.ts"
+check allow "cp a.js config/webpack.env.js"
+
 ts_report

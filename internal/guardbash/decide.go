@@ -1,5 +1,10 @@
 package guardbash
 
+import (
+	"slices"
+	"strings"
+)
+
 // This file is the package's one entry point: everything else here is a part Decide composes.
 // It answers the question cmd/touchstone-hook asks of the Bash guard — may this command run? —
 // by parsing the command once and running each rule over each invocation.
@@ -70,14 +75,42 @@ func Decide(command string, std string) (reason string, deny bool, notice string
 		return "", false, unparseableNotice
 	}
 
+	var exported []Assign
 	for _, invocation := range invocations {
 		if reason, deny := checkSecretWrite(invocation, std); deny {
 			return reason, true, ""
 		}
+		exported = append(exported, exportedAssigns(invocation)...)
+		invocation.Assigns = append(slices.Clone(exported), invocation.Assigns...)
 		if reason, deny := checkGit(invocation, std); deny {
 			return reason, true, ""
 		}
 	}
 
 	return "", false, ""
+}
+
+// exportCommand is the declaration whose assignments outlive it.
+const exportCommand = "export"
+
+// exportedAssigns returns the assignments an `export` makes for every command after it:
+// `export HUSKY=0; git commit` disables hooks exactly as `HUSKY=0 git commit` does. Decide puts
+// them in front of each later invocation, where the prefix rules already look.
+//
+// An export inside a subshell is treated the same way, as hooks/guard-bash.sh does. That can only
+// add a denial, and only to a command string that disables hooks somewhere.
+func exportedAssigns(invocation Invocation) []Assign {
+	cursor, _ := scanPrefix(invocation.Args, gitBypass{})
+	if cursor >= len(invocation.Args) || invocation.Args[cursor].Text != exportCommand {
+		return nil
+	}
+
+	var assigns []Assign
+	for _, word := range invocation.Args[cursor+1:] {
+		if name, value, isAssign := strings.Cut(word.Text, "="); isAssign {
+			assigns = append(assigns, Assign{Name: name, Value: Word{Text: value}})
+		}
+	}
+
+	return assigns
 }

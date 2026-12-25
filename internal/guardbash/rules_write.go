@@ -128,8 +128,10 @@ const (
 	writerPerl
 	// writerDd is dd, which names its output in the `of=` operand.
 	writerDd
-	// writerFetch is curl/wget, which name their output in one of eight option spellings.
-	writerFetch
+	// writerCurl is curl, which names its output in an option.
+	writerCurl
+	// writerWget is wget, whose short options are a different set.
+	writerWget
 	// writerDispatch is a multi-call shell-utility dispatcher (busybox/toybox): the writer is
 	// the NEXT word.
 	writerDispatch
@@ -141,7 +143,10 @@ const (
 // the check for the rest of the bash guard's segment, so `grep -l cp .env` — a read — denied. A
 // writer counts at the command word and nowhere else.
 func writesSecretArg(args []Word) bool {
-	cursor := commandWord(args)
+	// The words in front of the command word are the ones checkGit steps over, by the same scan:
+	// assignments, shell modifiers, and wrappers with their options (`sudo -u deploy cp …`). An
+	// arbitrary leading word stops it, so `echo mv .env`, which moves nothing, is left alone.
+	cursor, _ := scanPrefix(args, gitBypass{})
 	if cursor >= len(args) {
 		return false
 	}
@@ -188,8 +193,8 @@ func writesSecretArg(args []Word) bool {
 			}
 
 			continue
-		case writerFetch:
-			target, awaits := fetchOutput(token)
+		case writerCurl, writerWget:
+			target, awaits := fetchOutput(token, writer)
 			if awaits {
 				awaitingTarget = true
 
@@ -214,60 +219,6 @@ func writesSecretArg(args []Word) bool {
 	return false
 }
 
-// commandWord returns the index of the word that names the program to run, stepping over the
-// three kinds of leading word the bash guard steps over.
-//
-// An ASSIGNMENT is skipped because the command word is still ahead. Parse reports a true leading
-// assignment on Invocation.Assigns rather than in argv, so what reaches here is the spelling that
-// stays argv: `env FOO=1 cp secrets.txt .env`, where `env` is the program that sets it. The test
-// is the bash's own `*=*`, any `=` anywhere in the word.
-//
-// A KEYWORD OR WRAPPER from the fixed set is skipped, together with its OPTIONS but NOT their
-// VALUES — and that restraint is parity, not an oversight. `sudo -u deploy cp secrets.txt .env`,
-// `nice -n 10 cp secrets.txt .env` and `timeout 60 cp secrets.txt .env` all ALLOW on the live hook
-// (measured), because the wrapper's value lands where the command word is expected and the scan
-// stops there. checkGit's scanPrefix consumes those values; this scan must not, which is why
-// wrapperOf is not reused here.
-//
-// EVERYTHING ELSE STOPS THE SCAN, and that is the load-bearing half: an arbitrary leading word is
-// never skipped, so `echo mv .env` — which prints text and moves nothing — is left alone. An
-// option is only stepped over while a keyword actually precedes it, for the same reason.
-func commandWord(args []Word) int {
-	cursor, afterKeyword := 0, false
-
-	for cursor < len(args) {
-		token := args[cursor].Text
-		switch {
-		case strings.Contains(token, "="):
-		case isWriteScanKeyword(token):
-			afterKeyword = true
-		case afterKeyword && strings.HasPrefix(token, "-"):
-		default:
-			return cursor
-		}
-		cursor++
-	}
-
-	return cursor
-}
-
-// isWriteScanKeyword reports whether token is one of the shell keywords, modifiers and command
-// wrappers that can stand in front of the command word without being it.
-//
-// The set is the bash guard's own flat list, which is exactly isShellModifier's 18 names plus
-// these 7. Spelled this way rather than through wrapperOf for two reasons, both measured:
-// wrapperOf accepts a PATH FORM and this list does not (`/usr/bin/sudo cp secrets.txt .env`
-// allows on the live hook, while `sudo cp secrets.txt .env` denies), and a wrapper there carries
-// which of its options take a value, which commandWord must not consume.
-func isWriteScanKeyword(token string) bool {
-	switch token {
-	case "command", "nohup", "sudo", "doas", "env", "timeout", "nice":
-		return true
-	default:
-		return isShellModifier(token)
-	}
-}
-
 // writerOf classifies a command word as a writer this rule knows how to read.
 //
 // A trailing path component counts, exactly as it does for the git binary: `/bin/cp` is cp, and
@@ -282,12 +233,7 @@ func isWriteScanKeyword(token string) bool {
 // rule above — `git status > .env` and `git config -l > .env`, a plausible credential dump — and
 // that path never ran through here.
 func writerOf(token string) writerKind {
-	name := token
-	if slash := strings.LastIndexByte(token, '/'); slash >= 0 {
-		name = token[slash+1:]
-	}
-
-	switch name {
+	switch baseCommand(token) {
 	case "tee", "cp", "mv", "install", "rsync", "ln":
 		return writerFile
 	case "sed":
@@ -296,8 +242,10 @@ func writerOf(token string) writerKind {
 		return writerPerl
 	case "dd":
 		return writerDd
-	case "curl", "wget":
-		return writerFetch
+	case "curl":
+		return writerCurl
+	case "wget":
+		return writerWget
 	case "busybox", "toybox":
 		return writerDispatch
 	default:
@@ -311,11 +259,20 @@ func writerOf(token string) writerKind {
 // BSD sed takes a MANDATORY backup suffix (`sed -i "" s/a/b/ f`) and GNU sed takes none, so the
 // short test is `-i` plus anything: that is one arm for both platforms, and it is also what
 // catches `-i.bak` and the glued `-ie` — the spelling that let `sed -ie "s/a/b/" .env` through.
-// `--in-place` cannot be reached by that arm, since its second character is a dash.
+// It may follow other bare flags (`-Ei`), up to the first letter that takes a value (`-ne s/i/j/`),
+// and BSD also spells it `-I`. `--i…` is in-place in any of getopt's abbreviations: sed has no
+// other long option starting with `i`.
 func isSedInPlace(token string) bool {
-	return strings.HasPrefix(token, "-i") ||
-		token == "--in-place" ||
-		strings.HasPrefix(token, "--in-place=")
+	if strings.HasPrefix(token, "--") {
+		return strings.HasPrefix(token, "--i")
+	}
+	letters, isFlag := strings.CutPrefix(token, "-")
+	if !isFlag {
+		return false
+	}
+	letters = strings.TrimLeft(letters, "nErsuzab")
+
+	return strings.HasPrefix(letters, "i") || strings.HasPrefix(letters, "I")
 }
 
 // isPerlInPlace reports whether a perl or ruby argument turns on in-place editing.
@@ -346,15 +303,52 @@ func isPerlInPlace(token string) bool {
 // instead, `-o` alone would be read as an attached target of the empty string and the following
 // word — the real target — would never be checked. `-o` and `-O` stay distinct options throughout,
 // since `-O-` is wget's spelling of "write to stdout" and `-` is not a filename.
-func fetchOutput(token string) (target string, awaits bool) {
+//
+// wget also accepts any unique abbreviation of --output-document. curl's --output-dir is not one.
+func fetchOutput(token string, writer writerKind) (target string, awaits bool) {
 	switch token {
-	case "-o", "-O", "--output", "--output-document":
+	case "-o", "-O", "--output":
 		return "", true
 	}
 
-	for _, option := range []string{"--output=", "--output-document=", "-o", "-O"} {
+	for _, option := range []string{"--output=", "-o", "-O"} {
 		if value, ok := strings.CutPrefix(token, option); ok {
 			return value, false
+		}
+	}
+
+	if strings.HasPrefix(token, "--") {
+		name, value, attached := strings.Cut(token, "=")
+		if name != "--output-d" && !strings.HasPrefix(name, "--output-do") {
+			return "", false
+		}
+
+		return value, !attached
+	}
+
+	return clusterOutput(token, writer)
+}
+
+// clusterOutput finds the output option inside a short cluster (`-sSLo .env`, `-qO.env`), stopping
+// at the first letter that takes a value of its own.
+func clusterOutput(token string, writer writerKind) (target string, awaits bool) {
+	letters, isFlag := strings.CutPrefix(token, "-")
+	if !isFlag {
+		return "", false
+	}
+
+	output, valued := "o", "AbcCdDeEFHKmPQrtTuUwxXyYz"
+	if writer == writerWget {
+		output, valued = "Oo", "aeiBtTwQPUlARDIX"
+	}
+	for i := range len(letters) {
+		if strings.IndexByte(output, letters[i]) >= 0 {
+			target = letters[i+1:]
+
+			return target, target == ""
+		}
+		if strings.IndexByte(valued, letters[i]) >= 0 {
+			break
 		}
 	}
 

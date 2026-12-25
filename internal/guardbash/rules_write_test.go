@@ -248,10 +248,8 @@ func TestTeeCpMvInstallRsyncLnDeny(t *testing.T) {
 		"env if cp secrets.txt .env",
 		"env while cp secrets.txt .env",
 		"env ! cp secrets.txt .env",
-		// A wrapper's OPTION is stepped over, which is the branch the four allow rows below
-		// cannot pin: drop it and `sudo -n cp secrets.txt .env` starts allowing while
-		// `sudo -u deploy cp secrets.txt .env` goes on allowing for the other reason. Two
-		// wrappers, so the branch is not pinned to one name. Both measured deny.
+		// A wrapper's OPTION is stepped over. Two wrappers, so the branch is not pinned to one
+		// name. Both measured deny.
 		"sudo -n cp secrets.txt .env",
 		"command -p cp secrets.txt .env",
 	} {
@@ -277,19 +275,14 @@ func TestTeeCpMvInstallRsyncLnDeny(t *testing.T) {
 		mustAllowWrite(t, command)
 	}
 
-	// PRESERVED PARITY, DELIBERATELY UNLIKE THE GIT PATH. The bash guard's secret-write scan
-	// skips a wrapper's OPTIONS but never their VALUES, so the value lands where the command word
-	// is expected and the scan stops there: all four of these ALLOW on the live hook (measured),
-	// while `sudo cp secrets.txt .env` above denies. checkGit's scanPrefix does consume wrapper
-	// values — which is why wrapperOf is deliberately not reused here, and why `/usr/bin/sudo` is
-	// not accepted as a wrapper either: the bash's keyword list has no path form.
+	// A wrapper's option VALUES and path form are stepped over too, by the scan checkGit uses.
 	for _, command := range []string{
 		"sudo -u deploy cp secrets.txt .env",
 		"nice -n 10 cp secrets.txt .env",
 		"timeout 60 cp secrets.txt .env",
 		"/usr/bin/sudo cp secrets.txt .env",
 	} {
-		mustAllowWrite(t, command)
+		mustDenyWrite(t, command)
 	}
 }
 
