@@ -111,6 +111,9 @@ price of keeping two implementations until prebuilt binaries exist. The order fr
    `init.sh` stay until the npm package is published and can take their place for adopters without Go.
    Until then their tests run both versions and compare them.
 
+4. The kit's own gates (done, 2026-12-25): skills, agents, standards, eval cases, the eval scorer and the
+   skills catalog. No adopter runs them, so their scripts are deleted.
+
 Scripts short enough for shell.md §8 stay in bash.
 
 ## Consequences

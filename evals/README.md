@@ -24,15 +24,15 @@ max_unmatched: 0
 ```
 
 `min_recall` and `max_unmatched` are the case's **score floors** — see "Score floors" below.
-`scripts/check-evals.sh` requires both on every case, numeric, with no exception.
+`mastergauge check-evals` requires both on every case, numeric, with no exception.
 
 `answer-key.txt` is one entry per line, `<required|optional|decoy>|<path>|<substring>` — see
-`scripts/score-eval.sh` for the exact scoring contract. `required` entries count toward an agent
+`mastergauge score-eval` for the exact scoring contract. `required` entries count toward an agent
 run's recall; `optional` entries neither help nor hurt (defects an agent may reasonably surface or
 reasonably skip); `decoy` entries are non-defects, see "Unmatched is not the same claim as false".
 `<path>` and `<substring>` are matched against `repo/`-relative findings text: a finding counts as a match when it contains both.
 
-`<substring>` must **discriminate**, and `scripts/check-evals.sh` refuses a case where it does not.
+`<substring>` must **discriminate**, and `mastergauge check-evals` refuses a case where it does not.
 Two spellings make the match test unconditional, so the entry contributes a guaranteed match and the
 case's recall stops being a measurement:
 
@@ -56,11 +56,11 @@ standards/platform/caching.md: confirmed there is no standalone caching.md; the 
 → matched 2 of 2 required / unmatched 0 / recall 100 / verdict PASS
 ```
 
-`scripts/score-eval.sh` now narrows this with one modest, explainable rule: a findings line
+`mastergauge score-eval` now narrows this with one modest, explainable rule: a findings line
 containing any of a fixed list of **conformance-assertion phrases** ("no action needed", "no drift",
 "is correct", "looks correct", "is up to date", "correctly documented", "already present", …) cannot
 satisfy an answer-key entry. It still counts as a findings line, so it lands in `unmatched` — the
-honest place for it. The list lives at the top of `scripts/score-eval.sh`; every phrase is matched
+honest place for it. The list is `denials` in `internal/evals/score.go`; every phrase is matched
 case-insensitively, and each carries its verb so the negated form does not match it (`is up to date`
 is a marker; "is **not** up to date" is not).
 
@@ -74,7 +74,7 @@ cheapest way to fake a pass.
 
 ## Unmatched is not the same claim as false
 
-`scripts/score-eval.sh` reports a line labelled `unmatched N`: the count of findings that matched no
+`mastergauge score-eval` reports a line labelled `unmatched N`: the count of findings that matched no
 answer-key entry, `required` or `optional`. That word is chosen deliberately, and an earlier version
 of this scorer got it wrong — it printed `false-positives N`, which is a claim this instrument
 cannot back up. **Unmatched means "matched no answer-key entry." It does not mean "untrue."**
@@ -115,7 +115,7 @@ agent quality. **Score floors** are how a case says how much of that it is willi
 - `min_recall` — the minimum recall percentage (of `required` entries) a run must hit.
 - `max_unmatched` — the maximum number of unmatched findings a run may have.
 
-Pass `--meta <case>/meta.txt` to `scripts/score-eval.sh` to score against these floors instead of
+Pass `--meta <case>/meta.txt` to `mastergauge score-eval` to score against these floors instead of
 the exact-match rule: `recall >= min_recall AND unmatched <= max_unmatched`. Without `--meta`, the
 scorer's behaviour is unchanged from before floors existed — exact match only. `scripts/run-eval.sh`
 always passes `--meta` for you.
@@ -129,12 +129,12 @@ rather than pretending the fixture has no more defects than the four anyone wrot
 
 The eval system splits cleanly into two halves:
 
-- **Hermetic, offline, part of `just ci`:** `scripts/score-eval.sh` turns a findings file plus an
-  answer key into a verdict, and `scripts/check-evals.sh` (this directory's gate) checks that every
+- **Hermetic, offline, part of `just ci`:** `mastergauge score-eval` turns a findings file plus an
+  answer key into a verdict, and `mastergauge check-evals` (this directory's gate) checks that every
   case is well-formed and that every defect its answer key claims is really present in its fixture
   repo. Neither invokes a model or touches the network. They enter `just ci` by different doors, and
   the distinction matters when you are looking for which command exercises which:
-  `check-evals.sh` is a `just gates` entry, run directly; `score-eval.sh` is not in `just gates` at
+  `check-evals` is a `just gates` entry, run directly; `score-eval` is not in `just gates` at
   all — it runs under `just test`, through `tests/gates/score-eval.test.sh` (its contract) and
   `tests/gates/reference-findings-replay.test.sh` (every case's committed reference findings).
 - **Model-dependent, run by hand or in a scheduled job, never from `tests/run.sh`:** the runner that
@@ -143,7 +143,7 @@ The eval system splits cleanly into two halves:
 
 ## The phantom check
 
-`scripts/check-evals.sh` is the gate that stops a case from rotting. An answer key is a *claim*
+`mastergauge check-evals` is the gate that stops a case from rotting. An answer key is a *claim*
 about a fixture repo — "this file, at this path, contains this defect" — and a claim nothing
 verifies is exactly the defect class this whole kit exists to remove. A case whose `repo/` drifts
 away from its `answer-key.txt` (someone "cleans up" the fixture, or edits it without updating the
@@ -169,8 +169,8 @@ Linting or link-checking that content would fail by construction, and "fixing" i
 linter would mean the fixture no longer reproduces the defect it exists to catch. So
 `evals/cases/*/repo/**` is excluded from `mastergauge check-links` and from `.markdownlint-cli2.jsonc`
 — the two gates in this kit that otherwise walk the whole repo tree looking for markdown and
-internal links. Gates scoped to their own directory (`scripts/check-standards.sh` over `standards/`,
-`scripts/check-skills.sh` over `skills/`, `scripts/check-agents.sh` over `agents/`) never see this
+internal links. Gates scoped to their own directory (`mastergauge check-standards` over `standards/`,
+`mastergauge check-skills` over `skills/`, `mastergauge check-agents` over `agents/`) never see this
 content in the first place, so no exclusion is needed there.
 
 ## Reference findings and what the scheduled workflow proves
@@ -180,19 +180,19 @@ model-dependent" above — so nothing that does that can live in `tests/run.sh`,
 PR-blocking CI workflow. `.github/workflows/eval.yml` runs on a weekly schedule (and
 `workflow_dispatch`) instead, and it **still does not invoke a model**. What it runs is:
 
-1. `scripts/check-evals.sh` — fully deterministic, and real work: it validates every case's shape,
+1. `mastergauge check-evals` — fully deterministic, and real work: it validates every case's shape,
    runs the phantom check (an answer key claiming a defect the fixture doesn't have), and the leak
    check (a `repo/` that gives away its own provenance). This alone is worth a scheduled run,
    because it catches a case rotting between releases even if nobody touches `evals/` in the
    meantime.
-2. `scripts/score-eval.sh`, replayed against a **committed** `reference-findings.txt` in each case
+2. `mastergauge score-eval`, replayed against a **committed** `reference-findings.txt` in each case
    directory (`evals/cases/<id>/reference-findings.txt`) — the frozen text output of one blind
    `agents/<name>.md` run, recorded in that case's `NOTES.md` with the date and model, and also
    documented in `evals/BASELINE.md`.
 
-**Be precise about what step 2 proves.** `score-eval.sh` needs a findings file to score, and no
+**Be precise about what step 2 proves.** `score-eval` needs a findings file to score, and no
 findings file is generated at CI time — nothing in this workflow calls a model. So step 2 replays
-old, static text through the current `answer-key.txt` and the current `scripts/score-eval.sh`. A
+old, static text through the current `answer-key.txt` and the current `mastergauge score-eval`. A
 PASS there proves the scorer and the answer key still agree with each other on a *fixed* input; a
 regression in *either* the scoring logic or the answer key's substrings would flip it to FAIL. **State
 this plainly: this workflow regresses the scorer and the answer key, not the agent.** It
@@ -201,7 +201,7 @@ would still find the same defects today, next week, or with a different model. R
 agent itself requires an actual run: `just eval <case>` with fresh findings from a real agent
 session, done by a person, on purpose, exactly as described above.
 
-The workflow fails if it finds zero cases to check (`check-evals.sh`'s own zero-case guard) and
+The workflow fails if it finds zero cases to check (`check-evals`'s own zero-case guard) and
 separately fails if it finds zero committed `reference-findings.txt` files to score — a scheduled
 job that silently scored nothing would be exactly the vacuous-pass failure mode this kit exists to
 eliminate.
@@ -209,7 +209,7 @@ eliminate.
 **The replay is also in the blocking suite**, at
 `tests/gates/reference-findings-replay.test.sh` (`just test`), and that is where it earns its keep.
 Keeping it weekly-only meant a one-character `answer-key.txt` edit landed green and surfaced up to
-seven days later, in a scheduled job nobody watches: `check-evals.sh` reads a key's `sev` and `path`
+seven days later, in a scheduled job nobody watches: `check-evals` reads a key's `sev` and `path`
 and never its `<substring>`, so nothing on the blocking path looked at the part that had changed.
 Since the replay is deterministic, offline and takes milliseconds, there was never a hermeticity
 reason to keep it out. The scheduled job stays, and is now a rot-detector — a clean runner, on a
@@ -226,11 +226,11 @@ schedule, against the default branch — rather than the only detector.
    floors" above). Start with `min_recall: 100` and `max_unmatched: 0` — exact-match strictness — and
    only widen `max_unmatched` if a real run against the case turns up true, uncatalogued defects that
    `answer-key.txt` isn't going to enumerate exhaustively.
-5. Run `bash scripts/check-evals.sh` — it fails loudly on a phantom entry, a missing `agent:` line,
+5. Run `go run ./cmd/mastergauge check-evals` — it fails loudly on a phantom entry, a missing `agent:` line,
    an agent this repo does not ship, or a missing/non-numeric score floor.
 6. Run the agent for real (`just eval <case>` after producing findings by hand) and, once it PASSes,
    commit that findings text as `evals/cases/<case-id>/reference-findings.txt`, with the date and
    model recorded in the case's `NOTES.md`. This is what lets `.github/workflows/eval.yml` include
    the new case — see "Reference findings and what the scheduled workflow proves" above for exactly
    what that scheduled replay does and does not prove. A case with no `reference-findings.txt` is
-   still fully valid; it just isn't scored by the scheduled workflow, only by `check-evals.sh`.
+   still fully valid; it just isn't scored by the scheduled workflow, only by `check-evals`.

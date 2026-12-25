@@ -11,7 +11,7 @@ metadata:
 
 <!-- Canonical SKILL.md template. Copy to skills/<name>/SKILL.md, set name == directory,
      keep the spine: Full standard pointer -> ## Always -> one domain section -> ## Done.
-     Validated by scripts/check-skills.sh. See CONTRIBUTING.md "Authoring conventions". -->
+     Validated by `mastergauge check-skills`. See CONTRIBUTING.md "Authoring conventions". -->
 
 Full standard: **`standards/<domain>/<file>.md`** (layers on `standards/languages/<lang>.md`).
 This skill inlines the load-bearing rules so it stays useful when installed standalone in

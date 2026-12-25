@@ -7,6 +7,8 @@ set -uo pipefail
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
 
 TMP="$(mktemp -d)"
@@ -71,22 +73,23 @@ assert_eq "nudge-ci: leaves the index alone" "?? c.txt" "$(git -C "$R" status --
 
 # --- the auditors accept one target ---------------------------------------------------------------
 K="$TMP/kit"
-mkdir -p "$K/scripts"
-cp "$KIT/scripts/check-skills.sh" "$KIT/scripts/check-standards.sh" "$K/scripts/"
+mkdir -p "$K"
+add_mastergauge_source "$K"
+auditor() { (cd "$K" && go run ./cmd/mastergauge "$@" 2>&1); }
 cp -R "$KIT/skills" "$KIT/standards" "$KIT/VERSION" "$K/"
 git -C "$K" init -q
 sed -i.bak 's/^license:.*//' "$K/skills/go-standards/SKILL.md" "$K/skills/zig-standards/SKILL.md"
-out="$(bash "$K/scripts/check-skills.sh" go-standards 2>&1)"
+out="$(auditor check-skills go-standards)"
 assert_contains "check-skills <name>: reports that skill" "FAIL: go-standards:" "$out"
 assert_eq "check-skills <name>: reads no other skill" "0" "$(grep -c zig-standards <<<"$out")"
 assert_contains "check-skills <unknown name>: says so instead of examining nothing" "No such skill" \
-  "$(bash "$K/scripts/check-skills.sh" no-such-skill 2>&1)"
+  "$(auditor check-skills no-such-skill)"
 printf '\n## 9 No period\n' | tee -a "$K/standards/languages/go.md" >>"$K/standards/languages/zig.md"
-out="$(bash "$K/scripts/check-standards.sh" languages/go.md 2>&1)"
+out="$(auditor check-standards languages/go.md)"
 assert_contains "check-standards <doc>: reports that doc" "FAIL: languages/go.md:" "$out"
 assert_eq "check-standards <doc>: reads no other doc" "0" "$(grep -c zig.md <<<"$out")"
 assert_contains "check-standards <unknown doc>: says so instead of examining nothing" "No such standards doc" \
-  "$(bash "$K/scripts/check-standards.sh" languages/nope.md 2>&1)"
+  "$(auditor check-standards languages/nope.md)"
 
 audit() { jq -n --arg p "$1" '{tool_input:{file_path:$p}}' | bash "$KIT/hooks/audit-touched.sh" 2>&1; }
 assert_contains "audit-touched: surfaces the edited skill's violation" "FAIL: go-standards:" "$(audit "$K/skills/go-standards/SKILL.md")"

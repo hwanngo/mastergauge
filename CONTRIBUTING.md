@@ -31,7 +31,7 @@ engineer defend this in a design review?"
 - `templates/` — ready-to-copy config files referenced by the standards, including the
   `templates/github/` set (workflows, CODEOWNERS, PR/issue templates) an adopting repo receives.
 - `hooks/` — the opt-in Claude Code agent hooks, installed by `init.sh --with-hooks`.
-- `scripts/` — kit tooling (`bootstrap.sh`/`init.sh` to adopt, the `check-*` gates, `gen-skill-catalog.sh`, `bump-version.sh`).
+- `scripts/` — kit tooling (`bootstrap.sh`/`init.sh` to adopt, `check-sync.sh`, `bump-version.sh`). The kit's own gates are Go, in `cmd/mastergauge`.
 - `tests/` — the bash suite `tests/run.sh` runs: `gates/` and `hooks/` cases, the `lib/assert.sh`
   primitives, `tools/`, and the `fixtures/` trees the gates are exercised against.
 - `.github/` — the kit's **own** CI workflow and Dependabot config; what adopters get is

@@ -10,10 +10,9 @@
 # The `bump-version.sh` with no args case is a control, not a defect: it already exits 2 with a
 # usage message, and the row below exists so a future "fix" cannot quietly change that.
 #
-# Fixtures are exercised by copying the real bump-version.sh AND the real gen-skill-catalog.sh it
-# now calls into the fixture's own scripts/ dir and running from there — both scripts self-locate
-# with `cd "$(dirname "${BASH_SOURCE[0]}")/.."`, so running either against a cd-ed shell would
-# rewrite the version of the REAL repo.
+# Fixtures are exercised by copying the real bump-version.sh, and the source of the
+# `mastergauge` command it calls, into the fixture and running from there: the script self-locates with
+# `cd "$(dirname "${BASH_SOURCE[0]}")/.."`, so a cd-ed shell would rewrite the version of the REAL repo.
 #
 # Every row is guarded by an assert_fixture precondition and by an assertion on specific content,
 # not just on an exit code.
@@ -22,9 +21,10 @@ set -uo pipefail
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
 BUMP="$KIT/scripts/bump-version.sh"
-GEN="$KIT/scripts/gen-skill-catalog.sh"
 FIXTURES="$KIT/tests/fixtures"
 
 if ! command -v mktemp >/dev/null 2>&1; then
@@ -59,7 +59,7 @@ setup_tree() {
   mkdir -p "$WORK/repo/scripts"
   cp -R "$FIXTURES/$fixture/." "$WORK/repo/"
   cp "$BUMP" "$WORK/repo/scripts/bump-version.sh"
-  cp "$GEN" "$WORK/repo/scripts/gen-skill-catalog.sh"
+  add_mastergauge_source "$WORK/repo"
   TREE="$WORK/repo"
 }
 
@@ -103,7 +103,7 @@ catalog_is_fresh() {
     echo "TREE MISSING"
     return 0
   fi
-  regen="$(cd "$TREE" && bash scripts/gen-skill-catalog.sh 2>/dev/null)" || {
+  regen="$(cd "$TREE" && go run ./cmd/mastergauge skill-catalog 2>/dev/null)" || {
     echo "generator failed"
     return 0
   }

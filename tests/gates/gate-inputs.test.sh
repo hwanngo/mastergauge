@@ -5,36 +5,37 @@ set -uo pipefail
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
 TMP="$(cd -P "$(mktemp -d)" && pwd)"
 trap 'rm -rf "$TMP"' EXIT
+build_mastergauge "gate-inputs" "$TMP/mastergauge"
 
 # --- a misspelled severity -------------------------------------------------------------------------
-mkdir -p "$TMP/ev/scripts" "$TMP/ev/evals"
-cp "$KIT/scripts/check-evals.sh" "$TMP/ev/scripts/"
+mkdir -p "$TMP/ev/evals"
 cp -R "$KIT/agents" "$TMP/ev/agents"
 cp -R "$KIT/evals/cases" "$TMP/ev/evals/cases"
-out="$(bash "$TMP/ev/scripts/check-evals.sh" 2>&1)"
+out="$(cd "$TMP/ev" && "$TMP/mastergauge" check-evals 2>&1)"
 assert_eq "control: the shipped eval cases validate" "0" "$?"
 key="$TMP/ev/evals/cases/stale-claims/answer-key.txt"
 sed '1,/^required|/s/^required|/requried|/' "$key" >"$key.new" && mv "$key.new" "$key"
-out="$(bash "$TMP/ev/scripts/check-evals.sh" 2>&1)"
+out="$(cd "$TMP/ev" && "$TMP/mastergauge" check-evals 2>&1)"
 assert_eq "check-evals rejects an unknown severity" "1" "$?"
 assert_contains "and quotes it" "requried" "$out"
 printf 'src/a.py is broken: beta\n' >"$TMP/findings"
 printf '# note\n\nrequried|src/a.py|alpha\nrequired|src/a.py|beta\n' >"$TMP/key"
-out="$(bash "$KIT/scripts/score-eval.sh" "$TMP/key" "$TMP/findings" 2>&1)"
+out="$("$TMP/mastergauge" score-eval "$TMP/key" "$TMP/findings" 2>&1)"
 assert_eq "score-eval refuses to score with one" "2" "$?"
 printf '# note\n\nrequired|src/a.py|beta\n' >"$TMP/key"
-out="$(bash "$KIT/scripts/score-eval.sh" "$TMP/key" "$TMP/findings" 2>&1)"
+out="$("$TMP/mastergauge" score-eval "$TMP/key" "$TMP/findings" 2>&1)"
 assert_eq "control: comments and blank lines are fine" "0" "$?"
 
 # --- a skill directory without SKILL.md ------------------------------------------------------------
-mkdir -p "$TMP/sk/scripts" "$TMP/sk/skills/orphan"
-cp "$KIT/scripts/check-skills.sh" "$TMP/sk/scripts/"
+mkdir -p "$TMP/sk/skills/orphan"
 cp -R "$KIT/tests/fixtures/skills-known-good/." "$TMP/sk/"
 echo x >"$TMP/sk/skills/orphan/skill.txt"
-out="$(bash "$TMP/sk/scripts/check-skills.sh" 2>&1)"
+out="$(cd "$TMP/sk" && "$TMP/mastergauge" check-skills 2>&1)"
 assert_eq "check-skills fails on a skill directory with no SKILL.md" "1" "$?"
 assert_contains "and names it" "orphan" "$out"
 
@@ -51,7 +52,7 @@ assert_eq "a version in the body survives a bump" "  version: 0.3.0|  version: 3
 if command -v just >/dev/null 2>&1; then
   dry="$(cd "$KIT" && just --dry-run eval some-case 2>&1)"
   assert_contains "just eval passes an empty findings path as its own argument" "--findings '' --confirm-model-call" "$dry"
-  assert_contains "just gates checks catalog freshness, as CI does" "gen-skill-catalog.sh" "$(cd "$KIT" && just --dry-run gates 2>&1)"
+  assert_contains "just gates checks catalog freshness, as CI does" "mastergauge skill-catalog" "$(cd "$KIT" && just --dry-run gates 2>&1)"
 else
   ts_skip "justfile recipes" "just not available"
 fi

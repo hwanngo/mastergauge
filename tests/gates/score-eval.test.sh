@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gate: scripts/score-eval.sh turns a findings file plus an answer key into a verdict.
+# Gate: `mastergauge score-eval` turns a findings file plus an answer key into a verdict.
 # It is the only part of the eval system that runs in the hermetic suite — it takes text in and
 # prints numbers out, with no model and no network.
 set -uo pipefail
@@ -7,8 +7,13 @@ set -uo pipefail
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
-SCORER="$KIT/scripts/score-eval.sh"
+BUILD="$(mktemp -d)"
+trap 'rm -rf "$BUILD"' EXIT
+SCORER="$BUILD/mastergauge"
+build_mastergauge "score-eval" "$SCORER"
 FIXTURES="$KIT/tests/fixtures"
 
 assert_fixture() {
@@ -24,7 +29,7 @@ score() { # <fixture-dir> -> sets SCORE_RC, SCORE_OUT
     SCORE_OUT="FIXTURE MISSING: $d"
     return 0
   fi
-  SCORE_OUT="$(bash "$SCORER" "$d/answer-key.txt" "$d/findings.txt" 2>&1)"
+  SCORE_OUT="$("$SCORER" score-eval "$d/answer-key.txt" "$d/findings.txt" 2>&1)"
   SCORE_RC=$?
 }
 
@@ -46,7 +51,7 @@ assert_contains "and says so explicitly" "verdict FAIL" "$SCORE_OUT"
 TMP="$(mktemp -d)"
 : >"$TMP/empty-key.txt"
 : >"$TMP/no-findings.txt"
-VAC_OUT="$(bash "$SCORER" "$TMP/empty-key.txt" "$TMP/no-findings.txt" 2>&1)"
+VAC_OUT="$("$SCORER" score-eval "$TMP/empty-key.txt" "$TMP/no-findings.txt" 2>&1)"
 VAC_RC=$?
 rm -rf "$TMP"
 assert_eq "an answer key with zero required entries fails instead of passing vacuously" "1" "$VAC_RC"
@@ -98,7 +103,7 @@ assert_fixture "score-eval-floors/answer-key.txt" "score-eval-floors/findings-ex
 score_meta() { # <answer-key> <findings> <meta> -> sets SCORE_RC, SCORE_OUT
   local key="$FIXTURES/score-eval-floors/$1" findings="$FIXTURES/score-eval-floors/$2" \
     meta="$FIXTURES/score-eval-floors/$3"
-  SCORE_OUT="$(bash "$SCORER" "$key" "$findings" --meta "$meta" 2>&1)"
+  SCORE_OUT="$("$SCORER" score-eval "$key" "$findings" --meta "$meta" 2>&1)"
   SCORE_RC=$?
 }
 
@@ -124,7 +129,7 @@ assert_contains "it names the shortfall" "matched 1 of 2 required" "$SCORE_OUT"
 assert_contains "and the verdict is FAIL" "verdict FAIL" "$SCORE_OUT"
 
 # A --meta file with a non-numeric floor is a caller error, not a silent fallback to the legacy
-# rule: score-eval.sh must refuse loudly rather than guess what the case author meant.
+# rule: score-eval must refuse loudly rather than guess what the case author meant.
 score_meta "answer-key.txt" "findings-extra.txt" "meta-malformed.txt"
 assert_eq "a non-numeric floor exits 2 rather than silently falling back" "2" "$SCORE_RC"
 assert_contains "and names which floor is malformed" "max_unmatched" "$SCORE_OUT"
@@ -159,7 +164,7 @@ assert_fixture "score-eval-polarity/answer-key.txt" "score-eval-polarity/finding
 
 pol() { # <findings-file> -> sets SCORE_RC, SCORE_OUT
   local d="$FIXTURES/score-eval-polarity"
-  SCORE_OUT="$(bash "$SCORER" "$d/answer-key.txt" "$d/$1" 2>&1)"
+  SCORE_OUT="$("$SCORER" score-eval "$d/answer-key.txt" "$d/$1" 2>&1)"
   SCORE_RC=$?
 }
 
@@ -175,20 +180,20 @@ assert_contains "and lands in unmatched, where a human can adjudicate it" "unmat
 assert_contains "and the verdict is FAIL" "verdict FAIL" "$SCORE_OUT"
 
 # --- DEGENERATE ENTRIES: a key whose recall could never fail is a caller error, not a 100% --------
-# Both shapes shipped in this repo's own answer keys (see scripts/check-evals.sh, which gates them),
+# Both shapes shipped in this repo's own answer keys (see `mastergauge check-evals`, which gates them),
 # and both produced `recall 100 / verdict PASS` on findings that said nothing about the defect.
 assert_fixture "score-eval-degenerate/answer-key-empty-needle.txt" \
   "score-eval-degenerate/answer-key-needle-in-path.txt" "score-eval-degenerate/findings.txt"
 
 deg() { # <answer-key-file> -> sets SCORE_RC, SCORE_OUT
   local d="$FIXTURES/score-eval-degenerate"
-  SCORE_OUT="$(bash "$SCORER" "$d/$1" "$d/findings.txt" 2>&1)"
+  SCORE_OUT="$("$SCORER" score-eval "$d/$1" "$d/findings.txt" 2>&1)"
   SCORE_RC=$?
 }
 
 deg "answer-key-empty-needle.txt"
 assert_eq "an empty substring exits 2 instead of scoring 100%" "2" "$SCORE_RC"
-assert_contains "and says what is wrong with it" "EMPTY substring" "$SCORE_OUT"
+assert_contains "and says what is wrong with it" "empty substring" "$SCORE_OUT"
 case "$SCORE_OUT" in
 *"verdict PASS"*) DEG_VERDICT="PASS printed" ;;
 *) DEG_VERDICT="no PASS printed" ;;
@@ -200,7 +205,7 @@ assert_eq "a substring contained in its own path exits 2" "2" "$SCORE_RC"
 assert_contains "and says why it measures nothing" "contained in its own path" "$SCORE_OUT"
 
 # A --meta flag naming a file that does not exist on disk is likewise a loud, specific failure.
-NOMETA_OUT="$(bash "$SCORER" "$FIXTURES/score-eval-floors/answer-key.txt" \
+NOMETA_OUT="$("$SCORER" score-eval "$FIXTURES/score-eval-floors/answer-key.txt" \
   "$FIXTURES/score-eval-floors/findings-extra.txt" --meta "$FIXTURES/score-eval-floors/does-not-exist.txt" 2>&1)"
 NOMETA_RC=$?
 assert_eq "a --meta file that does not exist exits 2" "2" "$NOMETA_RC"
@@ -208,13 +213,13 @@ assert_contains "and says no such file" "no such file" "$NOMETA_OUT"
 
 # --- decoys: a plausible non-defect the agent must NOT report --------------------------------------
 D="$(mktemp -d)"
-trap 'rm -rf "$D"' EXIT
+trap 'rm -rf "$BUILD" "$D"' EXIT
 printf '%s\n' 'required|a.py|secret' 'optional|b.py|style' 'decoy|b.py|old syntax' >"$D/key"
 printf 'agent: x\nmin_recall: 100\nmax_unmatched: 3\n' >"$D/meta"
 decoy_run() { # <findings text> -> sets SCORE_RC, SCORE_OUT
   printf '%s\n' "$1" >"$D/findings"
   SCORE_RC=0
-  SCORE_OUT="$(bash "$SCORER" "$D/key" "$D/findings" --meta "$D/meta" 2>&1)" || SCORE_RC=$?
+  SCORE_OUT="$("$SCORER" score-eval "$D/key" "$D/findings" --meta "$D/meta" 2>&1)" || SCORE_RC=$?
 }
 decoy_run 'a.py: secret'
 assert_eq "decoys: a run that reports none passes" "0" "$SCORE_RC"
@@ -229,7 +234,7 @@ decoy_run $'a.py: secret\nb.py: old syntax, no action needed'
 assert_eq "decoys: clearing one explicitly is not reporting it" "0" "$SCORE_RC"
 printf 'a.py: secret\nb.py: old syntax\n' >"$D/findings"
 SCORE_RC=0
-bash "$SCORER" "$D/key" "$D/findings" >/dev/null 2>&1 || SCORE_RC=$?
+"$SCORER" score-eval "$D/key" "$D/findings" >/dev/null 2>&1 || SCORE_RC=$?
 assert_eq "decoys: they fail a run without --meta too" "1" "$SCORE_RC"
 
 ts_report

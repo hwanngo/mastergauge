@@ -3,12 +3,15 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 
 	"github.com/hwanngo/mastergauge/internal/adopt"
+	"github.com/hwanngo/mastergauge/internal/evals"
+	"github.com/hwanngo/mastergauge/internal/kitlint"
 	"github.com/hwanngo/mastergauge/internal/kitsync"
 	"github.com/hwanngo/mastergauge/internal/linkcheck"
 )
@@ -32,6 +35,18 @@ const usage = `usage: mastergauge <command>
       --kit DIR              the kit (default: the one vendored in the repo)
       --print-diverge FILE   print the entry that declares FILE as intentionally different
   --version
+
+For the kit's own repo, from its top folder:
+
+  check-skills [name]  check skills/ against the Agent Skills spec and the kit's template
+  check-agents         check agents/
+  check-standards [doc]
+                       check standards/ against the document template
+  check-skill-quality  warn about descriptions that choose badly
+  check-evals          check the eval cases under evals/cases/
+  skill-catalog        print skills/CATALOG.md
+  score-eval KEY FINDINGS [--meta FILE]
+                       score an agent's findings against an answer key
 `
 
 // Exit codes: the check found something wrong, or it could not run at all.
@@ -66,6 +81,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		ok, err = checkLinks(rest, stdout)
 	case "check-sync":
 		ok, err = checkSync(rest, stdout)
+	case "check-skills", "check-agents", "check-standards", "check-skill-quality", "check-evals", "skill-catalog":
+		ok, err = checkKit(command, rest, stdout)
+	case "score-eval":
+		ok, err = scoreEval(rest, stdout)
 	default:
 		err = fmt.Errorf("unknown command %q, see mastergauge --help", command)
 	}
@@ -148,4 +167,57 @@ func checkSync(args []string, w io.Writer) (bool, error) {
 	}
 
 	return checker.Run()
+}
+
+// checkKit runs one of the checks of the kit's own files, on the current directory.
+func checkKit(command string, args []string, w io.Writer) (bool, error) {
+	kit, only := os.DirFS("."), ""
+	maxArgs := 0
+	if command == "check-skills" || command == "check-standards" {
+		maxArgs = 1
+	}
+	if len(args) > maxArgs {
+		return false, fmt.Errorf("%s: unexpected argument %q", command, args[maxArgs])
+	}
+	if len(args) > 0 {
+		only = args[0]
+	}
+
+	switch command {
+	case "check-skills":
+		return kitlint.Skills(kit, only, w)
+	case "check-agents":
+		return kitlint.Agents(kit, w)
+	case "check-standards":
+		return kitlint.Standards(kit, only, w)
+	case "check-skill-quality":
+		return kitlint.SkillQuality(kit, w)
+	case "check-evals":
+		return evals.Check(kit, w)
+	default:
+		return true, kitlint.Catalog(kit, w)
+	}
+}
+
+func scoreEval(args []string, w io.Writer) (bool, error) {
+	const usage = "usage: mastergauge score-eval <answer-key> <findings> [--meta <meta.txt>]"
+	var files []string
+	meta := ""
+	for i := 0; i < len(args); i++ {
+		if args[i] != "--meta" {
+			files = append(files, args[i])
+
+			continue
+		}
+		if i++; i == len(args) {
+			return false, errors.New("score-eval: --meta needs a value")
+		}
+		meta = args[i]
+	}
+	const wanted = 2
+	if len(files) != wanted {
+		return false, errors.New(usage)
+	}
+
+	return evals.Score(files[0], files[1], meta, w)
 }

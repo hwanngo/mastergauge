@@ -69,33 +69,37 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
       - name: Validate SKILL.md files
-        run: bash scripts/check-skills.sh
+        run: go run ./cmd/mastergauge check-skills
 
       - name: Validate standards docs
-        run: bash scripts/check-standards.sh
+        run: go run ./cmd/mastergauge check-standards
 
       # agents/ is agent-facing surface with the same failure modes as skills/ — an unparseable
       # description silently costs the definition its routing trigger. Gated from the commit that
       # introduced it, not later: every capability this kit shipped ungated has rotted.
       - name: Validate agent definitions
-        run: bash scripts/check-agents.sh
+        run: go run ./cmd/mastergauge check-agents
 
       - name: Skill description quality (advisory)
-        run: bash scripts/check-skill-quality.sh
+        run: go run ./cmd/mastergauge check-skill-quality
 
-      # evals/ is the case format check-evals.sh gates: every case under evals/cases/ must be
+      # evals/ is the case format check-evals gates: every case under evals/cases/ must be
       # well-formed, and every defect its answer key claims must really be present in its fixture
       # repo — the phantom check that stops a case from rotting silently. Gated from the commit
       # that introduced it, same as agents/ above.
       - name: Validate eval cases
-        run: bash scripts/check-evals.sh
+        run: go run ./cmd/mastergauge check-evals
 
       - name: Skills catalog is up to date
         run: |
-          bash scripts/gen-skill-catalog.sh >/tmp/catalog.md
+          go run ./cmd/mastergauge skill-catalog >/tmp/catalog.md
           diff -q /tmp/catalog.md skills/CATALOG.md \
-            || { echo "skills/CATALOG.md is stale — run: bash scripts/gen-skill-catalog.sh > skills/CATALOG.md"; exit 1; }
+            || { echo "skills/CATALOG.md is stale — run: just skill-catalog"; exit 1; }
 
       # The kit self-adopts (.mastergauge.toml at the root), so its own drift gate has to run here
       # too — self-adoption that only `just ci` verifies locally is theatre. Last in the job: the

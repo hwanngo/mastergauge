@@ -16,7 +16,7 @@ not as a summary of what it does.
 | [`adoption-doctor.md`](adoption-doctor.md) | An adopting repo's installed toolchain needs to be proven to actually work, not just be present: can it commit, does `just lint` pass fresh, does `just fmt` leave `.mastergauge/` alone, do `AGENTS.md` links resolve, can the installed gates fail. Reports which real, previously-shipped defect class it reproduces. |
 | [`guardrail-redteam.md`](guardrail-redteam.md) | The `block-secrets.sh`/`guard-bash.sh` PreToolUse guards need adversarial testing — after a change to either hook, before a release that claims the guards still hold, or to check a specific bypass idea. Attacks a scratch copy using the hooks' own source as the map, and reports every attempt with its verbatim input and real decision. |
 | [`drift-watcher.md`](drift-watcher.md) | A scheduled sweep for standards docs whose claims have gone stale, run with no doc named in advance. Triages every doc under `standards/` for staleness signals, verifies the candidates it flags against a primary source (or the repo itself, for a repo-internal claim), and reports a risk-ranked list — routing any heavily-flagged doc to `currency-researcher` for a full audit. |
-| [`eval-runner.md`](eval-runner.md) | The eval suite needs to be run and checked for regressions — after an `agents/*.md` change, or on a schedule. Drives `check-evals.sh`/`run-eval.sh`/`score-eval.sh` across every case, states which cases produced evidence and which were skipped and why, and reports a regression verdict against `evals/BASELINE.md`. |
+| [`eval-runner.md`](eval-runner.md) | The eval suite needs to be run and checked for regressions — after an `agents/*.md` change, or on a schedule. Drives `check-evals`/`run-eval.sh`/`score-eval` across every case, states which cases produced evidence and which were skipped and why, and reports a regression verdict against `evals/BASELINE.md`. |
 
 All six are **read-only reporters**. None edits the repo, case, or standard it examines: the
 auditor, the doctor, the red-teamer, the watcher and the runner each produce findings a human turns
@@ -26,7 +26,7 @@ product, and they change through review.
 
 ## The gate
 
-[`scripts/check-agents.sh`](../scripts/check-agents.sh) validates every definition here on each
+`mastergauge check-agents` validates every definition here on each
 `just gates` / CI run: frontmatter parses, `name` matches the filename, `description` is loadable
 YAML and trigger-phrased, `tools`/`model` are well-formed, the body is a real system prompt that
 routes to a `standards/*.md` doc, and every `*.md` pointer resolves inside the repo. Zero agents

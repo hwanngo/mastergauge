@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gate: scripts/check-skills.sh must parse its inputs, not grep at them.
+# Gate: `mastergauge check-skills` must parse its inputs, not grep at them.
 #
 # The audit's findings, one fixture each:
 #   * it tested the '^use ' trigger requirement against the RAW frontmatter value, so a correctly
@@ -36,25 +36,15 @@
 #      verdict should carry, so neither "non-zero" nor "0" is ever accepted on its own.
 set -uo pipefail
 
-# The kit-only gates carry a POSITIONAL scope guard: they refuse to run when their own root is named
-# `.mastergauge` or when its PARENT is a git work tree, because from there a green verdict would
-# describe the kit instead of the caller's repo (see any check-*.sh header). This file relocates the
-# gate into a temp tree by design, so if `TMPDIR` happens to sit inside a git repository — a
-# perfectly ordinary setup — every relocated row would fail with "refusing to run" instead of
-# exercising the behaviour under test. `MASTERGAUGE_ALLOW_NESTED=1` is the escape hatch the guard
-# itself documents for exactly this case, and it is set here rather than left to the environment.
-# The guard's own behaviour is NOT weakened by this: tests/gates/gate-scope-guard.test.sh sets the
-# variable explicitly per row (defaulting to 0), so it still proves both the refusal and the hatch.
-export MASTERGAUGE_ALLOW_NESTED=1
-
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
-GATE="$KIT/scripts/check-skills.sh"
 FIXTURES="$KIT/tests/fixtures"
 
-# Hard rule 4: self-skip only for genuine tool absence, never for anything check-skills.sh itself
+# Hard rule 4: self-skip only for genuine tool absence, never for anything check-skills itself
 # does — tests/run.sh exits on failures only, so a skip on the behaviour under test would read as
 # green while leaving it unverified.
 if ! command -v mktemp >/dev/null 2>&1; then
@@ -64,8 +54,14 @@ if ! command -v mktemp >/dev/null 2>&1; then
 fi
 
 WORK=""
-cleanup() { [ -n "$WORK" ] && rm -rf "$WORK"; }
+BUILD="$(mktemp -d)"
+cleanup() {
+  [ -n "$WORK" ] && rm -rf "$WORK"
+  rm -rf "$BUILD"
+}
 trap cleanup EXIT
+GATE="$BUILD/mastergauge"
+build_mastergauge "check-skills" "$GATE"
 
 # assert_fixture <fixture> <file>... — precondition row: every listed file must be on disk before
 # the row that follows means anything. Name every file whose absence would change the verdict, not
@@ -83,11 +79,7 @@ assert_fixture() {
 
 # run_gate <fixture-name> [builder-fn] — copies tests/fixtures/<fixture-name> into a fresh tmp tree,
 # optionally calls <builder-fn> "<tree>" to materialise files that cannot sensibly be committed
-# (here: a target placed OUTSIDE the scanned repo), installs a copy of the real gate at
-# <tree>/scripts/check-skills.sh (mirroring how an adopting repo carries its own copy, per
-# scripts/init.sh), runs it from <tree>, and leaves GATE_RC / GATE_OUT set.
-# The gate cd's to its own repo root, so the empty-tree case only means anything when the SCRIPT is
-# relocated into an empty tree — cd'ing the shell alone would still scan mastergauge itself.
+# (here: a target placed OUTSIDE the scanned repo), runs the gate there, and leaves GATE_RC / GATE_OUT set.
 GATE_RC=0
 GATE_OUT=""
 run_gate() {
@@ -112,10 +104,9 @@ run_gate() {
   mkdir -p "$WORK/repo"
   cp -R "$FIXTURES/$fixture/." "$WORK/repo/"
   if [ -n "$builder" ]; then "$builder" "$WORK/repo"; fi
-  mkdir -p "$WORK/repo/scripts"
-  cp "$GATE" "$WORK/repo/scripts/check-skills.sh"
+  mkdir -p "$WORK/repo"
   GATE_RC=0
-  GATE_OUT="$(cd "$WORK/repo" && bash scripts/check-skills.sh 2>&1)" || GATE_RC=$?
+  GATE_OUT="$(cd "$WORK/repo" && "$GATE" check-skills 2>&1)" || GATE_RC=$?
   rm -rf "$WORK"
   WORK=""
 }

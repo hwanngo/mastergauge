@@ -8,6 +8,15 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 
 ## [Unreleased]
 
+### Changed
+
+- **The kit's own gates are Go commands.** `check-skills.sh`, `check-agents.sh`, `check-standards.sh`,
+  `check-skill-quality.sh`, `check-evals.sh`, `score-eval.sh` and `gen-skill-catalog.sh` are gone; run
+  `mastergauge check-skills` and so on, and `mastergauge skill-catalog` for the last. They read the current
+  directory, so they no longer refuse to run from a vendored kit, and `MASTERGAUGE_ALLOW_NESTED` is gone.
+- **`templates/justfile`**: `lint-skills` and `skill-catalog` call the `mastergauge` command, and are
+  skipped where it is not installed.
+
 ## [0.3.0] — 2026-12-25
 
 **Adopters:** the kit has a new name; follow "the kit is now called mastergauge" below first.

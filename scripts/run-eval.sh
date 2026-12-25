@@ -72,7 +72,7 @@ echo "agent: $AGENT"
 echo "repo:  $DIR/repo"
 echo
 echo "Run the $AGENT agent against $DIR/repo, write one finding per line to a file, then:"
-echo "  bash scripts/score-eval.sh $DIR/answer-key.txt <that-file> --meta $DIR/meta.txt"
+echo "  go run ./cmd/mastergauge score-eval $DIR/answer-key.txt <that-file> --meta $DIR/meta.txt"
 
 # A findings path that was GIVEN but cannot be read is a failure, never a silent skip.
 #
@@ -96,6 +96,6 @@ if [ -n "$FINDINGS" ]; then
     exit 2
   fi
   echo
-  bash scripts/score-eval.sh "$DIR/answer-key.txt" "$FINDINGS" --meta "$DIR/meta.txt"
+  go run ./cmd/mastergauge score-eval "$DIR/answer-key.txt" "$FINDINGS" --meta "$DIR/meta.txt"
   exit $?
 fi

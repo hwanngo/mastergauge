@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gate: scripts/check-standards.sh. One file, one harness, two findings — they share a gate, a
+# Gate: `mastergauge check-standards`. One file, one harness, two findings — they share a gate, a
 # fixture root and a run_gate, and were only ever separate because the round that found the second
 # one was scoped to adding files rather than editing them.
 #
@@ -16,7 +16,7 @@
 # FINDING 2 — generation scaffolding that leaks into a committed standards doc: a bare '<tag>' /
 # '</tag>' line sitting in prose, outside every code fence. standards/platform/terraform.md ended
 # with a literal closing 'content' tag and a literal closing 'invoke' tag, outside any fence, on
-# the last two lines of the file. Commit 9e700f1 added exactly this rule to check-skills.sh and
+# the last two lines of the file. Commit 9e700f1 added exactly this rule to check-skills and
 # fixed the skills/ side; the standards/ side had no such rule, so the same defect class sat in
 # the flagship IaC doc unnoticed.
 #
@@ -32,10 +32,7 @@
 # closing script tag two lines later reads as prose — the gate then fires on a legitimate file.
 #
 # Each fixture under tests/fixtures/standards-* is a minimal tree with exactly one property under
-# test. We exercise the real scripts/check-standards.sh by copying it into each fixture's own
-# scripts/ dir and running it from there — the gate self-locates with
-# `cd "$(dirname "${BASH_SOURCE[0]}")/.."`, so merely cd-ing this shell into a fixture would
-# silently scan the REAL repo instead and every measurement would be wrong.
+# test.
 #
 # EVERY row below is guarded two ways, for the reason spelled out in check-links.test.sh:
 #   1. assert_fixture states, as its own assertion, which files the row depends on. run_gate copies
@@ -48,25 +45,15 @@
 #      verdict should carry, so "non-zero" is never accepted on its own.
 set -uo pipefail
 
-# The kit-only gates carry a POSITIONAL scope guard: they refuse to run when their own root is named
-# `.mastergauge` or when its PARENT is a git work tree, because from there a green verdict would
-# describe the kit instead of the caller's repo (see any check-*.sh header). This file relocates the
-# gate into a temp tree by design, so if `TMPDIR` happens to sit inside a git repository — a
-# perfectly ordinary setup — every relocated row would fail with "refusing to run" instead of
-# exercising the behaviour under test. `MASTERGAUGE_ALLOW_NESTED=1` is the escape hatch the guard
-# itself documents for exactly this case, and it is set here rather than left to the environment.
-# The guard's own behaviour is NOT weakened by this: tests/gates/gate-scope-guard.test.sh sets the
-# variable explicitly per row (defaulting to 0), so it still proves both the refusal and the hatch.
-export MASTERGAUGE_ALLOW_NESTED=1
-
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
-GATE="$KIT/scripts/check-standards.sh"
 FIXTURES="$KIT/tests/fixtures"
 
-# Hard rule 4: self-skip only for genuine tool absence, never for anything check-standards.sh does.
+# Hard rule 4: self-skip only for genuine tool absence, never for anything check-standards does.
 if ! command -v mktemp >/dev/null 2>&1; then
   ts_skip "check-standards" "mktemp not available"
   ts_report
@@ -74,8 +61,14 @@ if ! command -v mktemp >/dev/null 2>&1; then
 fi
 
 WORK=""
-cleanup() { [ -n "$WORK" ] && rm -rf "$WORK"; }
+BUILD="$(mktemp -d)"
+cleanup() {
+  [ -n "$WORK" ] && rm -rf "$WORK"
+  rm -rf "$BUILD"
+}
 trap cleanup EXIT
+GATE="$BUILD/mastergauge"
+build_mastergauge "check-standards" "$GATE"
 
 # Every bare-tag literal this file needs — in the fixture it builds AND in the messages it asserts
 # on — is assembled from these fragments at runtime. Writing one as a literal would put the exact
@@ -99,9 +92,7 @@ assert_fixture() {
 }
 
 # run_gate <fixture-name> [builder-fn] — copies tests/fixtures/<fixture-name> into a fresh tmp tree,
-# optionally calls <builder-fn> "<tree>", installs a copy of the real gate at
-# <tree>/scripts/check-standards.sh (mirroring how an adopting repo carries its own copy, per
-# scripts/init.sh), runs it from <tree>, and leaves GATE_RC / GATE_OUT set.
+# optionally calls <builder-fn> "<tree>", runs the gate there, and leaves GATE_RC / GATE_OUT set.
 GATE_RC=0
 GATE_OUT=""
 run_gate() {
@@ -121,10 +112,9 @@ run_gate() {
   mkdir -p "$WORK/repo"
   cp -R "$FIXTURES/$fixture/." "$WORK/repo/"
   if [ -n "$builder" ]; then "$builder" "$WORK/repo"; fi
-  mkdir -p "$WORK/repo/scripts"
-  cp "$GATE" "$WORK/repo/scripts/check-standards.sh"
+  mkdir -p "$WORK/repo"
   GATE_RC=0
-  GATE_OUT="$(cd "$WORK/repo" && bash scripts/check-standards.sh 2>&1 </dev/null)" || GATE_RC=$?
+  GATE_OUT="$(cd "$WORK/repo" && "$GATE" check-standards 2>&1 </dev/null)" || GATE_RC=$?
   rm -rf "$WORK"
   WORK=""
 }
@@ -268,9 +258,9 @@ for f in "$KIT/standards/frameworks/svelte.md" "$KIT/standards/frameworks/vue.md
   fi
 done
 assert_eq "the four real docs still contain the tag lines this rule must not flag" "0" "$real_hits"
-assert_eq "real repo: check-standards.sh passes on the kit's own standards tree" "0" \
+assert_eq "real repo: check-standards passes on the kit's own standards tree" "0" \
   "$(
-    cd "$KIT" && bash scripts/check-standards.sh >/dev/null 2>&1
+    cd "$KIT" && "$GATE" check-standards >/dev/null 2>&1
     echo $?
   )"
 

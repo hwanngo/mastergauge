@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Gate: every committed evals/cases/<id>/reference-findings.txt still scores a PASS against its
-# case's answer-key.txt and meta.txt floors, through the CURRENT scripts/score-eval.sh.
+# case's answer-key.txt and meta.txt floors, through the CURRENT `mastergauge score-eval`.
 #
 # WHY THIS IS IN THE BLOCKING SUITE. This replay is deterministic, offline, hermetic and takes
 # milliseconds — but it used to exist only in the weekly .github/workflows/eval.yml. `just ci` and PR
-# CI ran only check-evals.sh, which reads a key's `sev` and `path` and never its substring. So a
+# CI ran only check-evals, which reads a key's `sev` and `path` and never its substring. So a
 # one-character answer-key edit landed green and surfaced up to seven days later, in a scheduled job
 # nobody watches. Reproduced before this file existed: mutating
-# `required|justfile|vendored kit` to `…|vendored kits` left check-evals.sh at rc=0,
+# `required|justfile|vendored kit` to `…|vendored kits` left check-evals at rc=0,
 # tests/gates/check-evals.test.sh at rc=0 and tests/gates/run-eval-guard.test.sh at
 # `TS_TALLY 12 0 0`, while the replay scored `matched 1 of 2 / recall 50 / verdict FAIL`. This branch
 # shipped TWO coincidental-match answer-key bugs (3c8669e, c1fa915) — precisely what this catches.
@@ -27,11 +27,14 @@ set -uo pipefail
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
-SCORER="$KIT/scripts/score-eval.sh"
+BUILD="$(mktemp -d)"
+trap 'rm -rf "$BUILD"' EXIT
+SCORER="$BUILD/mastergauge"
+build_mastergauge "score-eval" "$SCORER"
 CASES="$KIT/evals/cases"
-
-assert_eq "the scorer exists" "yes" "$([ -f "$SCORER" ] && echo yes || echo no)"
 
 scored=0
 for case_dir in "$CASES"/*/; do
@@ -46,7 +49,7 @@ for case_dir in "$CASES"/*/; do
       "both present" "key=$([ -f "$key" ] && echo yes || echo no) meta=$([ -f "$meta" ] && echo yes || echo no)"
     continue
   fi
-  out="$(bash "$SCORER" "$key" "$findings" --meta "$meta" 2>&1)"
+  out="$("$SCORER" score-eval "$key" "$findings" --meta "$meta" 2>&1)"
   rc=$?
   scored=$((scored + 1))
   assert_eq "$id: committed reference findings still score a PASS (rc)" "0" "$rc"
@@ -75,7 +78,7 @@ else
   if [ ! -f "$CTRL_KEY" ]; then
     ts_skip "replay negative control" "evals/cases/stale-claims/answer-key.txt absent"
   else
-    CTRL_OUT="$(bash "$SCORER" "$CTRL_KEY" "$CTRL" --meta "$CASES/stale-claims/meta.txt" 2>&1)"
+    CTRL_OUT="$("$SCORER" score-eval "$CTRL_KEY" "$CTRL" --meta "$CASES/stale-claims/meta.txt" 2>&1)"
     CTRL_RC=$?
     assert_eq "control: findings that match no entry fail the same replay" "1" "$CTRL_RC"
     assert_contains "control: and the verdict is FAIL" "verdict FAIL" "$CTRL_OUT"

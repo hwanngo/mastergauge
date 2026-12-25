@@ -81,20 +81,20 @@ ci: lint test build
 
 # audit this repo's own skills + standards docs
 lint-skills:
-    if [ -f scripts/check-skills.sh ]; then bash scripts/check-skills.sh; else echo "skip: scripts/check-skills.sh not present"; fi
-    if [ -f scripts/check-standards.sh ]; then bash scripts/check-standards.sh; else echo "skip: scripts/check-standards.sh not present"; fi
-    if [ -f scripts/check-skill-quality.sh ]; then bash scripts/check-skill-quality.sh; else echo "skip: scripts/check-skill-quality.sh not present"; fi
+    #!/usr/bin/env bash
+    set -uo pipefail
+    command -v mastergauge >/dev/null 2>&1 || { echo "skip: mastergauge is not installed"; exit 0; }
+    if [ ! -d skills ]; then echo "skip: no skills/ directory"; else mastergauge check-skills && mastergauge check-skill-quality || exit 1; fi
+    if [ ! -d standards ]; then echo "skip: no standards/ directory"; else mastergauge check-standards; fi
 
 # regenerate the skills catalog (machine index) from frontmatter
 skill-catalog:
     #!/usr/bin/env bash
     set -uo pipefail
-    if [ ! -f scripts/gen-skill-catalog.sh ]; then echo "skip: scripts/gen-skill-catalog.sh not present"; exit 0; fi
-    # Generate to a temp file, then move. Redirecting straight into skills/CATALOG.md truncates it
-    # before the generator runs, so a failed run would leave the committed catalog empty — and an
-    # empty catalog is exactly what a regenerate-and-diff freshness check cannot tell apart from a
-    # repo that legitimately has no skills.
-    bash scripts/gen-skill-catalog.sh >skills/CATALOG.md.tmp || { rm -f skills/CATALOG.md.tmp; exit 1; }
+    command -v mastergauge >/dev/null 2>&1 || { echo "skip: mastergauge is not installed"; exit 0; }
+    # By way of a temp file: redirecting straight into skills/CATALOG.md empties it before the
+    # generator runs, so a failed run would leave the committed catalog empty.
+    mastergauge skill-catalog >skills/CATALOG.md.tmp || { rm -f skills/CATALOG.md.tmp; exit 1; }
     mv skills/CATALOG.md.tmp skills/CATALOG.md
 
 # lint this repo's shell: syntax, then shellcheck, then shfmt — the `shell` CI job in

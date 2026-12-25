@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bump-version — set the kit version everywhere it's pinned, in one shot: the VERSION file, every
-# skill's metadata.version, the SKILL template, and the plugin manifest. Keeps check-skills.sh's
+# skill's metadata.version, the SKILL template, and the plugin manifest. Keeps check-skills'
 # "metadata.version == repo VERSION" gate satisfied so a release is one command, not 60 edits.
 #   usage: ./scripts/bump-version.sh X.Y.Z
 # See standards/practices/collaboration.md (releases). `set -euo pipefail`: abort on any error.
@@ -52,7 +52,7 @@ done
 if [ -f skills/CATALOG.md ]; then
   catalog_tmp="$(mktemp)"
   trap 'rm -f "$catalog_tmp"' EXIT
-  bash scripts/gen-skill-catalog.sh >"$catalog_tmp"
+  go run ./cmd/mastergauge skill-catalog >"$catalog_tmp"
   mv "$catalog_tmp" skills/CATALOG.md
   trap - EXIT
   catalog_note=", skills/CATALOG.md"

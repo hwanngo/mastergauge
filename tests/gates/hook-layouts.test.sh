@@ -10,6 +10,8 @@ set -uo pipefail
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
 
 for t in git jq; do
@@ -23,7 +25,6 @@ TMP="$(cd -P "$(mktemp -d)" && pwd)"
 trap 'rm -rf "$TMP"' EXIT
 export TMPDIR="$TMP/tmp"
 mkdir "$TMPDIR"
-unset MASTERGAUGE_ALLOW_NESTED
 
 newrepo() {
   mkdir -p "$1"
@@ -80,8 +81,8 @@ assert_contains "so is a new file" "just ci" "$(nudge Stop)"
 # --- audit-touched --------------------------------------------------------------------------------
 mkaudit() { # mkaudit <dir> — a repo that ships the auditor and one malformed standard
   newrepo "$1"
-  mkdir -p "$1/scripts" "$1/standards/practices"
-  cp "$KIT/scripts/check-standards.sh" "$1/scripts/"
+  mkdir -p "$1/standards/practices"
+  add_mastergauge_source "$1"
   printf 'no title here\n' >"$1/standards/practices/bad.md"
 }
 mkaudit "$TMP/plain"

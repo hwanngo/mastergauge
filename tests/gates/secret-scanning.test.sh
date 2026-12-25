@@ -61,7 +61,7 @@ trap cleanup EXIT
 #   job    the named job's block, verbatim
 #   count  how many `run: |` blocks the named job has
 #   body   the n-th (1-based) `run: |` block of the named job, dedented to column 0
-# Pure awk, for the reason check-skills.sh/check-standards.sh are: a test needing jq/yq/python is a
+# Pure awk: a test needing jq/yq/python is a
 # test that silently skips on the machine that lacks it. The job is a parameter with a default
 # rather than an environment override — a `JOB=other wf ...` prefix would leak past the call in
 # bash and silently repoint every later invocation.

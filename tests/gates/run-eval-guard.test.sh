@@ -53,9 +53,9 @@ assert_contains "and explains why rather than failing silently" "needs a model c
 run_runner --case adopter-broken-toolchain --confirm-model-call
 assert_eq "with the flag, it proceeds" "0" "$RUN_RC"
 assert_contains "and names the target agent" "agent: adoption-doctor" "$RUN_OUT"
-assert_contains "and hands off the exact scoring command" "score-eval.sh" "$RUN_OUT"
+assert_contains "and hands off the exact scoring command" "mastergauge score-eval" "$RUN_OUT"
 
-# And once a findings file exists, it scores it via score-eval.sh rather than re-implementing the
+# And once a findings file exists, it scores it via score-eval rather than re-implementing the
 # scoring contract itself.
 TMP="$(mktemp -d 2>/dev/null || true)"
 if [ -z "$TMP" ] || [ ! -d "$TMP" ]; then
@@ -74,7 +74,7 @@ else
   run_runner --case adopter-broken-toolchain \
     --findings "$CASE_DIR/reference-findings.txt" --confirm-model-call
   assert_eq "the case's committed reference findings score a pass through the runner" "0" "$RUN_RC"
-  assert_contains "and the score-eval.sh verdict is echoed through" "verdict PASS" "$RUN_OUT"
+  assert_contains "and the score-eval verdict is echoed through" "verdict PASS" "$RUN_OUT"
   assert_contains "and it is the scorer's real recall line, not a synthesised one" \
     "matched 2 of 2 required" "$RUN_OUT"
 
@@ -93,7 +93,7 @@ else
   # print the hand-off text, so this must NOT be swept up by the check above.
   run_runner --case adopter-broken-toolchain --findings "" --confirm-model-call
   assert_eq "an empty --findings is the hand-off-only path and still exits 0" "0" "$RUN_RC"
-  assert_contains "and prints the hand-off command" "score-eval.sh" "$RUN_OUT"
+  assert_contains "and prints the hand-off command" "mastergauge score-eval" "$RUN_OUT"
 fi
 
 # A dangling flag (no value) must fail fast, not hang. `shift 2` silently no-ops when only one
@@ -132,7 +132,7 @@ assert_eq "this file is the ONLY test that references the model-dependent runner
 
 # 2. The exemption is only safe while the runner it exempts cannot actually reach a model or the
 #    network — which is true today (it prints a hand-off and delegates to the hermetic
-#    scripts/score-eval.sh) but is exactly what run-eval.sh's stated purpose invites someone to
+#    `mastergauge score-eval`) but is exactly what run-eval.sh's stated purpose invites someone to
 #    change. So that safety is now ASSERTED rather than assumed: the runner must contain none of the
 #    commands that could reach outside this machine. A commit that gives the runner a model call
 #    fails THIS row, in this file, and is forced to restructure the behavioural rows above (drive a

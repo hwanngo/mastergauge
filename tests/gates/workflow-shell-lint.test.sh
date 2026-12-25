@@ -60,7 +60,7 @@ trap cleanup EXIT
 #   count  how many `run: |` blocks the named job has
 #   body   the n-th (1-based) `run: |` block of the named job, dedented to column 0
 #   all    every `run: |` block in the file, dedented, separated by a `#--- block N ---` marker
-# Pure awk, for the reason check-skills.sh/check-standards.sh are: a test needing jq/yq/python is a
+# Pure awk: a test needing jq/yq/python is a
 # test that silently skips on the machine that lacks it.
 wf() {
   awk -v job="${3:-$JOB}" -v mode="$1" -v want="${2:-0}" '

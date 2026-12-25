@@ -50,7 +50,7 @@ trap cleanup EXIT
 #   job    the named job's block, verbatim (header line excluded)
 #   body   the named job's `run: |` block(s), dedented to column 0 — the text bash actually runs
 #   count  how many `run: |` blocks the named job has
-# Pure awk on purpose: check-skills.sh/check-standards.sh already establish that the kit's gates
+# Pure awk on purpose: check-skills/check-standards already establish that the kit's gates
 # parse their own YAML without a jq/yq/ruby/python dependency, and a test that needs an extra
 # interpreter is a test that silently skips on the machine that lacks it.
 wf() {

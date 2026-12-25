@@ -7,11 +7,11 @@ name: Evals
 # three (see justfile's `eval` recipe comment and evals/README.md's "Hermetic vs. model-dependent"
 # split), so that half of the eval system never runs from a PR-blocking gate. A weekly schedule
 # catches the two things that CAN rot between releases without a model call: an eval case's shape
-# (scripts/check-evals.sh), and whether the scorer and the answer key still agree with each other on
-# a fixed, previously-recorded run (scripts/score-eval.sh replayed below).
+# (`mastergauge check-evals`), and whether the scorer and the answer key still agree with each other on
+# a fixed, previously-recorded run (`mastergauge score-eval` replayed below).
 #
 # THIS JOB IS NO LONGER THE ONLY PLACE EITHER OF THOSE RUNS, and must not be relied on as such.
-# Both are also in the blocking suite: check-evals.sh via `just gates`, and the replay below via
+# Both are also in the blocking suite: check-evals via `just gates`, and the replay below via
 # tests/gates/reference-findings-replay.test.sh under `just test`. That is deliberate — the replay is
 # deterministic, offline and takes milliseconds, so keeping it weekly-only meant a one-character
 # answer-key edit landed green and surfaced up to seven days later, here, in a scheduled job nobody
@@ -45,7 +45,7 @@ concurrency:
 
 jobs:
   evals:
-    name: Eval gates (check-evals.sh + score-eval.sh replay)
+    name: Eval gates (check-evals + score-eval replay)
     runs-on: ubuntu-latest
     steps:
       - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -55,15 +55,19 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
       # Real, non-vacuous work: validates every case's shape, runs the phantom check (an
       # answer-key entry claiming a defect the fixture doesn't have), and the leak check (a repo/
       # that gives away its own provenance to the agent under test). Exits 1 on zero cases — see
       # the script's own comments — so this step cannot go quietly green on an empty evals/cases/.
-      - name: Validate eval cases (check-evals.sh)
-        run: bash scripts/check-evals.sh
+      - name: Validate eval cases (check-evals)
+        run: go run ./cmd/mastergauge check-evals
 
       # Scores every committed evals/cases/*/reference-findings.txt against its case's
-      # answer-key.txt via scripts/score-eval.sh --meta. NO MODEL IS CALLED HERE — see this file's
+      # answer-key.txt via `mastergauge score-eval` --meta. NO MODEL IS CALLED HERE — see this file's
       # header comment and evals/README.md for exactly what a PASS below does and does not prove.
       #
       # Vacuity guard: a case directory carrying no reference-findings.txt is skipped (not every
@@ -71,7 +75,7 @@ jobs:
       # whole FAILS if it scored zero cases. A scheduled job that silently scored nothing would be
       # the exact failure mode this kit exists to eliminate, and would report a confident green
       # while checking nothing.
-      - name: Replay committed reference findings through score-eval.sh
+      - name: Replay committed reference findings through score-eval
         run: |
           set -eu
           scored=0
@@ -82,7 +86,7 @@ jobs:
             findings="${case_dir}reference-findings.txt"
             [ -f "$findings" ] || continue
             echo "::group::${id}"
-            if bash scripts/score-eval.sh "${case_dir}answer-key.txt" "$findings" --meta "${case_dir}meta.txt"; then
+            if go run ./cmd/mastergauge score-eval "${case_dir}answer-key.txt" "$findings" --meta "${case_dir}meta.txt"; then
               echo "${id}: scorer/answer-key replay PASSed against the committed reference findings"
             else
               echo "${id}: scorer/answer-key replay FAILed — see verdict above" >&2

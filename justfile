@@ -50,13 +50,13 @@ lint:
 
 # the standards/skills/link gates
 gates:
-    bash scripts/check-standards.sh
-    bash scripts/check-skills.sh
-    bash scripts/check-agents.sh
+    go run ./cmd/mastergauge check-standards
+    go run ./cmd/mastergauge check-skills
+    go run ./cmd/mastergauge check-agents
     go run ./cmd/mastergauge check-links
-    bash scripts/check-skill-quality.sh
-    bash scripts/check-evals.sh
-    bash scripts/gen-skill-catalog.sh | diff - skills/CATALOG.md
+    go run ./cmd/mastergauge check-skill-quality
+    go run ./cmd/mastergauge check-evals
+    go run ./cmd/mastergauge skill-catalog | diff - skills/CATALOG.md
     go run ./cmd/mastergauge check-sync
 
 ci: lint test gates go-gates
@@ -91,3 +91,10 @@ diff-decisions baseline:
       case "$p" in *.sh) git show "{{ baseline }}:$p" >"$tmp/lib/${p##*/}" ;; esac
     done
     bash tests/tools/diff-decisions.sh "$tmp/guard-bash.sh" hooks/guard-bash.sh
+
+# By way of a temp file, so that a malformed skill cannot leave the catalog empty.
+
+# regenerate skills/CATALOG.md
+skill-catalog:
+    go run ./cmd/mastergauge skill-catalog >skills/CATALOG.md.tmp || { rm -f skills/CATALOG.md.tmp; exit 1; }
+    mv skills/CATALOG.md.tmp skills/CATALOG.md

@@ -36,7 +36,7 @@ from a known-good baseline instead of drift.
 | [`skills/`](skills/README.md) | AI-agent skill wrappers ([Agent Skills](https://agentskills.io) spec) that surface the right standard at the right time |
 | [`templates/`](templates/) | Config files `init.sh` copies in, each under its conventional destination name — the template is stored undotted: `templates/golangci.yml` → `.golangci.yml`, `templates/pre-commit-config.yaml` → `.pre-commit-config.yaml`, `templates/nvmrc` → `.nvmrc`; `biome.json` and `justfile` keep their name. ruff is configured by merging `templates/pyproject-snippet.toml`, not by a file of its own |
 | [`hooks/`](hooks/README.md) | Opt-in Claude Code agent hooks that enforce the standards at runtime (`init.sh --with-hooks`) |
-| [`scripts/`](scripts/README.md) | `bootstrap.sh`/`init.sh` (adopt) and `check-sync.sh` (the drift gate an adopter runs), plus `check-{agents,links,skill-quality,skills,standards}.sh` — **the kit's own CI gates, not adopter gates** ([why](#which-scripts-you-run-and-which-you-dont)) — `gen-skill-catalog.sh`, `bump-version.sh` |
+| [`scripts/`](scripts/README.md) | `bootstrap.sh`/`init.sh` (adopt) and `check-sync.sh` (the drift gate an adopter runs), plus the scripts that release the kit. The gates that check the kit itself are Go commands, listed there too |
 | [`docs/`](docs/adr/0001-go-for-blocking-agent-hooks.md) | ADRs, plus the Go hook port's [design](docs/blocking-hooks-go-design.md), [plan](docs/blocking-hooks-go-plan.md) and [measured decision differential](docs/blocking-hooks-go-phase1-flips.md) — the ledger to read before trusting `cmd/mastergauge-hook` in place of the bash guards |
 | [`AGENTS.md`](AGENTS.md) | Tool-agnostic instructions any AI agent reads first |
 
@@ -125,22 +125,16 @@ toward the next one. Stay in sync as the
 kit evolves with `./.mastergauge/scripts/check-sync.sh` (wire it into CI); read
 [`CHANGELOG.md`](CHANGELOG.md) when bumping the pinned version.
 
-### Which scripts you run, and which you don't
-
-`.mastergauge/scripts/` holds two different kinds of script, and running the wrong kind gives you a
-confident green about a repo that was never scanned:
+### Which scripts you run
 
 | From your repo | What it does |
 |---|---|
 | `./.mastergauge/scripts/init.sh` | applies the kit to your repo (idempotent; re-run after bumping the pin) |
-| `./.mastergauge/scripts/check-sync.sh` | **the adopter-facing gate** — is your copy still in sync with the pinned kit? Wire this into CI |
+| `./.mastergauge/scripts/check-sync.sh` | is your copy still in sync with the pinned kit? Wire this into CI |
 | `just ci` | your repo's own gates, installed by `init.sh` |
 
-`check-agents.sh`, `check-skill-quality.sh`, `check-skills.sh` and
-`check-standards.sh` are **mastergauge's own CI gates**. They audit the kit's skills, standards and
-docs, and by design they always scan the repository they live in. Run from your repo they would
-therefore report on the *kit's* files and never open yours — so they now **refuse** with exit 2
-instead of printing a pass. They are not gates you are missing; your equivalents are `just ci`.
+The kit's own checks (`mastergauge check-skills`, `check-agents`, `check-standards` and the like) read the
+folder you run them in, and are of use to you only if your repo has skills, agents or standards of its own.
 
 ### Claude Code: skills, agents and hooks
 
@@ -208,8 +202,8 @@ line), then `just eval <case-id> <findings-file>` to score them against the answ
 means calling a model: not hermetic, not offline, not deterministic — and `tests/run.sh` (what
 `just ci` runs) has to stay all three, the same way a unit-test suite can't depend on a live network
 call. The deterministic half of the eval system *is* in `just ci`, precisely:
-`scripts/check-evals.sh` runs in `just gates` (it checks each case's shape and phantom-checks its
-answer key), and `scripts/score-eval.sh` runs in `just test` — through
+`mastergauge check-evals` runs in `just gates` (it checks each case's shape and phantom-checks its
+answer key), and `mastergauge score-eval` runs in `just test` — through
 `tests/gates/score-eval.test.sh` and through `tests/gates/reference-findings-replay.test.sh`, which
 replays every case's committed `reference-findings.txt` (a frozen, dated, named-model run) against its
 answer key. Neither ever touches a model. `.github/workflows/eval.yml` runs the same two things

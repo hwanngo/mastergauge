@@ -94,7 +94,7 @@ declared_levels() {
 
 # checklist_items <doc> — print "<line> <marker> <text>" for every checklist item, where <marker> is
 # the bold token opening the item or "-" when there is none. Fenced code is stripped first (the two
-# fence markers tracked INDEPENDENTLY, as scripts/check-standards.sh does, so a '~~~' line shown
+# fence markers tracked INDEPENDENTLY, as `mastergauge check-standards` does, so a '~~~' line shown
 # inside a backtick block cannot close it): a '- [ ] …' line inside a fence is sample text, not a
 # checklist item, and counting it would make this gate demand a marker on documentation.
 #

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gate: scripts/check-skill-quality.sh is ADVISORY, and has to say so.
+# Gate: `mastergauge check-skill-quality` is ADVISORY, and has to say so.
 #
 # Verified before this file was written, not assumed: on this repo it exits 0 while printing 28
 # "WARN:" lines. Warn-only is INTENDED — the script's own header says "Always exits 0", scripts/
@@ -20,22 +20,12 @@
 # warning, so it exits non-zero.
 set -uo pipefail
 
-# The kit-only gates carry a POSITIONAL scope guard: they refuse to run when their own root is named
-# `.mastergauge` or when its PARENT is a git work tree, because from there a green verdict would
-# describe the kit instead of the caller's repo (see any check-*.sh header). This file relocates the
-# gate into a temp tree by design, so if `TMPDIR` happens to sit inside a git repository — a
-# perfectly ordinary setup — every relocated row would fail with "refusing to run" instead of
-# exercising the behaviour under test. `MASTERGAUGE_ALLOW_NESTED=1` is the escape hatch the guard
-# itself documents for exactly this case, and it is set here rather than left to the environment.
-# The guard's own behaviour is NOT weakened by this: tests/gates/gate-scope-guard.test.sh sets the
-# variable explicitly per row (defaulting to 0), so it still proves both the refusal and the hatch.
-export MASTERGAUGE_ALLOW_NESTED=1
-
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
-GATE="$KIT/scripts/check-skill-quality.sh"
 FIXTURES="$KIT/tests/fixtures"
 
 if ! command -v mktemp >/dev/null 2>&1; then
@@ -45,8 +35,14 @@ if ! command -v mktemp >/dev/null 2>&1; then
 fi
 
 WORK=""
-cleanup() { [ -n "$WORK" ] && rm -rf "$WORK"; }
+BUILD="$(mktemp -d)"
+cleanup() {
+  [ -n "$WORK" ] && rm -rf "$WORK"
+  rm -rf "$BUILD"
+}
 trap cleanup EXIT
+GATE="$BUILD/mastergauge"
+build_mastergauge "check-skill-quality" "$GATE"
 
 assert_fixture() {
   local fixture="$1" state="complete" missing="" f
@@ -73,11 +69,10 @@ run_gate() {
     GATE_OUT="mktemp -d failed"
     return 0
   fi
-  mkdir -p "$WORK/repo/scripts"
+  mkdir -p "$WORK/repo"
   cp -R "$FIXTURES/$fixture/." "$WORK/repo/"
-  cp "$GATE" "$WORK/repo/scripts/check-skill-quality.sh"
   GATE_RC=0
-  GATE_OUT="$(cd "$WORK/repo" && bash scripts/check-skill-quality.sh 2>&1 </dev/null)" || GATE_RC=$?
+  GATE_OUT="$(cd "$WORK/repo" && "$GATE" check-skill-quality 2>&1 </dev/null)" || GATE_RC=$?
   rm -rf "$WORK"
   WORK=""
 }

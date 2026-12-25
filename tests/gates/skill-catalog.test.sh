@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gate: scripts/gen-skill-catalog.sh must never fail silently, and must never drop a skill from the
+# Gate: `mastergauge skill-catalog` must never fail silently, and must never drop a skill from the
 # body while still counting it in the header.
 #
 # The audit's finding, reproduced before this file was written: the generator exits 0 normally (80
@@ -19,42 +19,34 @@
 # practices design`: a skill in any other domain is counted in the header's "index of all N skills"
 # and then silently omitted from the body.
 #
-# Fixtures are exercised by copying the real generator into each fixture's own scripts/ dir and
-# running it from there — the generator self-locates with `cd "$(dirname "${BASH_SOURCE[0]}")/.."`,
-# so cd-ing this shell into a fixture would silently read the REAL skills/ instead.
-#
 # EVERY row is guarded by an assert_fixture precondition AND an assert_contains on the specific
 # message, because a deleted fixture leaves an empty tree, which now also exits non-zero — the same
 # verdict for entirely the wrong reason.
 set -uo pipefail
 
-# The kit-only gates carry a POSITIONAL scope guard: they refuse to run when their own root is named
-# `.mastergauge` or when its PARENT is a git work tree, because from there a green verdict would
-# describe the kit instead of the caller's repo (see any check-*.sh header). This file relocates the
-# gate into a temp tree by design, so if `TMPDIR` happens to sit inside a git repository — a
-# perfectly ordinary setup — every relocated row would fail with "refusing to run" instead of
-# exercising the behaviour under test. `MASTERGAUGE_ALLOW_NESTED=1` is the escape hatch the guard
-# itself documents for exactly this case, and it is set here rather than left to the environment.
-# The guard's own behaviour is NOT weakened by this: tests/gates/gate-scope-guard.test.sh sets the
-# variable explicitly per row (defaulting to 0), so it still proves both the refusal and the hatch.
-export MASTERGAUGE_ALLOW_NESTED=1
-
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
-GATE="$KIT/scripts/gen-skill-catalog.sh"
 FIXTURES="$KIT/tests/fixtures"
 
 if ! command -v mktemp >/dev/null 2>&1; then
-  ts_skip "gen-skill-catalog" "mktemp not available"
+  ts_skip "skill-catalog" "mktemp not available"
   ts_report
   exit 0
 fi
 
 WORK=""
-cleanup() { [ -n "$WORK" ] && rm -rf "$WORK"; }
+BUILD="$(mktemp -d)"
+cleanup() {
+  [ -n "$WORK" ] && rm -rf "$WORK"
+  rm -rf "$BUILD"
+}
 trap cleanup EXIT
+GATE="$BUILD/mastergauge"
+build_mastergauge "skill-catalog" "$GATE"
 
 assert_fixture() {
   local fixture="$1" state="complete" missing="" f
@@ -87,11 +79,10 @@ run_gen() {
     GEN_ERR="mktemp -d failed"
     return 0
   fi
-  mkdir -p "$WORK/repo/scripts"
+  mkdir -p "$WORK/repo"
   cp -R "$FIXTURES/$fixture/." "$WORK/repo/"
-  cp "$GATE" "$WORK/repo/scripts/gen-skill-catalog.sh"
   GEN_RC=0
-  GEN_OUT="$(cd "$WORK/repo" && bash scripts/gen-skill-catalog.sh 2>"$WORK/err" </dev/null)" || GEN_RC=$?
+  GEN_OUT="$(cd "$WORK/repo" && "$GATE" skill-catalog 2>"$WORK/err" </dev/null)" || GEN_RC=$?
   GEN_ERR="$(cat "$WORK/err")"
   rm -rf "$WORK"
   WORK=""

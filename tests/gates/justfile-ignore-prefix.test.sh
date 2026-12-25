@@ -230,39 +230,45 @@ just_in() {
   JUST_OUT="$(just --justfile "$REPO/justfile" --working-directory "$REPO" "$1" 2>&1)" || JUST_RC=$?
 }
 
-# A failing gate script must fail the recipe — and the lines before it must have run, proving the
-# recipe did not abort early for an unrelated reason.
-mkdir -p "$REPO/scripts"
-printf '#!/usr/bin/env bash\necho RAN-SKILLS\n' >"$REPO/scripts/check-skills.sh"
-printf '#!/usr/bin/env bash\necho RAN-STANDARDS\n' >"$REPO/scripts/check-standards.sh"
-printf '#!/usr/bin/env bash\necho RAN-QUALITY\nexit 1\n' >"$REPO/scripts/check-skill-quality.sh"
-just_in lint-skills
-assert_eq "installed lint-skills: a failing gate script fails the recipe" "nonzero" "$(nonzero "$JUST_RC")"
-assert_contains "installed lint-skills: the first gate line really ran" "RAN-SKILLS" "$JUST_OUT"
-assert_contains "installed lint-skills: the second gate line really ran" "RAN-STANDARDS" "$JUST_OUT"
-assert_contains "installed lint-skills: the failing gate line really ran" "RAN-QUALITY" "$JUST_OUT"
+# A failing check must fail the recipe, and the ones before it must have run, proving the recipe did not
+# stop early for an unrelated reason. A stub stands in for the command: only the recipe is under test.
+STUB="$WORK/stub"
+mkdir -p "$STUB" "$REPO/skills" "$REPO/standards"
+stub_command() { # <check that fails, or nothing>
+  # shellcheck disable=SC2016 # $1 is for the stub to expand
+  printf '#!/bin/sh\necho "RAN $1"\n[ "$1" != "%s" ]\n' "$1" >"$STUB/mastergauge"
+  chmod +x "$STUB/mastergauge"
+}
+OLD_PATH="$PATH"
+PATH="$STUB:$PATH"
+for failing in check-skills check-skill-quality check-standards; do
+  stub_command "$failing"
+  just_in lint-skills
+  assert_eq "installed lint-skills: a failing $failing fails the recipe" "nonzero" "$(nonzero "$JUST_RC")"
+  assert_contains "installed lint-skills: $failing really ran" "RAN $failing" "$JUST_OUT"
+done
 
-# Control for the row above: the same failing script behind a `-` prefix. If this exits 0 while the
-# row above exits non-zero, the difference is the prefix and nothing else.
-printf 'demo:\n    -bash scripts/check-skill-quality.sh\n    @echo REACHED\n' >"$WORK/dash.justfile"
+# Control for the rows above: the same failing check behind a `-` prefix. If this exits 0 while they
+# exit non-zero, the difference is the prefix and nothing else.
+printf 'demo:\n    -mastergauge check-standards\n    @echo REACHED\n' >"$WORK/dash.justfile"
 DASH_RC=0
 DASH_OUT="$(just --justfile "$WORK/dash.justfile" --working-directory "$REPO" demo 2>&1)" || DASH_RC=$?
 assert_eq "control: behind a '-' prefix the identical failure is swallowed" "0" "$DASH_RC"
 assert_contains "control: ...and the recipe carries on past it" "REACHED" "$DASH_OUT"
 
-# Control: all gates pass -> recipe passes. Without this the row above is satisfied by a recipe that
-# always fails.
-printf '#!/usr/bin/env bash\necho RAN-QUALITY\n' >"$REPO/scripts/check-skill-quality.sh"
+# Control: every check passes -> the recipe passes. Without this the rows above are satisfied by a
+# recipe that always fails.
+stub_command ""
 just_in lint-skills
-assert_eq "installed lint-skills: all gates passing exits 0" "0" "$JUST_RC"
-assert_contains "installed lint-skills: ...having really run them" "RAN-QUALITY" "$JUST_OUT"
+assert_eq "installed lint-skills: all checks passing exits 0" "0" "$JUST_RC"
+assert_contains "installed lint-skills: ...having really run them" "RAN check-standards" "$JUST_OUT"
 
-# The promise the `-` was standing in for: in a repo that carries none of these scripts the recipe
-# is a no-op, and says so rather than failing on a missing file.
-rm -rf "$REPO/scripts"
+# In a repo with no skills or standards of its own the recipe does nothing, and says so.
+rmdir "$REPO/skills" "$REPO/standards"
 just_in lint-skills
-assert_eq "installed lint-skills: no scripts/ dir at all exits 0" "0" "$JUST_RC"
-assert_contains "installed lint-skills: ...and names what it skipped" "skip: scripts/check-skills.sh not present" "$JUST_OUT"
+assert_eq "installed lint-skills: nothing to check exits 0" "0" "$JUST_RC"
+assert_contains "installed lint-skills: ...and names what it skipped" "skip: no skills/ directory" "$JUST_OUT"
+PATH="$OLD_PATH"
 
 # Same shape for the shell recipes, which globbed hooks/*.sh scripts/*.sh unguarded.
 just_in lint-shell

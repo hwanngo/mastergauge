@@ -37,5 +37,5 @@ per-skill index with full descriptions lives in [`CATALOG.md`](CATALOG.md).
 
 Every `SKILL.md` follows one template (`templates/SKILL.md`): frontmatter (`name` == dir,
 `description` with a "Use when…" trigger) → `Full standard:` pointer → `## Always` (required, first)
-→ one or more domain-specific sections → `## Done`. CI validates this via [`scripts/check-skills.sh`](../scripts/).
+→ one or more domain-specific sections → `## Done`. CI validates this via `mastergauge check-skills`.
 When you change a standard, update its skill in the same PR so they don't drift.

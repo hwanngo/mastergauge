@@ -1,14 +1,6 @@
 #!/usr/bin/env bash
-# Gate: scripts/check-evals.sh must catch a phantom defect — an answer key that claims a defect its
+# Gate: `mastergauge check-evals` must catch a phantom defect — an answer key that claims a defect its
 # fixture repo no longer contains — and must never certify an empty case set.
-#
-# The gate is self-locating (`cd "$(dirname "${BASH_SOURCE[0]}")/.."`), same as check-agents.sh,
-# check-skills.sh and check-links: it always scans the repo it physically lives in. Running it
-# FROM a fixture directory (rather than moving the script INTO that directory first) would still
-# scan the KIT, not the fixture, and every row below would pass no matter what the fixture
-# contained — the exact trap this campaign's own comments warn was made twice before. So, as with
-# check-agents.test.sh and check-links.test.sh, run_gate installs a COPY of the real gate inside
-# each fixture tree (at <tree>/scripts/check-evals.sh) and runs it from there.
 #
 # Each tests/fixtures/evals-* tree is a full repo shape: agents/<name>.md for the case's meta.txt
 # to resolve, plus evals/cases/<id>/{meta.txt,answer-key.txt,repo/**}.
@@ -23,25 +15,15 @@
 #      verdict should carry, so neither "non-zero" nor "0" is ever accepted on its own.
 set -uo pipefail
 
-# The kit-only gates carry a POSITIONAL scope guard: they refuse to run when their own root is named
-# `.mastergauge` or when its PARENT is a git work tree, because from there a green verdict would
-# describe the kit instead of the caller's repo (see any check-*.sh header). This file relocates the
-# gate into a temp tree by design, so if `TMPDIR` happens to sit inside a git repository — a
-# perfectly ordinary setup — every relocated row would fail with "refusing to run" instead of
-# exercising the behaviour under test. `MASTERGAUGE_ALLOW_NESTED=1` is the escape hatch the guard
-# itself documents for exactly this case, and it is set here rather than left to the environment.
-# The guard's own behaviour is NOT weakened by this: tests/gates/gate-scope-guard.test.sh sets the
-# variable explicitly per row (defaulting to 0), so it still proves both the refusal and the hatch.
-export MASTERGAUGE_ALLOW_NESTED=1
-
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
-GATE="$KIT/scripts/check-evals.sh"
 FIXTURES="$KIT/tests/fixtures"
 
-# Hard rule 4: self-skip only for genuine tool absence, never for anything check-evals.sh itself
+# Hard rule 4: self-skip only for genuine tool absence, never for anything check-evals itself
 # does — tests/run.sh exits on failures only, so a skip on the behaviour under test would read as
 # green while leaving it unverified.
 if ! command -v mktemp >/dev/null 2>&1; then
@@ -51,8 +33,14 @@ if ! command -v mktemp >/dev/null 2>&1; then
 fi
 
 WORK=""
-cleanup() { [ -n "$WORK" ] && rm -rf "$WORK"; }
+BUILD="$(mktemp -d)"
+cleanup() {
+  [ -n "$WORK" ] && rm -rf "$WORK"
+  rm -rf "$BUILD"
+}
 trap cleanup EXIT
+GATE="$BUILD/mastergauge"
+build_mastergauge "check-evals" "$GATE"
 
 # assert_fixture <file>... — every listed path is relative to $FIXTURES. A missing file fails this
 # row by name, before the run_gate row that depends on it is asked to mean anything.
@@ -62,11 +50,7 @@ assert_fixture() {
   assert_eq "fixture present:$*" "" "$missing"
 }
 
-# run_gate <fixture-name> — copies tests/fixtures/<fixture-name> into a fresh tmp tree, installs a
-# copy of the real gate at <tree>/scripts/check-evals.sh (mirroring how an adopting repo carries its
-# own copy, per scripts/init.sh), runs it from <tree>, and leaves GATE_RC / GATE_OUT set.
-# The gate cd's to its own repo root, so the empty-tree case only means anything when the SCRIPT is
-# relocated into an empty tree — cd'ing the shell alone would still scan mastergauge itself.
+# run_gate <fixture-name> — copies tests/fixtures/<fixture-name> into a fresh tmp tree, runs the gate there, and leaves GATE_RC / GATE_OUT set.
 GATE_RC=0
 GATE_OUT=""
 run_gate() {
@@ -94,10 +78,9 @@ run_gate() {
   fi
   mkdir -p "$WORK/repo"
   cp -R "$FIXTURES/$fixture/." "$WORK/repo/"
-  mkdir -p "$WORK/repo/scripts"
-  cp "$GATE" "$WORK/repo/scripts/check-evals.sh"
+  mkdir -p "$WORK/repo"
   GATE_RC=0
-  GATE_OUT="$(cd "$WORK/repo" && bash scripts/check-evals.sh 2>&1)" || GATE_RC=$?
+  GATE_OUT="$(cd "$WORK/repo" && "$GATE" check-evals 2>&1)" || GATE_RC=$?
   rm -rf "$WORK"
   WORK=""
 }
@@ -135,7 +118,7 @@ assert_contains "and says so" "No eval cases found" "$GATE_OUT"
 
 # `read` returns non-zero on an answer key's final line when the file is not newline-terminated
 # (ordinary for a hand-written file), even though it still populates the fields from that line.
-# Without the `|| [ -n "$sev" ]` guard scripts/check-evals.sh carries, the last entry is silently
+# Without the `|| [ -n "$sev" ]` guard `mastergauge check-evals` carries, the last entry is silently
 # dropped from the loop — so a phantom defect sitting on the file's last line would never be
 # checked, and the gate would pass vacuously on exactly the case it exists to catch.
 assert_fixture "evals-phantom-no-trailing-newline/agents/demo-agent.md" \
@@ -161,9 +144,9 @@ assert_contains "and names the missing agent file" \
 
 # --- meta.txt must carry numeric score floors --------------------------------------------------
 
-# scripts/score-eval.sh reads min_recall/max_unmatched via its optional --meta argument; this gate
+# `mastergauge score-eval` reads min_recall/max_unmatched via its optional --meta argument; this gate
 # requires them to be present and numeric so a case can never ship without them and silently fall
-# back to score-eval.sh's legacy exact-match rule.
+# back to score-eval's legacy exact-match rule.
 assert_fixture "evals-bad-floor/agents/demo-agent.md" "evals-bad-floor/evals/cases/demo/meta.txt" \
   "evals-bad-floor/evals/cases/demo/answer-key.txt" \
   "evals-bad-floor/evals/cases/demo/repo/src/config.py"
@@ -174,7 +157,7 @@ assert_contains "and names the malformed floor" \
 
 # --- an answer-key entry whose recall could never fail must not ship -----------------------------
 
-# scripts/score-eval.sh matches a finding against an entry by requiring BOTH <path> and <substring>
+# `mastergauge score-eval` matches a finding against an entry by requiring BOTH <path> and <substring>
 # in the line, so two spellings of <substring> make the test unconditional and turn the entry into a
 # guaranteed match: an EMPTY substring, and a substring that is a substring of its own PATH. Both
 # were live in this repo — `required|standards/platform/caching.md|caching.md` shipped in
@@ -254,8 +237,6 @@ else
     rm -rf "$FLOORCHK/tree"
     mkdir -p "$FLOORCHK/tree"
     cp -R "$FIXTURES/evals-good/." "$FLOORCHK/tree/"
-    mkdir -p "$FLOORCHK/tree/scripts"
-    cp "$GATE" "$FLOORCHK/tree/scripts/check-evals.sh"
     {
       echo "agent: demo-agent"
       echo "summary: floor-bounds probe"
@@ -263,7 +244,7 @@ else
       echo "max_unmatched: $2"
     } >"$FLOORCHK/tree/evals/cases/demo/meta.txt"
     GATE_RC=0
-    GATE_OUT="$(cd "$FLOORCHK/tree" && bash scripts/check-evals.sh 2>&1)" || GATE_RC=$?
+    GATE_OUT="$(cd "$FLOORCHK/tree" && "$GATE" check-evals 2>&1)" || GATE_RC=$?
   }
 
   # Control first: an in-bounds pair on the same tree passes, so the two failures below cannot be
@@ -290,8 +271,7 @@ fi
 
 # --- decoys and eval-runner cases ------------------------------------------------------------------
 W="$(mktemp -d)"
-mkdir -p "$W/scripts" "$W/agents" "$W/evals/cases/one/repo"
-cp "$KIT/scripts/check-evals.sh" "$W/scripts/"
+mkdir -p "$W/agents" "$W/evals/cases/one/repo"
 : >"$W/agents/demo-agent.md"
 : >"$W/agents/eval-runner.md"
 printf 'x\n' >"$W/evals/cases/one/repo/a.py"
@@ -300,7 +280,7 @@ mini() { # <agent> <key> <repo note> -> the gate's output, then rc=<n>
   printf 'agent: %s\nmin_recall: 100\nmax_unmatched: 0\n' "$1" >"$W/evals/cases/one/meta.txt"
   printf '%b' "$2" >"$W/evals/cases/one/answer-key.txt"
   printf '%s\n' "$3" >"$W/evals/cases/one/repo/notes.md"
-  bash "$W/scripts/check-evals.sh" 2>&1 || rc=$?
+  (cd "$W" && "$GATE" check-evals 2>&1) || rc=$?
   echo "rc=$rc"
 }
 assert_contains "a decoy naming a real file is accepted" "rc=0" "$(mini demo-agent 'required|a.py|bug\ndecoy|a.py|fine\n' ok)"

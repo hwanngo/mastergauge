@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Gate: scripts/check-agents.sh must PARSE the subagent definitions under agents/, not grep at them.
+# Gate: `mastergauge check-agents` must PARSE the subagent definitions under agents/, not grep at them.
 #
 # Why this file exists before the gate it tests: every capability this kit shipped without a gate
 # has rotted (three standards docs went stale unnoticed; 12 SKILL.md descriptions shipped as
-# unparseable YAML because check-skills.sh grepped at its inputs). agents/ is a new agent-facing
+# unparseable YAML because check-skills grepped at its inputs). agents/ is a new agent-facing
 # surface with exactly the same failure modes, so it gets its executable spec first.
 #
 # The failure classes pinned here, one fixture each — each one already shipped somewhere in this
@@ -34,25 +34,15 @@
 #      verdict should carry, so neither "non-zero" nor "0" is ever accepted on its own.
 set -uo pipefail
 
-# The kit-only gates carry a POSITIONAL scope guard: they refuse to run when their own root is named
-# `.mastergauge` or when its PARENT is a git work tree, because from there a green verdict would
-# describe the kit instead of the caller's repo (see any check-*.sh header). This file relocates the
-# gate into a temp tree by design, so if `TMPDIR` happens to sit inside a git repository — a
-# perfectly ordinary setup — every relocated row would fail with "refusing to run" instead of
-# exercising the behaviour under test. `MASTERGAUGE_ALLOW_NESTED=1` is the escape hatch the guard
-# itself documents for exactly this case, and it is set here rather than left to the environment.
-# The guard's own behaviour is NOT weakened by this: tests/gates/gate-scope-guard.test.sh sets the
-# variable explicitly per row (defaulting to 0), so it still proves both the refusal and the hatch.
-export MASTERGAUGE_ALLOW_NESTED=1
-
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
+# shellcheck disable=SC1091 # as above
+. "$DIR/../lib/mastergauge.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
-GATE="$KIT/scripts/check-agents.sh"
 FIXTURES="$KIT/tests/fixtures"
 
-# Hard rule 4: self-skip only for genuine tool absence, never for anything check-agents.sh itself
+# Hard rule 4: self-skip only for genuine tool absence, never for anything check-agents itself
 # does — tests/run.sh exits on failures only, so a skip on the behaviour under test would read as
 # green while leaving it unverified.
 if ! command -v mktemp >/dev/null 2>&1; then
@@ -62,8 +52,14 @@ if ! command -v mktemp >/dev/null 2>&1; then
 fi
 
 WORK=""
-cleanup() { [ -n "$WORK" ] && rm -rf "$WORK"; }
+BUILD="$(mktemp -d)"
+cleanup() {
+  [ -n "$WORK" ] && rm -rf "$WORK"
+  rm -rf "$BUILD"
+}
 trap cleanup EXIT
+GATE="$BUILD/mastergauge"
+build_mastergauge "check-agents" "$GATE"
 
 # assert_fixture <fixture> <file>... — precondition row: every listed file must be on disk before
 # the row that follows means anything. Name every file whose absence would change the verdict, not
@@ -81,11 +77,7 @@ assert_fixture() {
 
 # run_gate <fixture-name> [builder-fn] — copies tests/fixtures/<fixture-name> into a fresh tmp tree,
 # optionally calls <builder-fn> "<tree>" to materialise files that cannot sensibly be committed
-# (here: a target placed OUTSIDE the scanned repo), installs a copy of the real gate at
-# <tree>/scripts/check-agents.sh (mirroring how an adopting repo carries its own copy, per
-# scripts/init.sh), runs it from <tree>, and leaves GATE_RC / GATE_OUT set.
-# The gate cd's to its own repo root, so the empty-tree case only means anything when the SCRIPT is
-# relocated into an empty tree — cd'ing the shell alone would still scan mastergauge itself.
+# (here: a target placed OUTSIDE the scanned repo), runs the gate there, and leaves GATE_RC / GATE_OUT set.
 GATE_RC=0
 GATE_OUT=""
 run_gate() {
@@ -117,10 +109,9 @@ run_gate() {
   mkdir -p "$WORK/repo"
   cp -R "$FIXTURES/$fixture/." "$WORK/repo/"
   if [ -n "$builder" ]; then "$builder" "$WORK/repo"; fi
-  mkdir -p "$WORK/repo/scripts"
-  cp "$GATE" "$WORK/repo/scripts/check-agents.sh"
+  mkdir -p "$WORK/repo"
   GATE_RC=0
-  GATE_OUT="$(cd "$WORK/repo" && bash scripts/check-agents.sh 2>&1)" || GATE_RC=$?
+  GATE_OUT="$(cd "$WORK/repo" && "$GATE" check-agents 2>&1)" || GATE_RC=$?
   rm -rf "$WORK"
   WORK=""
 }
@@ -250,7 +241,7 @@ assert_eq "frontmatter with no system prompt: exits non-zero" "nonzero" "$(nonze
 assert_contains "empty body: says there is no system prompt" "has no system prompt body" "$GATE_OUT"
 
 # An agent that names no standards doc restates the standards instead of routing to them, which is
-# the drift these agents exist to prevent. Same rule check-skills.sh applies to every SKILL.md.
+# the drift these agents exist to prevent. Same rule check-skills applies to every SKILL.md.
 assert_fixture "agents-no-standards-ref" "agents/demo-auditor.md" "standards/design/resilience.md"
 run_gate "agents-no-standards-ref"
 assert_eq "agent routing to no standards doc: exits non-zero" "nonzero" "$(nonzero)"
@@ -269,7 +260,7 @@ assert_eq "'../design/*.md' pointer resolving nowhere: exits non-zero" "nonzero"
 assert_contains "dead relative pointer: names it" "../design/fixture-dead-pointer.md" "$GATE_OUT"
 
 # The pointer's target EXISTS — one directory above the repo. Resolving it lets a file the repo does
-# not own decide the verdict. Shared with check-skills.sh/check-links via path_escapes_root.
+# not own decide the verdict. Shared with check-skills/check-links via path_escapes_root.
 assert_fixture "agents-pointer-outside-repo" "agents/demo-auditor.md" "standards/design/resilience.md"
 run_gate "agents-pointer-outside-repo" build_outside_repo_target
 assert_eq "pointer resolving above the repo root: exits non-zero" "nonzero" "$(nonzero)"
@@ -325,40 +316,5 @@ run_gate "agents-readme-only"
 assert_eq "directory holding only agents/README.md: exits non-zero" "nonzero" "$(nonzero)"
 assert_contains "README-only directory: says nothing was checked" "nothing to check" "$GATE_OUT"
 assert_eq "README-only directory: claims nothing about agents being valid" "absent" "$(gate_out_has "Validated")"
-
-# --- a broken awk must fail the gate, not silently disable it -------------------------------------
-
-# The frontmatter/body split and the pointer tokeniser both run in awk, inside command substitutions
-# whose failure the caller never sees. With awk broken the tokeniser returns empty and the pointer
-# check certifies a prompt it never read. That is the silent-disable class this campaign treats as
-# P0, so it is pinned here: remove the preflight from scripts/check-agents.sh and this row goes red.
-#
-# awk is shadowed by a stub earlier on PATH rather than removed, because an awk that RUNS and
-# produces wrong output is the case a `command -v` check would miss.
-awk_sabotage_rc() {
-  local dir stub
-  if [ ! -f "$GATE" ]; then
-    printf 'NO GATE\n'
-    return 0
-  fi
-  dir="$(mktemp -d 2>/dev/null || true)"
-  if [ -z "$dir" ] || [ ! -d "$dir" ]; then
-    printf 'NO TMPDIR\n'
-    return 0
-  fi
-  mkdir -p "$dir/repo/scripts"
-  cp "$GATE" "$dir/repo/scripts/check-agents.sh"
-  cp -R "$FIXTURES/agents-known-good/." "$dir/repo/"
-  mkdir -p "$dir/stub"
-  stub="$dir/stub/awk"
-  printf '#!/bin/sh\nexit 2\n' >"$stub"
-  chmod +x "$stub"
-  (cd "$dir/repo" && PATH="$dir/stub:$PATH" bash scripts/check-agents.sh >/dev/null 2>&1)
-  printf '%s\n' "$?"
-  rm -rf "$dir"
-}
-
-SABOTAGE_RC="$(awk_sabotage_rc)"
-assert_eq "broken awk: the gate refuses to certify instead of passing vacuously" "2" "$SABOTAGE_RC"
 
 ts_report

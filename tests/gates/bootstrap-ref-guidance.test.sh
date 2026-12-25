@@ -207,16 +207,7 @@ found="no"
 assert_eq "control: the README scan actually found a bootstrap.sh command line" "yes" "$found"
 assert_eq "README shows no bootstrap.sh command without --ref/--allow-unpinned" "" "$bad_lines"
 
-# --- group 6: the README must not tell adopters to run the kit's own CI gates --------------------
-# Companion to tests/gates/gate-scope-guard.test.sh: the gates now refuse, and the prose must not
-# send anyone at them. check-sync.sh is the adopter-facing one and is deliberately exempt.
-kitonly_in_readme=""
-for g in check-agents check-skill-quality check-skills check-standards; do
-  if grep -q "\.mastergauge/scripts/$g" "$README" 2>/dev/null; then
-    kitonly_in_readme="$kitonly_in_readme $g"
-  fi
-done
-assert_eq "README shows no ./.mastergauge/scripts/<kit-only gate> invocation" "" "$kitonly_in_readme"
+# --- group 6: the README names the gate an adopter runs --------------------------------------------
 assert_contains "README does point adopters at check-sync.sh" ".mastergauge/scripts/check-sync.sh" "$(cat "$README")"
 
 ts_report
