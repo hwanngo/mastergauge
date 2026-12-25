@@ -56,7 +56,7 @@ var fixtureDirs = []string{"/fixtures/", "/testdata/", "/test-fixtures/", "/__fi
 // Either way this runs once per tool invocation, where the copy is not a cost worth distorting an
 // interface for — and it is NOT an immutability guarantee, since Payload.Content is a slice whose
 // backing array the copy shares with the caller.
-func Decide(p hookio.Payload, std string) (string, bool) {
+func Decide(p hookio.Payload, std string) (string, bool) { //nolint:gocritic // copied once per process
 	// `.tool_input.file_path // .tool_input.notebook_path`: NotebookEdit carries the path under
 	// its own key, and a notebook is as writable a place for a key as any source file.
 	path := p.FilePath

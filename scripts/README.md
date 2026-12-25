@@ -12,7 +12,7 @@ own gates are Go, in [`cmd/mastergauge`](../cmd/mastergauge/main.go), as
 | [`init.sh`](init.sh) | Apply the kit to a repo: detect stack, **generate** per-tool pointer files, drop in matching templates + CI, write `.mastergauge.toml`. `--target`/`--dry-run`/`--force`/`--with-hooks`. `mastergauge init` is the same in Go, and `tests/gates/init-go.test.sh` compares the two. | adopters |
 | [`check-sync.sh`](check-sync.sh) | Drift check: compare a repo's pinned version + managed files against the kit, including declared divergences (`--print-diverge DEST` emits a ready-to-paste entry). The kit self-adopts, so it runs this on itself too. | adopters' CI + this repo's CI + `just gates` |
 | [`bump-version.sh`](bump-version.sh) | Set the kit version everywhere at once (VERSION, all skill `metadata.version`, template, plugin, package.json) so the version-consistency gate stays green. `usage: bump-version.sh X.Y.Z` | releases |
-| [`cli.sh`](cli.sh) | The `mastergauge` command of the npm package: `adopt` runs `bootstrap.sh` with the public URL. | adopters |
+| [`cli.sh`](cli.sh) | The `mastergauge` command of the npm package: it runs the prebuilt Go command, and `bootstrap.sh` for `adopt` on a platform without one. | adopters |
 | [`build-binaries.sh`](build-binaries.sh) | Build the Go commands into `prebuilt/` for macOS and Linux, arm64 and amd64. The same commit gives the same bytes anywhere. | `npm pack` and `npm publish` |
 | [`build-plugin-branch.sh`](build-plugin-branch.sh) | Commit the npm package's files, less the binaries, on top of the `plugin` branch and print the commit. Pushes nothing. | the release workflow |
 
@@ -33,8 +33,8 @@ nothing to examine: the count in the output is the check on the check.
 | `score-eval KEY FINDINGS [--meta FILE]` | Score an agent's findings against a case's answer key. |
 | `skill-catalog` | Print [`skills/CATALOG.md`](../skills/CATALOG.md), an index of every skill by domain. `just skill-catalog` writes it, and CI fails when the committed copy is stale. |
 
-`mastergauge init` and `mastergauge check-sync` do what the two scripts do, which stay because an adopter
-may have no Go.
+`mastergauge adopt`, `init` and `check-sync` do what `bootstrap.sh`, `init.sh` and `check-sync.sh` do. The
+scripts stay because an adopter may have no Go; tests compare each pair.
 
 **Convention:** a script that aborts on the first error uses `set -euo pipefail`; one that has to report
 every problem leaves out `-e`. Each script's header says which and why.

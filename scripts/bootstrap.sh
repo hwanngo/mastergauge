@@ -23,6 +23,7 @@ REF=""
 URL=""
 ALLOW_UNPINNED=0
 init_args=()
+DRY_RUN=0
 while [ $# -gt 0 ]; do
   case "$1" in
   --ref)
@@ -42,6 +43,7 @@ while [ $# -gt 0 ]; do
     exit 0
     ;;
   *)
+    if [ "$1" = --dry-run ]; then DRY_RUN=1; fi
     init_args+=("$1") # unknown flag → pass through to init.sh
     shift
     ;;
@@ -84,6 +86,10 @@ cd "$TARGET"
 # directory left at that path previously skipped vendoring silently and then handed init.sh a path
 # that might not even exist.
 if git submodule status -- .mastergauge >/dev/null 2>&1; then
+  if [ "$DRY_RUN" -eq 1 ] && { [ -n "$REF" ] || [ ! -e .mastergauge/scripts/init.sh ]; }; then
+    echo "mastergauge: dry run — would check out .mastergauge${REF:+ at $REF}, then run init.sh"
+    exit 0
+  fi
   # A plain clone of an adopted repo registers the submodule without checking it out.
   if [ ! -e .mastergauge/scripts/init.sh ]; then git submodule update --init -- .mastergauge; fi
   if [ -z "$REF" ]; then
@@ -119,6 +125,10 @@ else
   ref_was_default=0
   if [ -z "$REF" ]; then ref_was_default=1; fi
   ref="${REF:-v$(cat "$KIT/VERSION")}"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "mastergauge: dry run — would vendor $url @ $ref -> .mastergauge, then run init.sh"
+    exit 0
+  fi
   echo "mastergauge: vendoring $url @ $ref -> .mastergauge"
   git submodule add "$url" .mastergauge
   git -C .mastergauge fetch --tags --quiet || true

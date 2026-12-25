@@ -25,7 +25,8 @@ DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
-HOOK="$KIT/hooks/format-touched.sh"
+# format-touched-go.test.sh runs this file on an install that has the Go build beside the hook.
+HOOK="${FORMAT_HOOK:-$KIT/hooks/format-touched.sh}"
 
 if ! command -v jq >/dev/null 2>&1; then
   ts_skip "format-touched" "jq not available"
@@ -179,7 +180,11 @@ mkdir -p "$NOJQ"
 assert_eq "control: jq really is absent from the empty PATH" "" "$(PATH="$NOJQ" command -v jq || true)"
 BASH_BIN="$(command -v bash)"
 nojq_out="$(printf '%s' '{"tool_input":{"file_path":"/tmp/x.py"}}' | PATH="$NOJQ" "$BASH_BIN" "$HOOK" 2>&1)"
-assert_contains "without jq the hook announces it is OFF rather than exiting quietly" "format-touched is OFF" "$nojq_out"
+if [ -z "${FORMAT_HOOK:-}" ]; then
+  assert_contains "without jq the hook announces it is OFF rather than exiting quietly" "format-touched is OFF" "$nojq_out"
+else
+  assert_eq "the Go build needs no jq" "" "$nojq_out"
+fi
 
 # --- documentation: hooks/README.md must describe the behaviour that exists -----------------------
 # The prose was false for as long as the hook was broken, and nothing checked it. These rows are

@@ -21,6 +21,11 @@ var version = "dev"
 
 const usage = `usage: mastergauge <command>
 
+  adopt                vendor the kit in the current git repo at .mastergauge, then apply it
+      --ref REF              the tag, branch or commit to pin (default: this version's tag)
+      --url URL              the kit's git URL
+      --allow-unpinned       take the default branch when the ref does not exist
+      and the options of init, except --target and --kit
   init                 apply the kit to a repo; files that exist are kept
       --target DIR           the repo (default: the current directory)
       --kit DIR              the kit (default: the one vendored in the repo)
@@ -75,6 +80,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, version)
 	case "-h", "--help":
 		fmt.Fprint(stdout, usage)
+	case "adopt":
+		err = adoptKit(rest, stdout)
 	case "init":
 		err = initRepo(rest, stdout)
 	case "check-links":
@@ -101,27 +108,26 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 }
 
+func adoptKit(args []string, w io.Writer) error {
+	src := adopt.Source{}
+	flags, opts := initFlags("adopt")
+	flags.StringVar(&src.Ref, "ref", "", "")
+	flags.StringVar(&src.URL, "url", adopt.PublicKit, "")
+	flags.BoolVar(&src.AllowUnpinned, "allow-unpinned", false, "")
+	if err := parse(flags, args); err != nil {
+		return err
+	}
+	src.Release = "v" + version
+
+	return adopt.Adopt(".", src, opts, w)
+}
+
 func initRepo(args []string, w io.Writer) error {
-	// The npm package's command sets this: the kit a repo vendors has no binaries, the package does.
-	opts := adopt.Options{Prebuilt: os.Getenv("MASTERGAUGE_PREBUILT")}
-	flags := flag.NewFlagSet("init", flag.ContinueOnError)
-	flags.SetOutput(io.Discard) // the error is returned, and the usage is above
+	flags, opts := initFlags("init")
 	flags.StringVar(&opts.Target, "target", "", "")
 	flags.StringVar(&opts.Kit, "kit", "", "")
-	flags.BoolVar(&opts.Force, "force", false, "")
-	flags.BoolVar(&opts.DryRun, "dry-run", false, "")
-	flags.BoolVar(&opts.WithHooks, "with-hooks", false, "")
-	flags.BoolVar(&opts.WithSkills, "with-skills", false, "")
-	flags.Func("skill", "", func(name string) error {
-		opts.Skills = append(opts.Skills, name)
-
-		return nil
-	})
-	if err := flags.Parse(args); err != nil {
-		return fmt.Errorf("init: %w", err)
-	}
-	if flags.NArg() > 0 {
-		return fmt.Errorf("init: unexpected argument %q", flags.Arg(0))
+	if err := parse(flags, args); err != nil {
+		return err
 	}
 	if opts.Target == "" {
 		dir, err := os.Getwd()
@@ -131,7 +137,37 @@ func initRepo(args []string, w io.Writer) error {
 		opts.Target = dir
 	}
 
-	return adopt.Run(&opts, w)
+	return adopt.Run(opts, w)
+}
+
+// initFlags defines the options that init and adopt share.
+func initFlags(command string) (*flag.FlagSet, *adopt.Options) {
+	// The npm package's command sets this: the kit a repo vendors has no binaries, the package does.
+	opts := &adopt.Options{Prebuilt: os.Getenv("MASTERGAUGE_PREBUILT")}
+	flags := flag.NewFlagSet(command, flag.ContinueOnError)
+	flags.BoolVar(&opts.Force, "force", false, "")
+	flags.BoolVar(&opts.DryRun, "dry-run", false, "")
+	flags.BoolVar(&opts.WithHooks, "with-hooks", false, "")
+	flags.BoolVar(&opts.WithSkills, "with-skills", false, "")
+	flags.Func("skill", "", func(name string) error {
+		opts.Skills = append(opts.Skills, name)
+
+		return nil
+	})
+
+	return flags, opts
+}
+
+func parse(flags *flag.FlagSet, args []string) error {
+	flags.SetOutput(io.Discard) // the error is returned, and the usage is above
+	if err := flags.Parse(args); err != nil {
+		return fmt.Errorf("%s: %w", flags.Name(), err)
+	}
+	if flags.NArg() > 0 {
+		return fmt.Errorf("%s: unexpected argument %q", flags.Name(), flags.Arg(0))
+	}
+
+	return nil
 }
 
 func checkLinks(args []string, w io.Writer) (bool, error) {
@@ -147,15 +183,11 @@ func checkLinks(args []string, w io.Writer) (bool, error) {
 
 func checkSync(args []string, w io.Writer) (bool, error) {
 	flags := flag.NewFlagSet("check-sync", flag.ContinueOnError)
-	flags.SetOutput(io.Discard) // the error is returned, and the usage is above
 	target := flags.String("target", ".", "")
 	kit := flags.String("kit", "", "")
 	file := flags.String("print-diverge", "", "")
-	if err := flags.Parse(args); err != nil {
-		return false, fmt.Errorf("check-sync: %w", err)
-	}
-	if flags.NArg() > 0 {
-		return false, fmt.Errorf("check-sync: unexpected argument %q", flags.Arg(0))
+	if err := parse(flags, args); err != nil {
+		return false, err
 	}
 
 	checker, err := kitsync.New(*kit, *target, w)

@@ -2,7 +2,7 @@
 # mastergauge — the command the npm package installs.
 #   usage: pnpm dlx mastergauge adopt [--with-hooks] [--dry-run] [--force] [--ref <ref>]
 #            Run inside the git repo that should follow the standards. Vendors the kit at
-#            .mastergauge/, pinned to this package's version, then runs init.sh with your flags.
+#            .mastergauge/, pinned to this package's version, then applies it with your flags.
 #          pnpm dlx mastergauge init [--with-hooks] [--with-skills] [--skill NAME] [--dry-run] [--force]
 #            Apply the kit again, from the one the repo already vendors.
 #          pnpm dlx mastergauge check-sync [--target DIR] [--print-diverge FILE]
@@ -27,14 +27,16 @@ KIT="$(cd -P "$(dirname "$self")/.." && pwd)"
 
 export MASTERGAUGE_PREBUILT="$KIT/prebuilt" # the vendored kit has no binaries, this package does
 
+bin="$KIT/prebuilt/mastergauge-$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"
+
 case "${1:-}" in
 adopt)
   shift
+  if [ -x "$bin" ]; then exec "$bin" adopt "$@"; fi
   # An npm package has no git remote to derive the URL from; one passed by the caller still wins.
   exec bash "$KIT/scripts/bootstrap.sh" --url https://github.com/hwanngo/mastergauge.git "$@"
   ;;
 init | check-sync | check-links | check-skills | check-agents | check-standards | check-skill-quality | skill-catalog)
-  bin="$KIT/prebuilt/mastergauge-$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"
   if [ ! -x "$bin" ]; then
     echo "mastergauge: no build of $1 for $(uname -sm)" >&2
     exit 2

@@ -113,6 +113,9 @@ price of keeping two implementations until prebuilt binaries exist. The order fr
 
 4. The kit's own gates (done, 2026-12-25): skills, agents, standards, eval cases, the eval scorer and the
    skills catalog. No adopter runs them, so their scripts are deleted.
+5. `adopt` and `format-touched` (done, 2026-12-25). `mastergauge adopt` does what `bootstrap.sh` does, and
+   `mastergauge-hook format-touched` what the hook does. Both scripts stay for the same reason as those in
+   item 3, with tests that compare the versions.
 
 Scripts short enough for shell.md §8 stay in bash.
 

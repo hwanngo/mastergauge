@@ -35,6 +35,8 @@ type Payload struct {
 	Command      string
 	FilePath     string
 	NotebookPath string
+	// SessionID is the session the call belongs to. The guards do not read it.
+	SessionID string
 	// Content holds every non-null .tool_input.content, .new_string, .new_source and
 	// .edits[].new_string, in that order — the order block-secrets.sh's jq expression builds its
 	// views in, so a scan over Content sees the same bytes the bash guard saw.
@@ -48,6 +50,7 @@ type Payload struct {
 // way for an ill-typed value to break an unrelated decode.
 type rawPayload struct {
 	ToolInput json.RawMessage `json:"tool_input"`
+	SessionID json.RawMessage `json:"session_id"`
 }
 
 type rawInput struct {
@@ -82,6 +85,7 @@ func Decode(r io.Reader) (Payload, error) {
 			return p, nil
 		}
 		p.merge(raw.ToolInput)
+		appendLine(&p.SessionID, field(raw.SessionID))
 	}
 }
 
@@ -205,6 +209,28 @@ func Notice(w io.Writer, message string) error {
 	return encode(w, struct {
 		SystemMessage string `json:"systemMessage"`
 	}{message})
+}
+
+// Report writes what a PostToolUse hook has to tell: message for the user, context for the agent. Either
+// may be empty, and with nothing to tell nothing is written.
+func Report(w io.Writer, message, context string) error {
+	type body struct {
+		HookEventName     string `json:"hookEventName"`
+		AdditionalContext string `json:"additionalContext"`
+	}
+	var out struct {
+		SystemMessage      string `json:"systemMessage,omitempty"`
+		HookSpecificOutput *body  `json:"hookSpecificOutput,omitempty"`
+	}
+	if message == "" && context == "" {
+		return nil
+	}
+	out.SystemMessage = message
+	if context != "" {
+		out.HookSpecificOutput = &body{"PostToolUse", context}
+	}
+
+	return encode(w, out)
 }
 
 // encode writes v as one JSON line without HTML escaping, so a reason naming `<` or `&` reads

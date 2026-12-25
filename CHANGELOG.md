@@ -16,6 +16,13 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
   directory, so they no longer refuse to run from a vendored kit, and `MASTERGAUGE_ALLOW_NESTED` is gone.
 - **`templates/justfile`**: `lint-skills` and `skill-catalog` call the `mastergauge` command, and are
   skipped where it is not installed.
+- **`format-touched`** answers from the Go build beside the guards when there is one, and then needs no
+  `jq`. The npm package's `adopt` is Go too. It checks its options before it touches the repo.
+
+### Fixed
+
+- **`bootstrap.sh --dry-run`** added the submodule for real. It now says what it would vendor and stops.
+- **`nudge-ci`** could miss an edit made in the same second as a commit, or remind twice for one edit.
 
 ## [0.3.0] — 2026-12-25
 

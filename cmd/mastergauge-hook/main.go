@@ -1,5 +1,6 @@
 // Command mastergauge-hook is the single binary behind mastergauge's blocking Claude Code
-// PreToolUse hooks. One subcommand per guard; the decision is carried in stdout JSON.
+// PreToolUse hooks, and the hook that formats edited files. One subcommand per hook; the decision is
+// carried in stdout JSON.
 //
 // Every subcommand ALWAYS exits 0 and never writes to stderr. A hook that exits non-zero or
 // chatters on stderr is read by Claude Code as a broken hook, and a broken guard is worse than
@@ -16,6 +17,7 @@ import (
 	"syscall"
 
 	"github.com/hwanngo/mastergauge/internal/blocksecrets"
+	"github.com/hwanngo/mastergauge/internal/formattouched"
 	"github.com/hwanngo/mastergauge/internal/guardbash"
 	"github.com/hwanngo/mastergauge/internal/hookio"
 	"github.com/hwanngo/mastergauge/internal/stdpath"
@@ -79,6 +81,8 @@ func dispatch(args []string, r io.Reader, w io.Writer) {
 		blockSecrets(r, w, stdpath.Resolve(hookDir()))
 	case "guard-bash":
 		guardBash(r, w, stdpath.Resolve(hookDir()))
+	case "format-touched":
+		formatTouched(r, w)
 	default:
 		notice(w, "mastergauge: mastergauge-hook: unknown subcommand "+args[0]+" — the guard is OFF")
 	}
@@ -123,6 +127,21 @@ func guardBash(r io.Reader, w io.Writer, std string) {
 	case message != "":
 		notice(w, message)
 	}
+}
+
+// formatTouched formats the file one Write or Edit has just changed.
+func formatTouched(r io.Reader, w io.Writer) {
+	p, err := hookio.Decode(r)
+	if err != nil {
+		notice(w, "mastergauge: unreadable hook payload — format-touched is OFF")
+		return
+	}
+	path := p.FilePath
+	if path == "" {
+		path = p.NotebookPath
+	}
+	report := formattouched.Run(path, p.SessionID)
+	_ = hookio.Report(w, report.User, report.Agent)
 }
 
 // notice reports a guard that could not act. Its own error is dropped for the same reason

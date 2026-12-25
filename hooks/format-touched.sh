@@ -22,6 +22,12 @@
 # submodule dirties the pin the whole adoption model rests on.
 set -uo pipefail
 
+# Prefer the Go build of this hook, which needs no jq; see the same lines in guard-bash.sh.
+hook_bin="${BASH_SOURCE[0]%/*}/bin/mastergauge-hook"
+if "$hook_bin" --version >/dev/null 2>&1; then
+  exec "$hook_bin" format-touched
+fi
+
 if ! command -v jq >/dev/null 2>&1; then
   printf '%s\n' '{"systemMessage":"mastergauge: jq not installed — format-touched is OFF (nothing was formatted)"}'
   exit 0
