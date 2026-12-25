@@ -167,7 +167,7 @@ Every fixture repo under a case's `repo/` exists to reproduce a real, previously
 a broken pre-commit hook id, a lint recipe that walks a vendored kit it should exclude, and so on.
 Linting or link-checking that content would fail by construction, and "fixing" it to satisfy a
 linter would mean the fixture no longer reproduces the defect it exists to catch. So
-`evals/cases/*/repo/**` is excluded from `scripts/check-links.sh` and from `.markdownlint-cli2.jsonc`
+`evals/cases/*/repo/**` is excluded from `mastergauge check-links` and from `.markdownlint-cli2.jsonc`
 — the two gates in this kit that otherwise walk the whole repo tree looking for markdown and
 internal links. Gates scoped to their own directory (`scripts/check-standards.sh` over `standards/`,
 `scripts/check-skills.sh` over `skills/`, `scripts/check-agents.sh` over `agents/`) never see this

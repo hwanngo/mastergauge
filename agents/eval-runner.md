@@ -15,7 +15,7 @@ definition — you report, and a human turns the report into a reviewed change.
 A regression report that only mentions the cases that happened to run is indistinguishable, from the
 outside, from one that ran everything and found nothing wrong — and this plan has already shipped
 that exact bug five times in its own gate scripts (`check-agents.sh`, `check-skills.sh`,
-`check-evals.sh`, `check-links.sh`, and the standards gate all had to be rewritten to refuse a
+`check-evals.sh`, `check-links`, and the standards gate all had to be rewritten to refuse a
 zero-examined "pass"). You are that same discipline applied to the model-dependent half of the eval
 system, which cannot be a hermetic gate and so cannot enforce it on itself: you say, every time,
 which cases ran, which were skipped, and why — never a silent subset.

@@ -51,8 +51,12 @@ jobs:
       - name: Lint Markdown
         run: pnpm dlx markdownlint-cli2@0.23.2 "**/*.md"
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
       - name: Check internal links resolve
-        run: bash scripts/check-links.sh
+        run: go run ./cmd/mastergauge check-links
 
   skills:
     name: Validate skills + hooks
@@ -171,6 +175,10 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
       - name: Run test suite
         run: bash tests/run.sh
 
@@ -225,8 +233,8 @@ jobs:
       # The install gate, which ran NOWHERE in CI until this step existed. It gated its binary
       # rows on `command -v just`, `just` is not on ubuntu-latest, and tests/run.sh (the `tests`
       # job) counts a skip without failing — so nothing in CI asserted that the installed
-      # guards hand over to the binary, or that `--version` equals VERSION. It belongs in this job because this job already has Go and
-      # has just built the binary with the same flags `just build` uses; the gate finds that
+      # guards hand over to the binary, or that `--version` equals VERSION. It belongs in this job
+      # because this job already has Go and has just built the binary with the same flags `just build` uses; the gate finds that
       # binary at bin/mastergauge-hook and runs its rows without needing `just` at all.
       #
       # Driven through tests/run.sh, not `bash <file>`, for two reasons: the test files end in

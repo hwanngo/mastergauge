@@ -38,27 +38,6 @@ out="$(bash "$TMP/sk/scripts/check-skills.sh" 2>&1)"
 assert_eq "check-skills fails on a skill directory with no SKILL.md" "1" "$?"
 assert_contains "and names it" "orphan" "$out"
 
-# --- GitHub heading anchors ------------------------------------------------------------------------
-links() { # links <markdown> — run check-links on a tree holding it as README.md; prints the status
-  rm -rf "$TMP/li"
-  mkdir -p "$TMP/li/scripts"
-  cp "$KIT/scripts/check-links.sh" "$TMP/li/scripts/"
-  printf 'x\n' >"$TMP/li/my file.md"
-  printf '%b' "$1" >"$TMP/li/README.md"
-  bash "$TMP/li/scripts/check-links.sh" >/dev/null 2>&1
-  echo "$?"
-}
-assert_eq "a dropped character leaves both its spaces" "0" "$(links '# A\n\n## Build & deploy\n\n[x](#build--deploy)\n')"
-assert_eq "so the collapsed form is broken" "1" "$(links '# A\n\n## Build & deploy\n\n[x](#build-deploy)\n')"
-assert_eq "an em dash is dropped the same way" "0" "$(links '# A\n\n## Setup — local\n\n[x](#setup--local)\n')"
-assert_eq "accented letters stay" "0" "$(links '# A\n\n## Café Écrit\n\n[x](#café-écrit)\n')"
-assert_eq "and may be percent-encoded in the link" "0" "$(links '# A\n\n## Café\n\n[x](#caf%C3%A9)\n')"
-# shellcheck disable=SC2016 # Markdown backquotes
-assert_eq "code in a heading keeps its text" "0" "$(links '# A\n\n## Use `net/http` now\n\n[x](#use-nethttp-now)\n')"
-assert_eq "a link in a heading keeps only its text" "0" "$(links '# A\n\n## See [docs](README.md)\n\n[x](#see-docs)\n')"
-assert_eq "a percent-encoded file name resolves" "0" "$(links '# A\n\n[x](my%20file.md)\n')"
-assert_eq "control: a missing one does not" "1" "$(links '# A\n\n[x](no%20file.md)\n')"
-
 # --- bump-version touches the frontmatter only -----------------------------------------------------
 mkdir -p "$TMP/bv/scripts" "$TMP/bv/skills/a"
 cp "$KIT/scripts/bump-version.sh" "$TMP/bv/scripts/"

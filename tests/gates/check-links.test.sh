@@ -1,18 +1,10 @@
 #!/usr/bin/env bash
-# Gate: scripts/check-links.sh must be non-vacuous. The audit's finding: run it from an empty
-# directory and it prints "All internal links resolve." and exits 0 having examined nothing — the
-# one gate missing the repo-root cd its siblings all have. It also stripped #anchor before testing
-# (anchors never validated), skipped any link containing a space (hiding escaped/encoded-space
-# breakage), only stripped ``` fences (not ~~~), parsed inline code spans as real links, ignored
-# reference-style definitions, and matched `http*` as a glob (skipping a *relative* link merely
-# named "http...md" as if it were external). It also never checked the ~123 prose `<file>.md §N`
-# cross-references sprinkled through standards/ for being in range.
+# Gate: `mastergauge check-links` must report every broken link it could have seen, and must not pass
+# having seen nothing.
 #
 # Each fixture under tests/fixtures/links-* is a minimal tree with exactly one real defect (or, for
-# the "ignored" fixtures, exactly one thing that must NOT be flagged). We exercise the real
-# scripts/check-links.sh by copying it into each fixture's own scripts/ dir and running it from
-# there — the same repo-root-relative-to-itself shape a real adopting repo has — rather than
-# asserting the gate agrees with a hand-written expectation of what it should print.
+# the "ignored" fixtures, exactly one thing that must NOT be flagged). The parsing rules have Go tests
+# in internal/linkcheck; these rows check the command and its report.
 #
 # EVERY row below is guarded two ways, because two rows in the first version of this file passed
 # with their fixtures deleted:
@@ -25,36 +17,28 @@
 #      verdict should carry, so "non-zero" is never accepted on its own.
 set -uo pipefail
 
-# The kit-only gates carry a POSITIONAL scope guard: they refuse to run when their own root is named
-# `.mastergauge` or when its PARENT is a git work tree, because from there a green verdict would
-# describe the kit instead of the caller's repo (see any check-*.sh header). This file relocates the
-# gate into a temp tree by design, so if `TMPDIR` happens to sit inside a git repository — a
-# perfectly ordinary setup — every relocated row would fail with "refusing to run" instead of
-# exercising the behaviour under test. `MASTERGAUGE_ALLOW_NESTED=1` is the escape hatch the guard
-# itself documents for exactly this case, and it is set here rather than left to the environment.
-# The guard's own behaviour is NOT weakened by this: tests/gates/gate-scope-guard.test.sh sets the
-# variable explicitly per row (defaulting to 0), so it still proves both the refusal and the hatch.
-export MASTERGAUGE_ALLOW_NESTED=1
-
 DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # resolved relative to this file at runtime, same as every other test file
 . "$DIR/../lib/assert.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
-GATE="$KIT/scripts/check-links.sh"
 FIXTURES="$KIT/tests/fixtures"
 
-# Hard rule 4: self-skip only for genuine tool absence, never for anything check-links.sh itself
-# does — tests/run.sh exits on failures only, so a skip on the behaviour under test would read as
-# green while leaving it unverified.
-if ! command -v mktemp >/dev/null 2>&1; then
-  ts_skip "check-links" "mktemp not available"
+WORK=""
+BUILD="$(mktemp -d)"
+cleanup() {
+  [ -n "$WORK" ] && rm -rf "$WORK"
+  rm -rf "$BUILD"
+}
+trap cleanup EXIT
+
+GATE="$BUILD/mastergauge"
+if ! command -v go >/dev/null 2>&1; then
+  ts_skip "check-links" "go not available"
   ts_report
   exit 0
 fi
-
-WORK=""
-cleanup() { [ -n "$WORK" ] && rm -rf "$WORK"; }
-trap cleanup EXIT
+(cd "$KIT" && go build -o "$GATE" ./cmd/mastergauge)
+assert_eq "the command builds" "0" "$?"
 
 # assert_fixture <fixture> <file>... — precondition row: every listed file must be on disk before
 # the row that follows means anything. Name every file whose absence would change the verdict, not
@@ -72,9 +56,8 @@ assert_fixture() {
 
 # run_gate <fixture-name> [builder-fn] — copies tests/fixtures/<fixture-name> into a fresh tmp tree,
 # optionally calls <builder-fn> "<tree>" to materialise files that cannot sensibly be committed
-# (bulk generated content; paths the repo's .gitignore excludes), installs a copy of the real gate
-# at <tree>/scripts/check-links.sh (mirroring how an adopting repo carries its own copy, per
-# scripts/init.sh), runs it from <tree>, and leaves GATE_RC / GATE_OUT set.
+# (bulk generated content; paths the repo's .gitignore excludes), runs the gate on it, and leaves
+# GATE_RC / GATE_OUT set.
 GATE_RC=0
 GATE_OUT=""
 run_gate() {
@@ -100,10 +83,8 @@ run_gate() {
   mkdir -p "$WORK/repo"
   cp -R "$FIXTURES/$fixture/." "$WORK/repo/"
   if [ -n "$builder" ]; then "$builder" "$WORK/repo"; fi
-  mkdir -p "$WORK/repo/scripts"
-  cp "$GATE" "$WORK/repo/scripts/check-links.sh"
   GATE_RC=0
-  GATE_OUT="$(cd "$WORK/repo" && bash scripts/check-links.sh 2>&1)" || GATE_RC=$?
+  GATE_OUT="$("$GATE" check-links "$WORK/repo" 2>&1)" || GATE_RC=$?
   rm -rf "$WORK"
   WORK=""
 }
@@ -123,11 +104,8 @@ nonzero() { if [ "$GATE_RC" -ne 0 ]; then echo nonzero; else echo zero; fi; }
 
 # --- builders for fixture content that cannot sensibly be committed ----------------------------
 
-# LARGE_HEADINGS — comfortably past the 500-to-1000-heading threshold at which the old
-# `heading_slugs "$1" | grep -qxF "$2"` pipeline short-circuited: grep -q exited on its first match,
-# the awk upstream took SIGPIPE and exited 141, and `set -o pipefail` promoted that 141 to the
-# pipeline status, so a VALID anchor was reported BROKEN-ANCHOR. Generated here rather than
-# committed: the file is ~35 KB of pure filler with no other test value.
+# LARGE_HEADINGS — the bash version of this gate reported a valid anchor as broken in a file with more
+# than about 500 headings. Generated rather than committed: ~35 KB of filler.
 LARGE_HEADINGS=1500
 build_large_anchor_target() {
   local dst="$1/target.md" i=0
@@ -158,7 +136,7 @@ build_superpowers_scratch() {
 assert_fixture "links-broken-relative" "index.md"
 run_gate "links-broken-relative"
 assert_eq "broken relative link: exits non-zero" "nonzero" "$(nonzero)"
-assert_contains "broken relative link: names missing.md" "BROKEN: ./index.md -> missing.md" "$GATE_OUT"
+assert_contains "broken relative link: names missing.md" "BROKEN: index.md -> missing.md" "$GATE_OUT"
 
 assert_fixture "links-bad-anchor" "index.md" "target.md"
 run_gate "links-bad-anchor"
@@ -178,17 +156,17 @@ assert_eq "empty tree: claims nothing about links" "absent" "$(gate_out_has "All
 assert_fixture "links-bad-refdef" "index.md"
 run_gate "links-bad-refdef"
 assert_eq "broken reference-style definition: exits non-zero" "nonzero" "$(nonzero)"
-assert_contains "broken reference-style definition: names missing-target.md" "BROKEN: ./index.md -> missing-target.md" "$GATE_OUT"
+assert_contains "broken reference-style definition: names missing-target.md" "BROKEN: index.md -> missing-target.md" "$GATE_OUT"
 
 assert_fixture "links-http-name-detected" "index.md"
 run_gate "links-http-name-detected"
 assert_eq "relative link named like a scheme (http-notes.md): exits non-zero" "nonzero" "$(nonzero)"
-assert_contains "http-named relative link: names http-notes.md" "BROKEN: ./index.md -> http-notes.md" "$GATE_OUT"
+assert_contains "http-named relative link: names http-notes.md" "BROKEN: index.md -> http-notes.md" "$GATE_OUT"
 
 assert_fixture "links-title-suffix-detected" "index.md"
 run_gate "links-title-suffix-detected"
 assert_eq "link with title suffix at a missing file: exits non-zero" "nonzero" "$(nonzero)"
-assert_contains "title-suffixed link: names missing-with-title.md" "BROKEN: ./index.md -> missing-with-title.md" "$GATE_OUT"
+assert_contains "title-suffixed link: names missing-with-title.md" "BROKEN: index.md -> missing-with-title.md" "$GATE_OUT"
 
 # Stripping the title must not stop the destination being checked, in any title form.
 assert_fixture "links-single-quoted-title-detected" "index.md"
@@ -203,7 +181,7 @@ assert_eq "single-quoted title: title is stripped, not treated as part of the pa
 assert_fixture "links-section-ref-bad" "doc.md" "referencer.md"
 run_gate "links-section-ref-bad"
 assert_eq "out-of-range §N section reference: exits non-zero" "nonzero" "$(nonzero)"
-assert_contains "out-of-range §N: names the missing section, not just any failure" "BROKEN-SECTION: ./referencer.md -> doc.md" "$GATE_OUT"
+assert_contains "out-of-range §N: names the missing section, not just any failure" "BROKEN-SECTION: referencer.md -> doc.md" "$GATE_OUT"
 assert_contains "out-of-range §N: says which heading is absent" "no '## 3.' heading" "$GATE_OUT"
 
 # A tilde marker inside a backtick block must not close that block. With a single shared fence
@@ -212,14 +190,14 @@ assert_contains "out-of-range §N: says which heading is absent" "no '## 3.' hea
 assert_fixture "links-nested-fence-detected" "index.md"
 run_gate "links-nested-fence-detected"
 assert_eq "tilde marker shown inside a backtick fence: exits non-zero" "nonzero" "$(nonzero)"
-assert_contains "nested fence marker: still sees the link after the fence" "BROKEN: ./index.md -> really-missing.md" "$GATE_OUT"
+assert_contains "nested fence marker: still sees the link after the fence" "BROKEN: index.md -> really-missing.md" "$GATE_OUT"
 
 # A file that ends inside an unclosed fence has its tail dropped before parsing. Report it rather
 # than silently declaring the unexamined half of the file link-clean.
 assert_fixture "links-unclosed-fence-detected" "index.md"
 run_gate "links-unclosed-fence-detected"
 assert_eq "file ending inside an unclosed fence: exits non-zero" "nonzero" "$(nonzero)"
-assert_contains "unclosed fence: says so explicitly" "UNCLOSED-FENCE: ./index.md" "$GATE_OUT"
+assert_contains "unclosed fence: says so explicitly" "UNCLOSED-FENCE: index.md" "$GATE_OUT"
 
 # The independent-fence-marker fix lives in three places. links-nested-fence-detected above pins
 # only one of them (the link-stripping pass); reverting the other two to a shared toggle left the
@@ -231,7 +209,7 @@ assert_contains "unclosed fence: says so explicitly" "UNCLOSED-FENCE: ./index.md
 assert_fixture "links-nested-marker-unclosed-detected" "index.md"
 run_gate "links-nested-marker-unclosed-detected"
 assert_eq "unclosed fence containing a nested marker: exits non-zero" "nonzero" "$(nonzero)"
-assert_contains "nested marker in an unclosed fence: still reported as unclosed" "UNCLOSED-FENCE: ./index.md" "$GATE_OUT"
+assert_contains "nested marker in an unclosed fence: still reported as unclosed" "UNCLOSED-FENCE: index.md" "$GATE_OUT"
 
 # section_refs: a ``` block containing a ~~~ line, followed by an out-of-range §N reference. Under
 # a shared toggle the real closing marker re-opens a fence, so the paragraph holding the reference
@@ -239,7 +217,7 @@ assert_contains "nested marker in an unclosed fence: still reported as unclosed"
 assert_fixture "links-nested-marker-section-ref-detected" "doc.md" "referencer.md"
 run_gate "links-nested-marker-section-ref-detected"
 assert_eq "§N reference after a fence containing a nested marker: exits non-zero" "nonzero" "$(nonzero)"
-assert_contains "nested marker: the §N reference past the fence is still scanned" "BROKEN-SECTION: ./referencer.md -> doc.md" "$GATE_OUT"
+assert_contains "nested marker: the §N reference past the fence is still scanned" "BROKEN-SECTION: referencer.md -> doc.md" "$GATE_OUT"
 assert_contains "nested marker: and says which heading is absent" "no '## 9.' heading" "$GATE_OUT"
 
 # A fence marker indented four spaces or more, outside any list, is the BODY of an indented code
@@ -248,14 +226,14 @@ assert_contains "nested marker: and says which heading is absent" "no '## 9.' he
 assert_fixture "links-indented-fence-marker-detected" "index.md"
 run_gate "links-indented-fence-marker-detected"
 assert_eq "fence marker inside an indented code block: exits non-zero" "nonzero" "$(nonzero)"
-assert_contains "indented fence marker: the link after it is still checked" "BROKEN: ./index.md -> really-missing.md" "$GATE_OUT"
+assert_contains "indented fence marker: the link after it is still checked" "BROKEN: index.md -> really-missing.md" "$GATE_OUT"
 assert_eq "indented fence marker: not mistaken for an unclosed fence" "absent" "$(gate_out_has "UNCLOSED-FENCE")"
 
 # A link or §N token that climbs above the scanned tree must be reported, not resolved.
 assert_fixture "links-outside-repo-detected" "sub/index.md"
 run_gate "links-outside-repo-detected" build_outside_repo_target
 assert_eq "link and §N ref resolving above the scan root: exits non-zero" "nonzero" "$(nonzero)"
-assert_contains "out-of-repo link: says so explicitly" "OUT-OF-REPO: ./sub/index.md" "$GATE_OUT"
+assert_contains "out-of-repo link: says so explicitly" "OUT-OF-REPO: sub/index.md" "$GATE_OUT"
 assert_contains "out-of-repo §N token: refuses to resolve it" "could not resolve" "$GATE_OUT"
 
 # --- must-ignore fixtures: the gate must exit 0, i.e. NOT flag the embedded broken link ---------
@@ -344,35 +322,14 @@ assert_eq "in-range §N section reference: exits 0" "0" "$GATE_RC"
 assert_contains "in-range §N: the reference was really examined" "1 §N section reference(s)" "$GATE_OUT"
 assert_contains "in-range §N: and reported in range" "All §N section references are in range." "$GATE_OUT"
 
-# --- a broken awk must fail the gate, not silently disable it -----------------------------------
+# --- the command line -------------------------------------------------------------------------------
 
-# Every scan this gate performs runs in awk, inside a pipeline or command substitution whose failure
-# the caller never sees. With awk broken, all four scans returned empty, the gate printed "nothing
-# was verified" and exited 0 — certifying a tree it had never read. That is the silent-disable class
-# this campaign treats as P0 wherever it appears, so it is pinned here: remove the preflight from
-# scripts/check-links.sh and this row goes red.
-#
-# awk is shadowed by a stub earlier on PATH rather than removed, because an awk that RUNS and
-# produces wrong output is the case a `command -v` check would miss.
-awk_sabotage_rc() {
-  local dir stub
-  dir="$(mktemp -d 2>/dev/null || true)"
-  if [ -z "$dir" ] || [ ! -d "$dir" ]; then
-    printf 'NO TMPDIR\n'
-    return 0
-  fi
-  mkdir -p "$dir/repo/scripts" "$dir/stub"
-  cp "$GATE" "$dir/repo/scripts/check-links.sh"
-  printf '# T\n\nA link: [x](nope.md)\n' >"$dir/repo/a.md"
-  stub="$dir/stub/awk"
-  printf '#!/bin/sh\nexit 2\n' >"$stub"
-  chmod +x "$stub"
-  (cd "$dir/repo" && PATH="$dir/stub:$PATH" bash scripts/check-links.sh >/dev/null 2>&1)
-  printf '%s\n' "$?"
-  rm -rf "$dir"
-}
-
-SABOTAGE_RC="$(awk_sabotage_rc)"
-assert_eq "broken awk: the gate refuses to certify instead of passing vacuously" "2" "$SABOTAGE_RC"
+out="$(cd "$KIT/tests/fixtures/links-broken-relative" && "$GATE" check-links 2>&1)"
+assert_eq "without a directory it checks the current one" "1" "$?"
+assert_contains "and reports what is there" "BROKEN: index.md -> missing.md" "$out"
+"$GATE" check-links "$BUILD/gone" >/dev/null 2>&1
+assert_eq "a directory that is not there is an error, not a pass" "2" "$?"
+"$GATE" check-lnks >/dev/null 2>&1
+assert_eq "so is a misspelled command" "2" "$?"
 
 ts_report

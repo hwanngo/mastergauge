@@ -269,7 +269,7 @@ assert_eq "'../design/*.md' pointer resolving nowhere: exits non-zero" "nonzero"
 assert_contains "dead relative pointer: names it" "../design/fixture-dead-pointer.md" "$GATE_OUT"
 
 # The pointer's target EXISTS — one directory above the repo. Resolving it lets a file the repo does
-# not own decide the verdict. Shared with check-skills.sh/check-links.sh via path_escapes_root.
+# not own decide the verdict. Shared with check-skills.sh/check-links via path_escapes_root.
 assert_fixture "agents-pointer-outside-repo" "agents/demo-auditor.md" "standards/design/resilience.md"
 run_gate "agents-pointer-outside-repo" build_outside_repo_target
 assert_eq "pointer resolving above the repo root: exits non-zero" "nonzero" "$(nonzero)"
@@ -292,7 +292,7 @@ assert_eq "tilde inside a backtick fence does not close it" "absent" "$(gate_out
 assert_eq "a top-level ~~~ fence is a fence too" "absent" "$(gate_out_has "fixture-tilde-fenced.md")"
 
 # An http(s) URL names a document on someone else's server. Matched by scheme, not by an `http*`
-# glob, so a relative pointer merely NAMED like a scheme is still checked (see check-links.sh).
+# glob, so a relative pointer merely NAMED like a scheme is still checked (see check-links).
 assert_fixture "agents-url-ignored" "agents/demo-auditor.md" "standards/design/resilience.md"
 run_gate "agents-url-ignored"
 assert_eq "https://…/x.md URL: exits 0 (not a repo pointer)" "0" "$GATE_RC"

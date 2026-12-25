@@ -43,7 +43,7 @@ engineer defend this in a design review?"
 ## Authoring conventions
 
 Every file follows one template so the kit reads as a single voice. Copy the matching template
-and keep its shape; CI (`check-skills`, `check-links`, markdownlint, shellcheck/shfmt) enforces the
+and keep its shape; CI (`check-skills`, `mastergauge check-links`, markdownlint, shellcheck/shfmt) enforces the
 mechanical parts.
 
 **Standards docs** (`templates/standard.md`): `# <Subject> Standards` → a 1–2 line intro that

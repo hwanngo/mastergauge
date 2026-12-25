@@ -55,7 +55,7 @@ if [ "${MASTERGAUGE_ALLOW_NESTED:-0}" != "1" ]; then
       echo "  This gate always scans the repo it lives in: $_ts_root"
       echo "  That is a vendored mastergauge checkout inside: $_ts_host"
       echo "  So a verdict from here describes the KIT's files and never opens yours. A green would mean nothing."
-      echo "  check-{agents,evals,links,skill-quality,skills,standards}.sh are mastergauge's OWN CI gates, not adopter gates."
+      echo "  check-{agents,evals,skill-quality,skills,standards}.sh are mastergauge's OWN CI gates, not adopter gates."
       echo "  From a repo that adopted mastergauge you want:"
       echo "    ./.mastergauge/scripts/check-sync.sh   is my copy of the kit still in sync? (the adopter-facing gate)"
       echo "    just ci                               my own repo's gates"
@@ -68,7 +68,7 @@ fi
 # Preflight: the frontmatter/body split and the pointer tokeniser both run in awk, inside command
 # substitutions whose failure is invisible to the caller. With awk broken the tokeniser returns
 # empty and this gate certifies a prompt it never read — the silent-disable failure class
-# scripts/check-links.sh was rewritten to close. Checked by behaviour, not by `command -v`: an awk
+# check-links was rewritten to close. Checked by behaviour, not by `command -v`: an awk
 # on PATH that runs and produces wrong output is exactly the case a presence check misses.
 if [ "$(printf 'x\n' | LC_ALL=C awk '{ print $0 "!" }' 2>/dev/null)" != "x!" ]; then
   echo "check-agents: awk is missing or not functional — refusing to certify definitions it cannot read." >&2
@@ -88,7 +88,7 @@ err() {
 # PARENT directory means a checkout whose sibling happens to contain `design/` silently green-lights
 # exactly the dead-pointer class this gate exists to catch.
 # Lexical, not `realpath`: no symlink resolution, and none is available portably here.
-# Kept byte-identical to scripts/check-skills.sh's and scripts/check-links.sh's copies — the gates
+# Kept byte-identical to scripts/check-skills.sh's copy — the gates
 # are standalone files that an adopting repo copies individually, so there is no shared lib to hoist
 # it into. Keep them in sync.
 path_escapes_root() {

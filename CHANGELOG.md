@@ -291,6 +291,12 @@ Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `h
 - The Go guard expands braces the way the shell does, so `cat > {a,{b,.env}}` is denied and a quoted
   `'{.env,}'` is not. It also denies a command too large for it to read, which used to be allowed.
 
+### Changed — the link check is a Go command
+
+- `mastergauge check-links [dir]` replaces `scripts/check-links.sh`. It takes 0.4 s on the kit instead of
+  10 s, lowercases every alphabet in an anchor (`## Đo lường` used to be reported as broken), and can check
+  any repo rather than only the one it lives in. `just gates` now needs Go.
+
 ### Added — npm package and plugin branch
 
 - `pnpm dlx mastergauge adopt` adopts the kit without cloning it first. The package holds the skills,

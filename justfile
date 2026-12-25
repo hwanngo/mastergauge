@@ -19,7 +19,7 @@ fmt:
 build:
     CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o bin/mastergauge-hook ./cmd/mastergauge-hook
 
-# `test` stays bash-only so it runs without a Go toolchain; the Go gates are `go-gates`.
+# `test` runs without a Go toolchain (the rows that need one skip); the Go gates are `go-gates`.
 
 # run the bash test suite
 test:
@@ -53,7 +53,7 @@ gates:
     bash scripts/check-standards.sh
     bash scripts/check-skills.sh
     bash scripts/check-agents.sh
-    bash scripts/check-links.sh
+    go run ./cmd/mastergauge check-links
     bash scripts/check-skill-quality.sh
     bash scripts/check-evals.sh
     bash scripts/gen-skill-catalog.sh | diff - skills/CATALOG.md

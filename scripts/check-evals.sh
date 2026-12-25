@@ -17,7 +17,7 @@
 # Zero cases exits 1: a gate that examined nothing has proved nothing.
 #
 # This gate is self-locating (the `cd` below), same as check-agents.sh, check-skills.sh and
-# check-links.sh: it always scans the repo it lives in. Run it FROM a fixture directory and it
+# check-links: it always scans the repo it lives in. Run it FROM a fixture directory and it
 # still walks the repo the script physically sits inside — so tests/gates/check-evals.test.sh
 # copies this script INTO each fixture tree before invoking it, exactly the way an adopting repo
 # carries its own copy under .mastergauge/scripts/. Running the gate against a fixture without
@@ -54,7 +54,7 @@ if [ "${MASTERGAUGE_ALLOW_NESTED:-0}" != "1" ]; then
       echo "  This gate always scans the repo it lives in: $_ts_root"
       echo "  That is a vendored mastergauge checkout inside: $_ts_host"
       echo "  So a verdict from here describes the KIT's files and never opens yours. A green would mean nothing."
-      echo "  check-{agents,evals,links,skill-quality,skills,standards}.sh are mastergauge's OWN CI gates, not adopter gates."
+      echo "  check-{agents,evals,skill-quality,skills,standards}.sh are mastergauge's OWN CI gates, not adopter gates."
       echo "  From a repo that adopted mastergauge you want:"
       echo "    ./.mastergauge/scripts/check-sync.sh   is my copy of the kit still in sync? (the adopter-facing gate)"
       echo "    just ci                               my own repo's gates"

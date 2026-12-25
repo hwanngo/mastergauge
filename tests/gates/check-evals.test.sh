@@ -3,7 +3,7 @@
 # fixture repo no longer contains — and must never certify an empty case set.
 #
 # The gate is self-locating (`cd "$(dirname "${BASH_SOURCE[0]}")/.."`), same as check-agents.sh,
-# check-skills.sh and check-links.sh: it always scans the repo it physically lives in. Running it
+# check-skills.sh and check-links: it always scans the repo it physically lives in. Running it
 # FROM a fixture directory (rather than moving the script INTO that directory first) would still
 # scan the KIT, not the fixture, and every row below would pass no matter what the fixture
 # contained — the exact trap this campaign's own comments warn was made twice before. So, as with

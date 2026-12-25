@@ -106,7 +106,7 @@ Verdict: 2 of 5 checks fail. This adopter cannot commit and just fmt rewrites th
 2. just lint on a pristine checkout  PASS — `just setup && just lint` exits 0
 3. just fmt leaves .mastergauge/ untouched  FAIL — `.mastergauge/README.md` shows a diff after `just fmt`
 4. AGENTS.md routing links resolve   PASS — all 6 standards/ links resolve under .mastergauge/standards/
-5. Installed gates can fail          PASS — planted a dead link; check-links.sh caught it
+5. Installed gates can fail          PASS — planted a lint error; `just lint` caught it
 
 Next: fix the pre-commit rev/id mismatch (standards/platform/ci-cd.md §7), then re-scope just fmt's
 formatter exclusion to skip .mastergauge/ (standards/practices/collaboration.md §5).

@@ -14,7 +14,7 @@
   "globs": ["**/*.md"],
   // tests/fixtures/ and evals/cases/*/repo/ both hold deliberately-malformed markdown used to
   // prove the gates detect it. Linting either would fail by construction, so both are excluded
-  // here for the same reason scripts/check-links.sh excludes them from the link scan.
+  // here for the same reason `mastergauge check-links` excludes them from the link scan.
   "ignores": [
     "**/node_modules/**",
     "**/.superpowers/**",

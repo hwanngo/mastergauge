@@ -136,7 +136,7 @@ confident green about a repo that was never scanned:
 | `./.mastergauge/scripts/check-sync.sh` | **the adopter-facing gate** — is your copy still in sync with the pinned kit? Wire this into CI |
 | `just ci` | your repo's own gates, installed by `init.sh` |
 
-`check-agents.sh`, `check-links.sh`, `check-skill-quality.sh`, `check-skills.sh` and
+`check-agents.sh`, `check-skill-quality.sh`, `check-skills.sh` and
 `check-standards.sh` are **mastergauge's own CI gates**. They audit the kit's skills, standards and
 docs, and by design they always scan the repository they live in. Run from your repo they would
 therefore report on the *kit's* files and never open yours — so they now **refuse** with exit 2

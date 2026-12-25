@@ -237,7 +237,7 @@ assert_eq "tilde inside a backtick fence does not close it" "absent" "$(gate_out
 assert_eq "a top-level ~~~ fence is a fence too" "absent" "$(gate_out_has "fixture-tilde-fenced.md")"
 
 # An http(s) URL names a document on someone else's server. Matched by scheme, not by an `http*`
-# glob, so a relative pointer merely NAMED like a scheme is still checked (see check-links.sh).
+# glob, so a relative pointer merely NAMED like a scheme is still checked (see check-links).
 assert_fixture "skills-url-ignored" "VERSION" "skills/demo-standards/SKILL.md" "standards/design/resilience.md"
 run_gate "skills-url-ignored"
 assert_eq "https://…/x.md URL: exits 0 (not a repo pointer)" "0" "$GATE_RC"

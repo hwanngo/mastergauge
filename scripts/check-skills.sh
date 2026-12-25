@@ -9,7 +9,7 @@
 #   usage: ./scripts/check-skills.sh [skill-name]   (default: every skills/*/SKILL.md)
 # Exits 1 when there are no skills to scan: a gate that examined nothing has proved nothing.
 # Pure bash + awk/grep (no jq/yq) so CI needs zero install. `set -uo pipefail` (no -e) aggregates
-# all failures into one exit code — mirrors scripts/check-links.sh. See standards/languages/shell.md.
+# all failures into one exit code — mirrors check-links. See standards/languages/shell.md.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 
@@ -42,7 +42,7 @@ if [ "${MASTERGAUGE_ALLOW_NESTED:-0}" != "1" ]; then
       echo "  This gate always scans the repo it lives in: $_ts_root"
       echo "  That is a vendored mastergauge checkout inside: $_ts_host"
       echo "  So a verdict from here describes the KIT's files and never opens yours. A green would mean nothing."
-      echo "  check-{agents,evals,links,skill-quality,skills,standards}.sh are mastergauge's OWN CI gates, not adopter gates."
+      echo "  check-{agents,evals,skill-quality,skills,standards}.sh are mastergauge's OWN CI gates, not adopter gates."
       echo "  From a repo that adopted mastergauge you want:"
       echo "    ./.mastergauge/scripts/check-sync.sh   is my copy of the kit still in sync? (the adopter-facing gate)"
       echo "    just ci                               my own repo's gates"
@@ -65,7 +65,7 @@ err() {
 # repo's PARENT directory, so a checkout whose sibling happened to contain `design/`, `platform/` or
 # `languages/` silently green-lit exactly the dead-pointer class this gate exists to catch.
 # Lexical, not `realpath`: no symlink resolution, and none is available portably here.
-# Kept byte-identical to scripts/check-links.sh's copy — the two gates are standalone files that an
+# Kept byte-identical to scripts/check-agents.sh's copy — the two gates are standalone files that an
 # adopting repo copies individually, so there is no shared lib to hoist it into. Keep them in sync.
 path_escapes_root() {
   local rest="$1" comp depth=0
@@ -228,8 +228,8 @@ for f in "${files[@]}"; do
   # What is NOT a pointer, and why (each of these used to be one):
   #   * anything inside a fenced code block — a shell example containing `cp template.md out.md`
   #     names files that do not and should not exist. Both markers are tracked independently, as in
-  #     check-links.sh, so a ~~~ line shown inside a ``` block cannot close it and swallow the rest
-  #     of the body. Inline `code spans` are deliberately NOT stripped: unlike check-links.sh, a
+  #     check-links, so a ~~~ line shown inside a ``` block cannot close it and swallow the rest
+  #     of the body. Inline `code spans` are deliberately NOT stripped: unlike check-links, a
   #     backticked path is this gate's PRIMARY pointer form.
   #   * an http(s) URL — `https://…/GUIDE.md` names a document on someone else's server. Matched by
   #     scheme, not by an `http*` glob, so a relative pointer merely named `http-notes.md` is still

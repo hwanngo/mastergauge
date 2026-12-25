@@ -211,7 +211,7 @@ assert_eq "README shows no bootstrap.sh command without --ref/--allow-unpinned" 
 # Companion to tests/gates/gate-scope-guard.test.sh: the gates now refuse, and the prose must not
 # send anyone at them. check-sync.sh is the adopter-facing one and is deliberately exempt.
 kitonly_in_readme=""
-for g in check-agents check-links check-skill-quality check-skills check-standards; do
+for g in check-agents check-skill-quality check-skills check-standards; do
   if grep -q "\.mastergauge/scripts/$g" "$README" 2>/dev/null; then
     kitonly_in_readme="$kitonly_in_readme $g"
   fi

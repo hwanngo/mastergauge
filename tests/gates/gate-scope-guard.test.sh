@@ -4,7 +4,7 @@
 #
 # The defect, found only by adopting the kit into an outside repo: check-{agents,links,skill-quality,
 # skills,standards}.sh each `cd "$(dirname "$0")/.."` and scan the repo they live in. Run the way an
-# adopter naturally would — `./.mastergauge/scripts/check-links.sh` from the consuming repo — they
+# adopter naturally would — `./.mastergauge/scripts/check-standards.sh` from the consuming repo — they
 # walked the vendored kit and printed "All internal links resolve." while the adopter's own
 # deliberately-broken link sat unexamined a directory away. Every one of those gates was green, and
 # every one of them was green about somebody else's files.
@@ -48,7 +48,7 @@ if [ -z "$TMP" ] || [ ! -d "$TMP" ]; then
 fi
 trap 'rm -rf "$TMP"' EXIT
 
-GATES="check-agents check-links check-skill-quality check-skills check-standards"
+GATES="check-agents check-skill-quality check-skills check-standards"
 
 # plant <root> <gate> — copy the real gate into <root>/scripts/ and give <root> the shape of a kit
 # checkout (a VERSION file plus the directories the gates scan), so that anything the gate does
@@ -83,7 +83,7 @@ assert_refuses() {
   assert_contains "$1: says it is refusing, and why" "$REFUSAL" "$GATE_OUT"
   local leaked="no"
   case "$GATE_OUT" in
-  *"All internal links resolve"* | *"Validated "* | *"quality-gate"* | *"Examined "*) leaked="yes" ;;
+  *"Validated "* | *"quality-gate"* | *"Examined "*) leaked="yes" ;;
   esac
   assert_eq "$1: emits no success line" "no" "$leaked"
 }
@@ -104,8 +104,8 @@ done
 # Proves the basename test is load-bearing on its own, so a vendored copy is caught even where the
 # host is not a git work tree (a tarball export, a worktree-less deployment).
 NAMEONLY="$TMP/nogit/.mastergauge"
-plant "$NAMEONLY" check-links
-assert_refuses "name signal alone (.mastergauge, no host repo): check-links" "$NAMEONLY" check-links
+plant "$NAMEONLY" check-standards
+assert_refuses "name signal alone (.mastergauge, no host repo): check-standards" "$NAMEONLY" check-standards
 
 # --- row 4: the NESTING signal alone — an ordinarily-named dir inside another git work tree ------
 # Proves an adopter that vendors the kit under some other path (vendor/mastergauge, tools/kit) is
@@ -113,8 +113,8 @@ assert_refuses "name signal alone (.mastergauge, no host repo): check-links" "$N
 NESTHOST="$TMP/nesthost"
 mkdir -p "$NESTHOST"
 git init -q "$NESTHOST"
-plant "$NESTHOST/vendor/mastergauge" check-links
-assert_refuses "nesting signal alone (vendor/mastergauge in a host repo): check-links" "$NESTHOST/vendor/mastergauge" check-links
+plant "$NESTHOST/vendor/mastergauge" check-standards
+assert_refuses "nesting signal alone (vendor/mastergauge in a host repo): check-standards" "$NESTHOST/vendor/mastergauge" check-standards
 
 # --- rows 5-6: THE CONTROL — a plain fixture tree must still run ---------------------------------
 # This is the row that keeps the guard honest. Every other gate test in this suite copies a gate
@@ -122,21 +122,21 @@ assert_refuses "nesting signal alone (vendor/mastergauge in a host repo): check-
 # unrelated rows went red. A gate here is expected to FAIL (an empty tree verifies nothing) — the
 # assertion is specifically that it fails on its own terms and never prints the refusal.
 PLAIN="$TMP/plainfixture"
-plant "$PLAIN" check-links
-run_gate "$PLAIN" check-links
+plant "$PLAIN" check-standards
+run_gate "$PLAIN" check-standards
 refused="no"
 case "$GATE_OUT" in
 *"$REFUSAL"*) refused="yes" ;;
 esac
 assert_eq "control: a bare fixture tree (no .mastergauge name, no host repo) is NOT refused" "no" "$refused"
-assert_eq "control: it fails on its own terms instead (no markdown to check)" "1" "$GATE_RC"
+assert_eq "control: it fails on its own terms instead (no standards to check)" "1" "$GATE_RC"
 
 # A fixture tree that is ITSELF a git repo — the other shape tests build (check-sync's fixtures do
 # `git init` at the fixture root). Its parent is a plain mktemp dir, so nesting must not fire.
 PLAINGIT="$TMP/plaingit"
-plant "$PLAINGIT" check-links
+plant "$PLAINGIT" check-standards
 git init -q "$PLAINGIT"
-run_gate "$PLAINGIT" check-links
+run_gate "$PLAINGIT" check-standards
 refused="no"
 case "$GATE_OUT" in
 *"$REFUSAL"*) refused="yes" ;;
@@ -146,7 +146,7 @@ assert_eq "control: a fixture tree that is its own git repo is NOT refused" "no"
 # --- row 7: the documented escape hatch ----------------------------------------------------------
 # For the one honest case position cannot distinguish: a kit clone that merely happens to sit inside
 # an unrelated git repo. Asserted so it cannot rot into a flag that does nothing.
-run_gate "$NESTHOST/vendor/mastergauge" check-links 1
+run_gate "$NESTHOST/vendor/mastergauge" check-standards 1
 escaped="no"
 case "$GATE_OUT" in
 *"$REFUSAL"*) escaped="no" ;;

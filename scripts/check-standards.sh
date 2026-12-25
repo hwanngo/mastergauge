@@ -50,7 +50,7 @@ if [ "${MASTERGAUGE_ALLOW_NESTED:-0}" != "1" ]; then
       echo "  This gate always scans the repo it lives in: $_ts_root"
       echo "  That is a vendored mastergauge checkout inside: $_ts_host"
       echo "  So a verdict from here describes the KIT's files and never opens yours. A green would mean nothing."
-      echo "  check-{agents,evals,links,skill-quality,skills,standards}.sh are mastergauge's OWN CI gates, not adopter gates."
+      echo "  check-{agents,evals,skill-quality,skills,standards}.sh are mastergauge's OWN CI gates, not adopter gates."
       echo "  From a repo that adopted mastergauge you want:"
       echo "    ./.mastergauge/scripts/check-sync.sh   is my copy of the kit still in sync? (the adopter-facing gate)"
       echo "    just ci                               my own repo's gates"
@@ -85,7 +85,7 @@ untagged_fence() {
 # a fence-blind '^</?[a-z]+>$' takes the build red on four legitimate files. Fences are therefore
 # stripped first, and the two markers are tracked INDEPENDENTLY — a fence closes only on the
 # marker type that opened it, so a '~~~' line shown inside a backtick block cannot close it. The
-# shared-toggle version of this is the bug check-links.sh already hit; see strip_code() there.
+# shared-toggle version of this is the bug check-links already hit; see strip_code() there.
 #
 # The prose-line count is returned alongside so the caller can report it and refuse to pass a run
 # in which this rule read nothing: a fence-stripping bug that swallowed every file would otherwise
