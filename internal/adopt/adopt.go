@@ -5,9 +5,12 @@
 package adopt
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -136,6 +139,13 @@ func (in *installer) repoFiles() error {
 	if err := in.placeAll([][2]string{
 		{".editorconfig", ".editorconfig"},
 		{".gitattributes", ".gitattributes"},
+	}); err != nil {
+		return err
+	}
+	if err := in.gitignore(); err != nil {
+		return err
+	}
+	if err := in.placeAll([][2]string{
 		{"templates/pre-commit-config.yaml", ".pre-commit-config.yaml"},
 		{"templates/justfile", "justfile"},
 		{"templates/dependabot.yml", ".github/dependabot.yml"},
@@ -159,6 +169,40 @@ func (in *installer) repoFiles() error {
 	})
 }
 
+// gitignore places the kit's .gitignore. One that exists is the team's own, so not even Force replaces it.
+func (in *installer) gitignore() error {
+	const file = ".gitignore"
+	if !in.has(file) {
+		return in.place("templates/gitignore", file)
+	}
+	in.say("skip   %s (exists)", file)
+	// Asked without the developer's global ignore file, which protects nobody else.
+	cmd := exec.Command("git", "-C", in.repo, "-c", "core.excludesFile=/dev/null", "check-ignore", "-q", "--no-index", ".env") //nolint:gosec // the repo is an argument, not a command
+	var exit *exec.ExitError
+	if errors.As(cmd.Run(), &exit) && exit.ExitCode() == 1 {
+		in.say("note   %s does not cover .env: merge templates/gitignore into it", file)
+	}
+
+	return nil
+}
+
+// nodeNotes says what the Node gates need and package.json does not have.
+func (in *installer) nodeNotes() {
+	manifest, _ := os.ReadFile(in.path("package.json")) // unreadable: everything is missing
+	if !bytes.Contains(manifest, []byte(`"@biomejs/biome"`)) {
+		in.say("note   the lint gate needs Biome: pnpm add -D -E @biomejs/biome")
+	}
+	var missing []string
+	for _, script := range []string{"typecheck", "test", "build"} {
+		if !regexp.MustCompile(`"` + script + `"\s*:`).Match(manifest) {
+			missing = append(missing, script)
+		}
+	}
+	if len(missing) > 0 {
+		in.say("note   the gates need these scripts in package.json: %s", strings.Join(missing, " "))
+	}
+}
+
 func (in *installer) stackFiles() error {
 	if in.reaches("pyproject.toml") || in.reaches("uv.lock") {
 		in.stacks = append(in.stacks, "python")
@@ -172,6 +216,7 @@ func (in *installer) stackFiles() error {
 		if err := in.placeAll([][2]string{{"templates/biome.json", "biome.json"}, {"templates/nvmrc", ".nvmrc"}}); err != nil {
 			return err
 		}
+		in.nodeNotes()
 	}
 	if in.reaches("go.mod") {
 		in.stacks = append(in.stacks, "go")

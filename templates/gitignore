@@ -1,0 +1,63 @@
+# What never gets committed: see "What never gets committed" in the kit's standards/practices/collaboration.md.
+# Drop in as .gitignore, then add what your stack generates. Yours to edit: check-sync does not compare it.
+
+# Secrets. Only templates are committed.
+.env*
+*.env
+!*.example
+!*.example.*
+!*.sample
+!*.template
+*.tfstate
+*.tfstate.*
+
+# Dependencies, build output and caches
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.next/
+.vite/
+.turbo/
+*.tsbuildinfo
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.terraform/
+coverage/
+.coverage
+coverage.out
+go.work
+go.work.sum
+
+# OS and editor
+.DS_Store
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# AI assistants: working state stays local, the reviewed files the team shares do not. Each folder is
+# taken back first, so that a developer's global ignore file cannot hide the shared files.
+!.claude/
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/skills/
+!.claude/agents/
+!.claude/commands/
+!.claude/rules/
+!.cursor/
+.cursor/*
+!.cursor/rules/
+.codex/
+.gemini/
+.windsurf/
+.aider*
+.continue/
+.roo/
+.cline/
+.superpowers/

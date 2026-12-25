@@ -8,6 +8,14 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 
 ## [Unreleased]
 
+### Added
+
+- **`.gitignore`**: `init` places one that covers secrets, build output and AI-assistant scratch, and keeps
+  the shared `.claude/` and `.cursor/rules/` files visible even to a developer who ignores those folders
+  globally. A `.gitignore` you already have is never replaced, `--force` or not; `init` says so when it
+  does not cover `.env`.
+- **`init` in a Node repo** says when Biome, or a script the gates run, is missing from `package.json`.
+
 ### Changed
 
 - **The kit's own gates are Go commands.** `check-skills.sh`, `check-agents.sh`, `check-standards.sh`,

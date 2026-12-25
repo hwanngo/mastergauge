@@ -202,6 +202,16 @@ EOF
 
 place .editorconfig .editorconfig
 place .gitattributes .gitattributes
+# An existing .gitignore is the team's own, so not even --force replaces it.
+if ! exists .gitignore; then
+  place templates/gitignore .gitignore
+else
+  say "skip   .gitignore (exists)"
+  # Asked without the developer's global ignore file, which protects nobody else.
+  rc=0
+  git -C "$TARGET" -c core.excludesFile=/dev/null check-ignore -q --no-index .env 2>/dev/null || rc=$?
+  if [ "$rc" -eq 1 ]; then say "note   .gitignore does not cover .env: merge templates/gitignore into it"; fi
+fi
 place templates/pre-commit-config.yaml .pre-commit-config.yaml
 place templates/justfile justfile
 place templates/dependabot.yml .github/dependabot.yml
@@ -235,6 +245,13 @@ if [ -e "$TARGET/package.json" ]; then
   detect node
   place templates/biome.json biome.json
   place templates/nvmrc .nvmrc
+  grep -qs '"@biomejs/biome"' "$TARGET/package.json" ||
+    say "note   the lint gate needs Biome: pnpm add -D -E @biomejs/biome"
+  missing=""
+  for script in typecheck test build; do
+    grep -qsE "\"$script\"[[:space:]]*:" "$TARGET/package.json" || missing="$missing $script"
+  done
+  if [ -n "$missing" ]; then say "note   the gates need these scripts in package.json:$missing"; fi
 fi
 if [ -e "$TARGET/go.mod" ]; then
   detect go

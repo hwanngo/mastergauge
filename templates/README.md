@@ -11,6 +11,7 @@ placeholders.
 | `pyproject-snippet.toml` | merge into `pyproject.toml` | [python.md](../standards/languages/python.md) |
 | `pre-commit-config.yaml` | `.pre-commit-config.yaml` | [ci-cd.md](../standards/platform/ci-cd.md) · [security.md](../standards/practices/security.md) |
 | `dockerignore` | `.dockerignore` (per context root) | [docker.md](../standards/platform/docker.md) |
+| `gitignore` | `.gitignore`, or merge into yours | [collaboration.md](../standards/practices/collaboration.md) |
 | `justfile` | `justfile` | [collaboration.md](../standards/practices/collaboration.md) |
 | `dependabot.yml` | `.github/dependabot.yml` | [security.md](../standards/practices/security.md) |
 | `github/CODEOWNERS` | `.github/CODEOWNERS` | [ci-cd.md](../standards/platform/ci-cd.md) |

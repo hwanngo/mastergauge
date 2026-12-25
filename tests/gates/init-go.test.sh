@@ -88,6 +88,15 @@ claude_outside() {
   mkdir ../outside/d
   ln -s ../outside/d .claude
 }
+ignores() {
+  git init -q .
+  echo '*.log' >.gitignore
+  echo '{"scripts": {"test" : "x"}, "devDependencies": {"@biomejs/biome": "2"}}' >package.json
+}
+ignores_env() {
+  ignores
+  echo '.env' >>.gitignore
+}
 folders() { mkdir -p justfile CLAUDE.md .mastergauge.toml; }
 
 same "an empty repo" empty
@@ -100,6 +109,8 @@ same "symlinks" links
 same "symlinks, forced" links --force
 same "a hook that is a dangling symlink" hook_links --with-hooks
 same "a .claude that links out of the repo" claude_outside --with-hooks --with-skills
+same "a .gitignore without .env, forced" ignores --force
+same "a .gitignore with .env" ignores_env
 same "folders where files go, forced" folders --force
 same "a relative target" stacks --with-hooks --target .
 assert_contains "and the guard lands in the repo" "place  .claude/hooks/bin/mastergauge-hook (built" "$(cat "$TMP/bash.log")"
