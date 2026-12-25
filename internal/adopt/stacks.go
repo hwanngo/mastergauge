@@ -19,6 +19,7 @@ func (in *installer) stackFiles() error {
 		{"python", []string{"pyproject.toml", "uv.lock"}, in.python},
 		{"node", []string{"package.json"}, in.node},
 		{"go", []string{"go.mod"}, in.golang},
+		{"rust", []string{"Cargo.toml"}, in.rust},
 		{"docker", []string{"Dockerfile*"}, in.docker},
 	} {
 		dirs := in.projects(stack.manifests...)
@@ -30,6 +31,42 @@ func (in *installer) stackFiles() error {
 			return err
 		}
 	}
+	const shown = 10
+	if files := in.ungated(); len(files) > 0 {
+		in.say("note   no gate runs %s: add its commands to justfile and .github/workflows/ci.yml",
+			strings.Join(files[:min(len(files), shown)], ", "))
+	}
+
+	return nil
+}
+
+var ungatedList = regexp.MustCompile(`(?m)^ungated := "(.*)"$`)
+
+// ungated lists the files of stacks that `just ci` fails on, having no recipe for them. The justfile
+// holds the list, so one the team edited is respected, and a justfile of their own without the list says
+// nothing.
+func (in *installer) ungated() []string {
+	text, err := os.ReadFile(in.path("justfile"))
+	if err != nil {
+		text, _ = os.ReadFile(in.source("templates/justfile")) // no list then
+	}
+	list := ungatedList.FindSubmatch(text)
+	if list == nil {
+		return nil
+	}
+	patterns := strings.Fields(string(list[1]))
+	if len(in.projects("pyproject.toml")) > 0 {
+		patterns = slices.DeleteFunc(patterns, func(p string) bool { return p == "requirements.txt" || p == "setup.py" })
+	}
+	files := in.tree(func(entry fs.DirEntry) bool { return entry.Name() == "docs" || notProject(entry) })
+	files = slices.DeleteFunc(files, func(file string) bool { return !matches(file, patterns) })
+	slices.Sort(files)
+
+	return files
+}
+
+func (in *installer) rust(dirs []string) error {
+	in.wire("rust", dirs)
 
 	return nil
 }
@@ -114,19 +151,25 @@ func (in *installer) wire(job string, dirs []string) {
 // notProjects are folders of installed, generated and test data. Hidden folders are left out as well.
 var notProjects = []string{"node_modules", "vendor", "testdata", "fixtures", "dist", "build"}
 
+func notProject(entry fs.DirEntry) bool {
+	return strings.HasPrefix(entry.Name(), ".") || slices.Contains(notProjects, entry.Name())
+}
+
+func matches(file string, patterns []string) bool {
+	return slices.ContainsFunc(patterns, func(pattern string) bool {
+		ok, _ := filepath.Match(pattern, filepath.Base(file))
+
+		return ok
+	})
+}
+
 // projects lists the folders holding a file that matches one of the patterns: empty for the repo's root,
 // else ending in a slash. Only the topmost, since a manifest covers the folders below it (a workspace).
 // templates/justfile looks for them the same way.
 func (in *installer) projects(patterns ...string) []string {
 	var dirs []string
-	for _, file := range in.tree(func(entry fs.DirEntry) bool {
-		return strings.HasPrefix(entry.Name(), ".") || slices.Contains(notProjects, entry.Name())
-	}) {
-		if !slices.ContainsFunc(patterns, func(pattern string) bool {
-			ok, _ := filepath.Match(pattern, filepath.Base(file))
-
-			return ok
-		}) {
+	for _, file := range in.tree(notProject) {
+		if !matches(file, patterns) {
 			continue
 		}
 		dir := filepath.ToSlash(filepath.Dir(file)) + "/"

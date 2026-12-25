@@ -286,6 +286,10 @@ if found go.mod; then
   place templates/golangci.yml .golangci.yml
   wire go "$dirs"
 fi
+if found Cargo.toml; then
+  detect rust
+  wire rust "$dirs"
+fi
 if found 'Dockerfile*'; then
   detect docker
   place templates/dockerignore .dockerignore
@@ -295,6 +299,26 @@ if found 'Dockerfile*'; then
     fi
   done <<<"$dirs"
 fi
+
+# ungated — the files of stacks that `just ci` fails on, having no recipe for them. The justfile holds the
+# list, so one the team edited is respected, and a justfile of their own without the list says nothing.
+ungated() (
+  set -f # the names are patterns for find
+  local list="$TARGET/justfile" names=() name found
+  [ -e "$list" ] || list="$KIT/templates/justfile"
+  # shellcheck disable=SC2013 # words are what is wanted
+  for name in $(sed -n 's/^ungated := "\(.*\)"$/\1/p' "$list"); do
+    case "$name" in requirements.txt | setup.py) if (found pyproject.toml); then continue; fi ;; esac
+    names+=(-o -name "$name")
+  done
+  [ "${#names[@]}" -gt 0 ] || return 0
+  found="$(cd "$TARGET" && find . -maxdepth 4 \( -name '.?*' -o -name node_modules -o -name vendor -o -name testdata \
+    -o -name fixtures -o -name dist -o -name build -o -name docs \) -prune -o ! -type d \( -name '' "${names[@]}" \) -print 2>/dev/null |
+    sed 's#^\./##' | LC_ALL=C sort)"
+  sed -n '1,10p' <<<"$found" | paste -sd, - | sed 's/,/, /g'
+)
+files="$(ungated)"
+if [ -n "$files" ]; then say "note   no gate runs $files: add its commands to justfile and .github/workflows/ci.yml"; fi
 
 # keep the machine list (for the TOML marker) separate from the human banner — reusing one var
 # word-split the prose "(none detected…)" into the stacks array.

@@ -33,19 +33,45 @@ default:
 # test data are skipped, and so are hidden ones, `.mastergauge/` among them. No such manifest: nothing
 # runs. The first failure fails the recipe.
 
+not_projects := "\\( -name '.?*' -o -name node_modules -o -name vendor -o -name testdata -o -name fixtures -o -name dist -o -name build \\) -prune -o"
 in_each := quote(just_executable()) + " --justfile " + quote(justfile()) + " _in_each"
 
 _in_each manifest cmd:
     #!/usr/bin/env bash
     set -euo pipefail
-    dirs="$(find . -maxdepth 4 \( -name '.?*' -o -name node_modules -o -name vendor -o -name testdata \
-      -o -name fixtures -o -name dist -o -name build \) -prune -o ! -type d -name {{ quote(manifest) }} -print |
+    dirs="$(find . -maxdepth 4 {{ not_projects }} ! -type d -name {{ quote(manifest) }} -print |
       sed 's#[^/]*$##' | LC_ALL=C sort -u | awk 'NR == 1 || index($0, top) != 1 { print; top = $0 }')"
     if [ -z "$dirs" ]; then exit 0; fi
     while IFS= read -r dir <&3; do
       printf '%s: %s\n' "$dir" {{ quote(cmd) }} >&2
       (cd "$dir" && sh -c {{ quote(cmd) }})
     done 3<<<"$dirs"
+
+# The files of stacks that no recipe here runs. `ci` fails when the repo has one, since passing would
+# claim a check that never ran. To clear it, add the stack's commands to `lint`, `test` and `build`, the
+# way Rust has them, and take its name out of this list. Take a name out as well if you accept that
+# nothing checks it. The two last are left alone once the repo has a pyproject.toml.
+
+ungated := "pom.xml build.gradle* *.csproj Package.swift composer.json Gemfile mix.exs pubspec.yaml build.zig foundry.toml requirements.txt setup.py"
+
+_all_gated:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    set -f # the names are patterns for find
+    files() {
+      local names=(-name '') # never empty: bash 3.2 calls an empty array unset
+      for name in "$@"; do names+=(-o -name "$name"); done
+      find . -maxdepth 4 {{ not_projects }} -name docs -prune -o ! -type d \( "${names[@]}" \) -print
+    }
+    ungated={{ quote(ungated) }}
+    if [ -n "$(files pyproject.toml)" ]; then ungated="${ungated//requirements.txt/}" && ungated="${ungated//setup.py/}"; fi
+    found="$(files $ungated | LC_ALL=C sort)"
+    if [ -n "$found" ]; then
+      printf 'No recipe in this justfile checks the code of:\n%s\n' "$(sed -n '1,10p' <<<"$found")"
+      echo "Add its commands (see standards/languages in the kit), then take its name out of \`ungated\`."
+      exit 1
+    fi >&2
+    if [ -z "$(files pyproject.toml package.json go.mod Cargo.toml)" ]; then echo "warning: no stack found, so nothing was checked" >&2; fi
 
 # install deps + git hooks. pre-commit is required in every mastergauge repo, so a missing one is a
 # real setup failure. The per-stack installers run only when the manifest AND the tool are both
@@ -58,6 +84,7 @@ setup:
     @{{ in_each }} pyproject.toml "if command -v uv >/dev/null 2>&1; then uv sync; else echo skip: uv not installed; fi"
     @{{ in_each }} package.json "if command -v pnpm >/dev/null 2>&1; then pnpm install; else echo skip: pnpm not installed; fi"
     @{{ in_each }} go.mod "if command -v go >/dev/null 2>&1; then go mod download; else echo skip: go not installed; fi"
+    @{{ in_each }} Cargo.toml "if command -v cargo >/dev/null 2>&1; then cargo fetch; else echo skip: cargo not installed; fi"
 
 # Gates run STRICTLY for each stack that's present (a real failure fails the recipe → fails `ci`);
 # absent stacks are skipped. A linter that is missing while its stack IS present fails too, on
@@ -68,6 +95,7 @@ lint:
     @{{ in_each }} pyproject.toml "uv run ruff check . --extend-exclude .mastergauge && uv run ruff format --check . --extend-exclude .mastergauge"
     @{{ in_each }} package.json "pnpm biome ci ."
     @{{ in_each }} go.mod "golangci-lint run"
+    @{{ in_each }} Cargo.toml "cargo fmt --all --check && cargo clippy --workspace --all-targets --all-features -- -D warnings"
 
 # fmt mutates files (convenience, not a gate), so a stack whose formatter is absent is skipped
 # rather than fatal — but a formatter that IS present and fails (e.g. on a file it cannot parse)
@@ -79,20 +107,23 @@ fmt:
     @{{ in_each }} pyproject.toml "if command -v uv >/dev/null 2>&1; then uv run ruff format . --extend-exclude .mastergauge; else echo skip: uv not installed; fi"
     @{{ in_each }} package.json "if command -v pnpm >/dev/null 2>&1; then pnpm biome format --write .; else echo skip: pnpm not installed; fi"
     @{{ in_each }} go.mod "if command -v gofumpt >/dev/null 2>&1; then find . -name '*.go' -not -path './.git/*' -not -path './node_modules/*' -not -path './vendor/*' -not -path './.mastergauge/*' -exec gofumpt -w {} +; else echo skip: gofumpt not installed; fi"
+    @{{ in_each }} Cargo.toml "if command -v cargo >/dev/null 2>&1; then cargo fmt --all; else echo skip: cargo not installed; fi"
 
 # run every test suite present in this repo
 test:
     @{{ in_each }} pyproject.toml "uv run pytest -q --ignore=.mastergauge"
     @{{ in_each }} package.json "pnpm test"
     @{{ in_each }} go.mod "go test -race ./..."
+    @{{ in_each }} Cargo.toml "cargo test --workspace --all-features"
 
 # build every stack present in this repo
 build:
     @{{ in_each }} package.json "pnpm build"
     @{{ in_each }} go.mod "go build ./..."
+    @{{ in_each }} Cargo.toml "cargo build --workspace"
 
 # what CI runs
-ci: lint test build
+ci: lint test build _all_gated
 
 # --- mastergauge authoring (skipped in repos that don't carry these files) ---
 # audit the instruction files: skills (spec + spine), standards docs (template), description quality.

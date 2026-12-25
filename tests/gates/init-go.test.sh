@@ -103,6 +103,21 @@ subfolders() {
   touch api/uv.lock api/pyproject.toml api/tools/pyproject.toml svc/b/go.mod svc/a/testdata/go.mod api/Dockerfile.dev svc/a/Dockerfile
   ln -s /nowhere/at-all svc/a/go.mod
 }
+ungated() {
+  mkdir -p app docs core
+  touch app/pom.xml app/build.gradle.kts app/requirements.txt docs/setup.py core/Cargo.toml
+}
+ungated_many() {
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do mkdir "m$i" && touch "m$i/pom.xml"; done
+}
+ungated_own() {
+  ungated
+  printf 'ungated := "pom.xml"\n' >justfile
+}
+ungated_silent() {
+  ungated
+  echo 'ci:' >justfile
+}
 subfolders_done() {
   subfolders
   mkdir -p .github/workflows
@@ -127,6 +142,11 @@ same "folders where files go, forced" folders --force
 same "stacks in subfolders" subfolders
 same "stacks in subfolders, wired already" subfolders_done
 same "stacks in subfolders, dry run" subfolders --dry-run
+same "stacks without a gate" ungated
+same "stacks without a gate, dry run" ungated --dry-run
+same "many of them" ungated_many
+same "stacks without a gate, an edited list" ungated_own
+same "stacks without a gate, a justfile of its own" ungated_silent
 same "a relative target" stacks --with-hooks --target .
 assert_contains "and the guard lands in the repo" "place  .claude/hooks/bin/mastergauge-hook (built" "$(cat "$TMP/bash.log")"
 assert_eq "never in the kit" "" "$(find "$TMP/kit/.claude" 2>/dev/null)"

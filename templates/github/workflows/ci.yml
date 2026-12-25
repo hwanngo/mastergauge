@@ -138,10 +138,30 @@ jobs:
       - run: go test -race -covermode=atomic ./...
       - run: go mod tidy && git diff --exit-code go.mod go.sum
 
+  rust:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.] # the folders holding a Cargo.toml
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: step-security/harden-runner@v2
+        with: { egress-policy: audit }
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, submodules: true }
+      # The runner has rustup, which installs what rust-toolchain.toml pins. --locked: a stale
+      # Cargo.lock fails instead of being resolved again.
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --workspace --all-features
+
   # The ONE required status check — branch protection requires this name (see ci-cd.md §2).
   # A skipped required job reports "success", so gate on the actual results instead.
   ci-required:
-    needs: [mastergauge-sync, python, node, go]
+    needs: [mastergauge-sync, python, node, go, rust]
     if: always()
     runs-on: ubuntu-latest
     steps:

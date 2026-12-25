@@ -40,7 +40,7 @@ log="$(init "$TMP/root")"
 assert_eq "a manifest at the root asks for no change to CI" "" "$(grep 'dir: ' <<<"$log")"
 
 # --- the CI template ------------------------------------------------------------------------------
-for job in python node go; do
+for job in python node go rust; do
   # shellcheck disable=SC2016 # a GitHub expression
   assert_eq "ci.yml: the $job job runs in its dir" "1 1" "$(awk -v j="  $job:" '
     /^  [a-z-]+:$/ { on = ($0 == j) }
@@ -56,7 +56,7 @@ if ! command -v just >/dev/null 2>&1; then
   exit 0
 fi
 mkdir "$TMP/bin"
-for t in uv pnpm go golangci-lint gofumpt pre-commit; do
+for t in uv pnpm go golangci-lint gofumpt cargo pre-commit; do
   # shellcheck disable=SC2016 # expands when the stub runs
   printf '#!/bin/sh\necho "RAN ${PWD#"$REPO"} %s $*"\n[ "$FAIL" != "%s $1" ]\n' "$t" "$t" >"$TMP/bin/$t"
 done
@@ -96,5 +96,43 @@ mkdir "$TMP/none"
 cp "$KIT/templates/justfile" "$TMP/none/"
 (cd "$TMP/none" && just ci) >/dev/null 2>&1
 assert_eq "a repo with no stack still passes" 0 "$?"
+
+# --- a stack without a gate -------------------------------------------------------------------------
+# `just ci` passed a repo in any language it does not know, having checked nothing.
+assert_contains "no stack: it is said that nothing was checked" "nothing was checked" "$(cd "$TMP/none" && just ci 2>&1)"
+
+mkdir -p "$TMP/rust/core"
+touch "$TMP/rust/core/Cargo.toml"
+assert_contains "Rust is detected" "Detected stacks: rust" "$(init "$TMP/rust")"
+assert_eq "and has gates" "/core cargo fmt --all --check
+/core cargo clippy --workspace --all-targets --all-features -- -D warnings
+/core cargo test --workspace --all-features
+/core cargo build --workspace" "$(ran "$TMP/rust" ci)"
+
+# ci <repo> — the exit code of `just ci`, and what it says
+ci() { (
+  cd "$1" && REPO="$1" just ci 2>&1
+  echo "rc=$?"
+); }
+for file in pom.xml build.gradle.kts App.csproj Package.swift composer.json Gemfile mix.exs pubspec.yaml build.zig foundry.toml requirements.txt setup.py; do
+  rm -rf "$TMP/other"
+  mkdir -p "$TMP/other/app"
+  touch "$TMP/other/app/$file" "$TMP/other/go.mod"
+  log="$(init "$TMP/other")"
+  assert_contains "$file: init says no gate runs it" "no gate runs app/$file" "$log"
+  out="$(ci "$TMP/other")"
+  assert_contains "$file: just ci names it" "./app/$file" "$out"
+  assert_contains "$file: and fails" "rc=1" "$out"
+done
+sed -i.bak 's/^ungated := .*/ungated := ""/' "$TMP/other/justfile"
+touch "$TMP/other/app/pyproject.toml"
+assert_contains "with a pyproject.toml, setup.py is no stack of its own" "rc=0" "$(ci "$TMP/other")"
+touch "$TMP/other/app/pom.xml"
+assert_contains "a name taken off the list no longer fails" "rc=0" "$(ci "$TMP/other")"
+assert_eq "nor does init bring it up" "" "$(init "$TMP/other" | grep 'no gate')"
+mkdir -p "$TMP/docs/docs"
+touch "$TMP/docs/docs/requirements.txt" "$TMP/docs/go.mod"
+init "$TMP/docs" >/dev/null
+assert_contains "the tools of a docs folder are no stack" "rc=0" "$(ci "$TMP/docs")"
 
 ts_report

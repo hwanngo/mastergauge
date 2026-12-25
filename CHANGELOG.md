@@ -22,6 +22,11 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
   findings after you take the new justfile. A manifest at the root still covers everything below it. In
   `templates/github/workflows/ci.yml` each stack's job has a `dir:` list, and `init` says what to put in it.
 
+- **`just ci` no longer passes code it did not check.** In `templates/justfile` it now fails, naming the
+  file, when the repo has a stack without recipes (Java, C#, Swift, PHP, Ruby and others, or Python without
+  a `pyproject.toml`), and warns when it finds no stack at all. `init` says so up front.
+- **Rust** has recipes in `templates/justfile`, a job in the CI template and a Dependabot entry.
+
 ### Changed
 
 - **The kit's own gates are Go commands.** `check-skills.sh`, `check-agents.sh`, `check-standards.sh`,
