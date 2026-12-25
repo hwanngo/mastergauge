@@ -347,28 +347,108 @@ cluster_has() {
   return 1
 }
 
-# brace_words <token> — set BRACE_WORDS to the words bash would expand <token> into, space-joined.
-#
-# bash expands braces before git sees argv, so `--forc{e,e}` IS `--force --force`. Same scope as
-# is_secret_target: one group, comma required, no nesting, never a `${…}`. Sets a variable rather
-# than printing because it runs on every git argument and a subshell each time is not free.
+# brace_group <word> — split <word> at its first brace group: PRE, the alternatives in GROUP, and POST.
+# Fails when bash would expand nothing. Only unquoted braces get here: the raw view turns a quoted one
+# into `_`. Number ranges are left out, as no rule turns on a digit.
+BRACE_STEPS=0 # work done for this command, since `{a,b}` forty times over is a trillion words
+brace_group() {
+  local rest="$1" chunk alt depth from to code char
+  PRE=""
+  while :; do
+    chunk="${rest%%\{*}"
+    [ "$chunk" != "$rest" ] || return 1
+    PRE="$PRE$chunk"
+    rest="${rest#*\{}"
+    POST="$rest"
+    GROUP=()
+    alt=""
+    depth=1
+    while [ "$depth" -gt 0 ]; do
+      BRACE_STEPS=$((BRACE_STEPS + 1))
+      [ "$BRACE_STEPS" -le "$BRACE_LIMIT" ] || return 1
+      chunk="${POST%%[\{\},]*}"
+      [ "$chunk" != "$POST" ] || break # never closed
+      char="${POST:${#chunk}:1}"
+      POST="${POST:${#chunk}+1}"
+      alt="$alt$chunk"
+      case "$char" in
+      '{') depth=$((depth + 1)) ;;
+      '}')
+        # Without a comma so far it closes only a range or a `${`. bash reads on for the comma
+        # otherwise: `--forc{},e}` is `--forc}` and `--force`.
+        if [ "$depth" -gt 1 ] || [ "${#GROUP[@]}" -gt 0 ]; then
+          depth=$((depth - 1))
+        else
+          case "$PRE|$alt" in *'$|'* | *'|'[A-Za-z]..[A-Za-z] | *'|'[A-Za-z]..[A-Za-z]..*) depth=0 ;; esac
+        fi
+        ;;
+      ,)
+        if [ "$depth" -eq 1 ]; then
+          GROUP+=("$alt")
+          alt=""
+          continue
+        fi
+        ;;
+      esac
+      [ "$depth" -eq 0 ] || alt="$alt$char"
+    done
+    if [ "$depth" -eq 0 ]; then
+      case "$PRE" in
+      *'$') # a parameter expansion, which ends at its own brace
+        PRE="$PRE{$alt}"
+        rest="$POST"
+        continue
+        ;;
+      esac
+      if [ "${#GROUP[@]}" -gt 0 ]; then
+        GROUP+=("$alt")
+        return 0
+      fi
+      case "$alt" in
+      [A-Za-z]..[A-Za-z] | [A-Za-z]..[A-Za-z]..*)
+        printf -v from '%d' "'${alt:0:1}"
+        printf -v to '%d' "'${alt:3:1}"
+        [ "$from" -le "$to" ] || { code="$from" && from="$to" && to="$code"; }
+        for ((code = from; code <= to; code++)); do
+          printf -v char '\\%03o' "$code"
+          # shellcheck disable=SC2059 # the format is the octal escape made above
+          printf -v char "$char"
+          GROUP+=("$char")
+        done
+        return 0
+        ;;
+      esac
+    fi
+    PRE="$PRE{" # not a group, though one may follow inside it
+  done
+}
+
+# expand_braces <words> — set BRACE_WORDS to the words bash makes of them, space-joined: it expands
+# braces before anything else, so `--forc{e,e}` IS `--force --force`. Past BRACE_LIMIT the rest is left
+# as written, and the main loop denies the command.
+BRACE_LIMIT=5000
 BRACE_WORDS=""
-brace_words() {
-  local t="$1" pre post rest
-  BRACE_WORDS="$t"
-  case "$t" in
-  *'{'*','*'}'*) ;;
-  *) return 0 ;;
-  esac
-  pre="${t%%\{*}"
-  case "$pre" in *'$') return 0 ;; esac
-  post="${t#*\}}"
-  rest="${t#*\{}"
-  rest="${rest%%\}*},"
+expand_braces() {
+  local word i n LC_ALL=C
+  local todo=()
+  BRACE_WORDS="$1"
+  case "$1" in *'{'*) ;; *) return 0 ;; esac
   BRACE_WORDS=""
-  while [ -n "$rest" ]; do
-    BRACE_WORDS="$BRACE_WORDS${BRACE_WORDS:+ }$pre${rest%%,*}$post"
-    rest="${rest#*,}"
+  for word in $1; do
+    todo[0]="$word"
+    n=1
+    while [ "$n" -gt 0 ]; do
+      n=$((n - 1))
+      word="${todo[n]}"
+      if brace_group "$word"; then
+        for ((i = ${#GROUP[@]} - 1; i >= 0; i--)); do
+          todo[n]="$PRE${GROUP[i]}$POST"
+          n=$((n + 1))
+        done
+      else
+        BRACE_WORDS="$BRACE_WORDS${BRACE_WORDS:+ }$word"
+      fi
+    done
   done
 }
 
@@ -383,51 +463,14 @@ brace_words() {
 # (`echo "update .env" > x`), so only actual write targets are checked — a redirect's target, or
 # tee/cp/mv/sed -i's file arguments — never every token in the segment.
 
-# is_secret_target <token> — is_secret_path, plus ONE brace-expansion group resolved.
-#
-# `cp .env{,.bak}` and `cp secrets.txt {.env,}` really do write a .env-family file, and
-# `cp file{,.bak}` is everyday shell, not an exotic construct. A group is only expanded when it
-# contains a COMMA: `${HOME}/.env` also has braces but is parameter expansion, and its basename
-# already answers the question. A `$` immediately before the brace settles it either way.
-#
-# Deliberately one group, no nesting, no ranges — an over-approximation would be free to invent
-# a secret-shaped name that the shell would never produce, and this predicate only ever ADDS
-# denials.
+# is_secret_target <token> — is_secret_path on every word the token expands to. The token itself is not
+# tested when it has a group: `.env.example{,.bak}` as written misses the `*.example.*` allowlist, and
+# would deny a template-to-backup copy.
 is_secret_target() {
-  local t="$1" pre post grp alt oldifs
-  case "$t" in
-  *'{'*','*'}'*) ;;
-  *)
-    is_secret_path "$t"
-    return
-    ;;
-  esac
-  pre="${t%%\{*}"
-  case "$pre" in
-  *'$')
-    is_secret_path "$t" # ${...} — parameter expansion, not brace expansion
-    return
-    ;;
-  esac
-  # The unexpanded token is NOT tested here. `.env.example{,.bak}` matches `.env.*` with the
-  # brace text still attached but misses the `*.example.*` allowlist, so testing it as written
-  # would deny a template-to-backup copy — the exact false positive the allowlist exists to
-  # prevent. Only what the shell would actually produce is judged.
-  post="${t#*\}}"
-  grp="${t#*\{}"
-  grp="${grp%%\}*}"
-  # An EMPTY alternative is the whole point of the `{,.bak}` idiom, and word splitting drops a
-  # trailing empty field — so the `pre$post` candidate is tested explicitly rather than relying
-  # on the split to produce it.
-  is_secret_path "$pre$post" && return 0
-  oldifs="$IFS"
-  IFS=,
-  # shellcheck disable=SC2086 # deliberate split on comma: these are the brace alternatives
-  set -- $grp
-  IFS="$oldifs"
-  for alt in "$@"; do
-    [ -n "$alt" ] || continue
-    is_secret_path "$pre$alt$post" && return 0
+  local word
+  expand_braces "$1"
+  for word in $BRACE_WORDS; do
+    is_secret_path "$word" && return 0
   done
   return 1
 }
@@ -1188,15 +1231,21 @@ while IFS= read -r seg && IFS= read -r rawseg; do
   [ -z "${view//[[:space:]]/}" ] && view="$seg"
 
   split_seg="$(split_glued "$view")"
-  # shellcheck disable=SC2086 # deliberate re-split: the glued redirects are now separate tokens
-  set -- $split_seg
-
   # The secret-write rule runs on EVERY segment, before the `git` test. It used to be called only
   # in the non-git branch, which then `continue`d — so any segment whose command word was `git`
   # skipped the rule outright: `git status > .env` allowed, and so did `git config -l > .env`, a
   # plausible credential dump. One accepted false positive follows and is asserted below:
   # `git mv a.env b.env` denies, because `mv` is a write-command name wherever it appears.
   check_secret_write "$split_seg"
+  # Once more on the words bash makes of it, where the braces hold the command itself (`{cp,x,.env}`).
+  # Not only on those: a redirect whose target expands to two files is one target above.
+  expand_braces "$split_seg"
+  [ "$BRACE_STEPS" -le "$BRACE_LIMIT" ] ||
+    deny "mastergauge: this command's braces expand to too much to check — write it out, or split it up."
+  expanded="$BRACE_WORDS"
+  [ "$expanded" = "$split_seg" ] || check_secret_write "$expanded"
+  # shellcheck disable=SC2086 # deliberate re-split: the glued redirects are now separate tokens
+  set -- $expanded
 
   # Skip leading env-var assignments AND shell keywords/modifiers before testing for `git`,
   # repeatedly and in any mix — so `if ! git push --force` (two keywords) and
@@ -1334,8 +1383,7 @@ while IFS= read -r seg && IFS= read -r rawseg; do
       shift
       continue
     fi
-    brace_words "$1"
-    argv="$argv${argv:+ }$BRACE_WORDS"
+    argv="$argv${argv:+ }$1"
     if takes_value "$sub" "$1"; then
       # A `--` here is the value (`git commit -m -- --no-verify`), not the end of the options.
       shift

@@ -33,7 +33,8 @@ appearance in the differential above, and the 27-of-93-character whitelist count
 > as deny rows in `tests/hooks/guard-bash.test.sh`. The replay tallies are now `TS_TALLY 374 3 0` and
 > `TS_TALLY 74 0 0`. H3 is closed in both guards as well. **U1, O2, O3 and H5 are closed in the Go guard
 > only:** it now expands braces the way the shell does, quoting included, and denies a command that is
-> too large to read. The bash guard, which is now the fallback, still has H5. Everything below is the phase-1 measurement as it was
+> too large to read. The bash guard, which is now the fallback, got the same expansion on 2026-12-26, which closes
+> H5 there too. Everything below is the phase-1 measurement as it was
 > taken, so its "both guards allow" entries for H1, H2 and H4 describe that commit, not this one.
 
 ## Read this first

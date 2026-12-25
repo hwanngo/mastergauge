@@ -98,8 +98,9 @@ keywords and wrapper options), or in a multi-call *shell-utility* dispatcher's s
 renames a file git already tracks, so no secret content enters the repo that was not already in
 it. The redirect rule is what covers git (`git config -l > .env` still denies).
 
-One comma-separated **brace group** in a git argument is expanded first, because bash expands it
-before git sees it: `git push --forc{e,e}` is `--force --force` and denies.
+Unquoted **braces** are expanded first, because bash expands them before it runs anything:
+`git push --fo{r,r}c{e,e}` and `{git,push,--force}` both deny. A command whose braces expand to more than
+the guard can check in time denies as well, with a message that says so.
 
 Flag **values** are not scanned as flags. `git commit -m "-nope"` commits with that message and
 is allowed; `git push -o --force` sets a push-option string and force-pushes nothing. Exactly one
@@ -141,7 +142,7 @@ next to a redirection arrow (`2>&1`), `|` does not separate after a `>` (`>|` is
 noclobber-override redirect), and `{`/`}` separate only where bash reads them as command grouping
 — `{` followed by whitespace, `}` preceded by whitespace. That last one is what keeps
 `cat secrets.txt > ${HOME}/.env` in one piece; splitting it unconditionally left no segment
-holding both the redirect and its target. A brace group containing a **comma** is expanded before
+holding both the redirect and its target. A brace group is expanded before
 the name test, so `cp .env{,.bak}` is seen, while `cp .env.example{,.bak}` still allows.
 
 Before testing for `git`, a fixed set of leading shell keywords
@@ -195,7 +196,6 @@ The guard matches literal argv tokens in the command string it is handed — it 
 the shell. That is what makes the following accepted limits (not an exhaustive list) inherent
 rather than incidental bugs, each verified against the live hook:
 
-- **More than one brace group in one word, or a nested one** (`--fo{r,r}c{e,e}`) allows.
 - **What a command substitution prints** (`git push $(echo --force)`), the inside of **backquotes**,
   and the contents of an **`eval`** string are not analyzed.
 - **A value arriving through variable expansion**: `X=--force; git push $X origin main` allows —
