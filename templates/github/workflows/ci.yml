@@ -65,7 +65,7 @@ jobs:
       # Full semver tag, not a floating major: setup-uv stopped publishing major aliases after v7,
       # so `@v8`/`@v9` do not resolve even though v8.x and v9.0.0 exist as releases. Hard rule 7
       # wants the latest stable, and the kit's own ci.yml pins this same v9.0.0.
-      - uses: astral-sh/setup-uv@v9.0.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with: { enable-cache: true }
       - run: uv sync --locked
       - run: uv lock --check
