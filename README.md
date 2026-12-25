@@ -79,7 +79,7 @@ Full index with one-line descriptions: **[standards/README.md](standards/README.
 - **[`design/`](standards/design/)** — [architecture](standards/design/architecture.md) ·
   [api-design](standards/design/api-design.md) · [resilience](standards/design/resilience.md) ·
   [event-driven](standards/design/event-driven.md) · [graphql](standards/design/graphql.md) ·
-  [grpc](standards/design/grpc.md)
+  [grpc](standards/design/grpc.md) · [mcp](standards/design/mcp.md)
 - **[self-audit](standards/self-audit.md)** — checklist + maturity model (L1–L4)
 
 ## Adopting it in a repo

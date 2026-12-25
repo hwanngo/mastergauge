@@ -120,6 +120,10 @@ AWK_COUNTS='
 BEGIN { np = split(PHRASES, P, "|") }
 /^[ \t]*(```|~~~)/ { fence = !fence; next }
 fence { next }
+# A released changelog section states what was true at that release. Checking it against the tree
+# of today would mean rewriting history every time a doc is added.
+FN ~ /(^|\/)CHANGELOG\.md$/ && /^## / { released = ($0 ~ /^## \[[0-9]/) }
+released { next }
 {
   line = tolower($0)
   gsub(/[`*]/, "", line)
@@ -338,15 +342,17 @@ assert_eq "markdown but no count claims: exits non-zero" "nonzero" "$(nonzero)"
 assert_contains "no count claims: refuses to report a vacuous pass" "no count claims found — this gate verified nothing" "$CHK_OUT"
 assert_eq "no count claims: claims nothing about counts matching" "absent" "$(out_has "All count claims match")"
 
-# Two things that look like counts and are not: a number inside a fenced sample block, and a digit
+# Three things that look like counts and are not: a released changelog section (98 skills, true when
+# it shipped), a number inside a fenced sample block, and a digit
 # glued to a preceding word ("ERC-721 agent hooks"). Either one read as a claim would fail the run —
 # 99 skills against 2, or 721 hooks against a tree with no hooks/ at all — so "exits 0 having
 # examined exactly 1 claim" is a stronger statement than the exit code alone.
-assert_fixture "claims-counts-noise-ignored" "README.md" "skills/alpha/SKILL.md" "skills/beta/SKILL.md"
+assert_fixture "claims-counts-noise-ignored" "README.md" "CHANGELOG.md" "skills/alpha/SKILL.md" "skills/beta/SKILL.md"
 run_check "claims-counts-noise-ignored" check_counts
 assert_eq "fenced sample and hyphen-glued digit: exits 0" "0" "$CHK_RC"
 assert_contains "noise: exactly one real claim was extracted" "examined 1 count claim(s)" "$CHK_OUT"
 assert_eq "noise: the fenced 99 was never read as a claim" "absent" "$(out_has "claims 99")"
+assert_eq "noise: a released changelog section is history, not a claim" "absent" "$(out_has "claims 98")"
 assert_eq "noise: ERC-721 was never read as a claim of 721" "absent" "$(out_has "721 agent hooks")"
 
 # ---------------------------------------------------------------------------------------------

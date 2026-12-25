@@ -3,7 +3,7 @@
 The canonical engineering standards. Each doc is opinionated, tool-agnostic, and maps every rule
 to an enforceable gate. Items only relevant at production scale are tagged _(scale-up)_.
 
-Docs are grouped by domain — **`languages/`** (per-stack tooling), **`frameworks/`** (layered on a
+There are **67 domain docs**, grouped by domain — **`languages/`** (per-stack tooling), **`frameworks/`** (layered on a
 language), **`platform/`** (build, ship, run), **`practices/`** (cross-cutting), **`design/`**
 (system & API design) — with `self-audit.md` scoring a repo against all of them.
 
@@ -109,6 +109,7 @@ Added only for frameworks a repo actually uses (see the [threshold](frameworks/R
 | [event-driven.md](design/event-driven.md) | queues/streams · outbox · idempotency · ordering · DLQ · schema evolution |
 | [graphql.md](design/graphql.md) | schema/SDL · DataLoader/N+1 · cursor pagination · depth/cost limits · federation |
 | [grpc.md](design/grpc.md) | protobuf · buf lint/breaking · deadlines · status errors · streaming |
+| [mcp.md](design/mcp.md) | MCP servers · tool design · OAuth · third-party server vetting · injection |
 
 ### Cross-cutting
 

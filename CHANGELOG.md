@@ -230,6 +230,44 @@ positive), no other decision moved.
 - **The plugin now carries the hooks** (`hooks/hooks.json`), active only in repos with a
   `.touchstone.toml`, and the repo is its own marketplace (`.claude-plugin/marketplace.json`).
 
+### Fixed — 57 guard bypasses, in the bash hooks and the Go port
+
+Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `hooks/README.md`.
+
+- **A comment with an apostrophe switched the Bash guard off.** `# don't …` on any line after the
+  first hid every command below it. This one needed no intent, only an ordinary comment.
+- **Everyday spellings:** `git commit -nm"msg"`, a flag after `$(git branch --show-current)`,
+  `git --git-dir .git push --force`, `sudo --user x git …`, `export HUSKY=0; git commit`,
+  `curl -sSLo .env`, `sed -Ei … .env`, and a flag split by a line continuation.
+- **Also covered:** `git am`, `git cherry-pick`, `git revert`, `git send-pack`, inline aliases,
+  `xargs`/`stdbuf`/`setsid`/`ionice`, `prod.env.bak`-style names, `..` out of a fixtures directory, and
+  a byte-order mark before a key header.
+- **Two false denials removed:** `git commit -uno` (`-u` takes a value) and a `sudo` user named `git`.
+
+### Changed — GitHub Actions
+
+- `harden-runner` 2.24.1, `checkout` 7.0.1, `pnpm/action-setup` 6.1.1 and `setup-uv` 10.4.2, in place
+  of [#5](https://github.com/hwanngo/touchstone/pull/5). The CI template moves to `setup-uv` 10.4.2
+  and CodeQL Action v4 (v3 is deprecated this month).
+
+### Added — evals for the other three agents, and decoys
+
+- **Every agent now has an eval case**: `guard-bypasses` (guardrail-redteam), `stale-sweep`
+  (drift-watcher) and `suite-regression` (eval-runner).
+- **Answer keys accept `decoy` entries**, plausible non-defects. Reporting one fails the run whatever
+  the floors allow, so false reports are now measured where a case plants decoys.
+
+### Added — MCP standard
+
+- [`standards/design/mcp.md`](standards/design/mcp.md): when to build an MCP server, tool design,
+  transport, authorization, vetting third-party servers, and tool results as untrusted input. Routed
+  through `ai-engineering-standards` rather than a new skill, to keep the skill listing short.
+
+### Changed — runtime pins in the templates
+
+- `.nvmrc` 22 → 26 (the active LTS) and `.python-version` 3.13 → 3.15 (3.13 gets security fixes only
+  since October 2026). Existing files are never overwritten without `--force`.
+
 ### Changed — the warn-only hooks cost less
 
 - **`nudge-ci`** speaks only when the working tree changed since its last reminder, not on every turn.
@@ -252,12 +290,8 @@ positive), no other decision moved.
 
 ### Known limitations
 
-- **Precision is not measured.** No eval case plants a **decoy** — a plausible defect that isn't
-  actually present in the fixture — so every eval in this cycle shows these agents do not *miss*
-  cataloged things; none establishes that they never *invent* things. On every run performed, the
-  agents invented nothing (every unmatched finding was independently adjudicated true by hand). That
-  is evidence, not proof, and it stays that way until a case is built with a genuinely plausible
-  decoy in it.
+- **Precision is measured only where decoys are planted**: the three newest cases. For the older
+  three, an unmatched finding still needs a human to adjudicate it.
 - **`tests/run.sh` is not fully hermetic.** `tests/gates/pre-commit-hook-ids.test.sh` fetches hook
   metadata from `raw.githubusercontent.com` to verify pinned revs, so back-to-back runs — locally or
   in CI — can fail spuriously under rate-limiting. This contradicts the kit's own stated hermetic/

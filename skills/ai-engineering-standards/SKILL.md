@@ -1,6 +1,6 @@
 ---
 name: ai-engineering-standards
-description: Use when building production LLM/AI features in a touchstone repo — prompts, structured outputs/tool-calling, RAG, agents, evals, safety/guardrails, cost/latency, or LLM observability. Invoke before adding any model call, writing a prompt, or designing an eval. NOT Anthropic/Claude API specifics (model IDs, pricing, prompt caching, tool-use shapes) — defer to the `claude-api` skill; per-language mechanics live in the language skills.
+description: Use when building production LLM/AI features in a touchstone repo — prompts, structured outputs/tool-calling, RAG, agents, MCP servers, evals, safety/guardrails, cost/latency, or LLM observability. Invoke before adding any model call, writing a prompt, or designing an eval. NOT Anthropic/Claude API specifics (model IDs, pricing, prompt caching, tool-use shapes) — defer to the `claude-api` skill; per-language mechanics live in the language skills.
 license: MIT
 metadata:
   version: 0.2.0
@@ -37,6 +37,10 @@ inlines the load-bearing rules so it stays useful standalone in `~/.claude/skill
 - **Bound the agent loop.** Hard caps on iterations/token budget, narrow least-privilege tools, and
   **human-in-the-loop on irreversible actions** (spend, send, delete, prod). An unbounded loop is a
   runaway-cost incident.
+- **An MCP server is a remote API whose caller reads untrusted text.** Narrow tools, arguments checked
+  and authorized server-side as the user, no token passthrough. Someone else's server is a dependency
+  that runs with your permissions: pin it, isolate it, read its tool list
+  (`standards/design/mcp.md`).
 - **LLM-as-judge is biased** (verbosity, position, self-preference). Use a rubric, pairwise > absolute,
   a stronger judge, and **calibrate against human labels** before trusting it — never the sole gate.
 - **Providers fail.** Timeouts + bounded retries (never retry a refusal/4xx), a **fallback model**,

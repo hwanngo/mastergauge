@@ -59,6 +59,7 @@ below apply to every task regardless of stack; the per-stack skills carry the de
 | gRPC / protobuf / buf | `grpc-standards` · `standards/design/grpc.md` |
 | Queues / streams / messaging / outbox | `event-driven-standards` · `standards/design/event-driven.md` |
 | LLM features / prompts / RAG / evals / agents | `ai-engineering-standards` · `standards/practices/ai-engineering.md` |
+| MCP servers (building or connecting one) | `ai-engineering-standards` · `standards/design/mcp.md` |
 | Tests (cross-cutting / flaky / contract) | `testing-strategy-standards` · `standards/practices/testing-strategy.md` |
 | Profiling / perf budgets / load tests | `performance-standards` · `standards/practices/performance.md` |
 | UI a11y / WCAG / keyboard / ARIA | `accessibility-standards` · `standards/practices/accessibility.md` |

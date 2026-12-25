@@ -56,7 +56,7 @@ entrypoint. The raw commands below are the fallback for repos without a `justfil
 | React · Next · Nuxt · Svelte · Vue · Angular · Solid · Astro · FastAPI · Litestar · Django · Gin · Node.js · Spring Boot · ASP.NET Core · Rails · Laravel · Phoenix · Axum · React Native · Flutter · SwiftUI · Jetpack Compose | `standards/frameworks/` |
 | Docker · DevOps/SRE · CI/CD · Database · Observability · Terraform/IaC · Kubernetes · Monorepo · Caching · Data-engineering · Search | `standards/platform/` |
 | Security · App-security · Deps · Testing · Code-review · Code-quality · Privacy · Collaboration · Git-workflow · Performance · Accessibility · Documentation · AI/LLM-engineering | `standards/practices/` |
-| Architecture · API design · Resilience · Event-driven · GraphQL · gRPC | `standards/design/` |
+| Architecture · API design · Resilience · Event-driven · GraphQL · gRPC · MCP | `standards/design/` |
 | Self-audit checklist + maturity model | [standards/self-audit.md](standards/self-audit.md) |
 
 Full index: [standards/README.md](standards/README.md).

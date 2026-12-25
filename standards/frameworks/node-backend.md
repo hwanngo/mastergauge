@@ -55,7 +55,7 @@ src/
 
 | Concern | Rule |
 |---|---|
-| Node version | **Current Active LTS** (e.g. Node 24 — verify the current Active LTS). Pin with `engines` + `.nvmrc`; only even majors in prod. |
+| Node version | **Current Active LTS** (e.g. Node 26 — verify the current Active LTS). Pin with `engines` + `.nvmrc`; run only LTS lines in prod (odd majors never became LTS before Node 27; from 27 on, every major does). |
 | Modules | **ESM** (`"type": "module"`). No CommonJS in new code; use `node:` import prefixes for builtins. |
 | Dev runtime | **`tsx`** to run `.ts` directly (`tsx watch src/server.ts`). `ts-node` is legacy — slower, ESM-awkward. |
 | Build | Type-check with `tsc --noEmit`; transpile/bundle with **`tsup`/esbuild** for a fast `dist/`. Don't ship raw `ts-node` to prod. |

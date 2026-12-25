@@ -110,7 +110,8 @@ and keep a human on the dangerous edges.**
 
 - **Design tools like an API** ([../design/api-design.md](../design/api-design.md)): few, narrow,
   well-described, with validated typed arguments. A vague `run_query(sql)` tool is an injection and
-  blast-radius hole; prefer specific, least-privilege tools.
+  blast-radius hole; prefer specific, least-privilege tools. Exposing them over MCP, or connecting
+  someone else's MCP server, is owned by [../design/mcp.md](../design/mcp.md).
 - **Terminate deliberately.** Hard cap on iterations/wall-clock/token budget; an explicit "done"
   signal; detect and break no-progress loops. An unbounded agent loop is a runaway cost incident.
 - **Guardrail every tool call.** Authz per tool (the agent acts as the user, not as root),
