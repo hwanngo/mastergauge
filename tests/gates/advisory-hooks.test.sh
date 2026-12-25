@@ -100,7 +100,7 @@ assert_contains "settings: the hard rules still arrive at SessionStart" "masterg
 assert_contains "settings: nudge-ci records its baseline at SessionStart" "nudge-ci.sh" "$(jq -c '.hooks.SessionStart' "$S")"
 
 # The plugin wires the same hooks; only the command prefix may differ, or the two installs drift.
-wiring() { jq -c '.hooks | map_values(map({matcher, hooks: (.hooks | map({s: (.command | capture("(?<n>[a-z-]+[.]sh)").n), timeout}))}))' "$1"; }
+wiring() { jq -c '.hooks | map_values(map({matcher, hooks: (.hooks | map({s: (.command | capture("(?<n>[a-z-]+[.]sh)\"?$").n), timeout}))}))' "$1"; }
 assert_eq "plugin hooks.json wires exactly what the settings template wires" "$(wiring "$S")" "$(wiring "$KIT/hooks/hooks.json")"
 cmd="$(jq -r '.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[0].command' "$KIT/hooks/hooks.json")"
 FORCE_PUSH="git push --for""ce origin main"

@@ -3,7 +3,7 @@ name: code-quality-standards
 description: "Use when writing, refactoring, or reviewing any code in a mastergauge repo regardless of language — naming, function/file size, single responsibility, simplicity (KISS/YAGNI/DRY), guard clauses, error-handling philosophy, comments, and anti-sprawl. Boundary: per-language formatting/linting lives in the language skills (python/go/shell/…); PR/review process in code-review; test doubles in testing-strategy."
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

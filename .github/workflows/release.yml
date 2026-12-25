@@ -1,0 +1,95 @@
+name: Release
+
+# Runs on a version tag. Publishes the npm package, moves the `plugin` branch, then creates the
+# GitHub release. The `plugin` branch holds exactly what the npm package holds: the Claude plugin
+# directory takes at most 512 files and this repo has far more, most of them test fixtures.
+#
+# npm trusts this workflow by OIDC (no token is stored). That trust is configured on npmjs.com in the
+# package's settings, so the package's first version has to be published by hand: see CONTRIBUTING.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Check the tag and test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag matches VERSION, and the changelog has a section for it
+        run: |
+          version="$(cat VERSION)"
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "tag $GITHUB_REF_NAME, but VERSION is $version"; exit 1; }
+          grep -qF "## [$version]" CHANGELOG.md || { echo "CHANGELOG.md has no [$version] section"; exit 1; }
+      - name: Tests
+        run: bash tests/run.sh
+
+  npm:
+    name: Publish to npm
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # The npm client, not pnpm: nothing is installed, and it is the one npm documents for OIDC.
+      - name: Publish, unless this version is there already
+        run: |
+          version="$(cat VERSION)"
+          if npm view "mastergauge@$version" version >/dev/null 2>&1; then
+            echo "mastergauge@$version is already published"
+          else
+            npm publish
+          fi
+
+  github:
+    name: Move the plugin branch and create the release
+    needs: npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Commit the package contents to the plugin branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          remote="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          commit="$(bash scripts/build-plugin-branch.sh "$remote")"
+          git push "$remote" "$commit:refs/heads/plugin"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(cat VERSION)"
+          awk -v h="## [$version]" 'index($0, h) == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md >"$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

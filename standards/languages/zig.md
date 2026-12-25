@@ -58,7 +58,9 @@ writes the URL **and** its content hash into `build.zig.zon`. Never hand-edit th
   pinned `.hash` values. **Commit it.** A dependency without a hash is not reproducible.
   ```zig
   // build.zig — wire a test step so `zig build test` is the one command CI runs
-  const lib_tests = b.addTest(.{ .root_source_file = b.path("src/root.zig"), .target = target });
+  const lib_tests = b.addTest(.{
+      .root_module = b.createModule(.{ .root_source_file = b.path("src/root.zig"), .target = target }),
+  });
   const run_tests = b.addRunArtifact(lib_tests);
   b.step("test", "Run unit tests").dependOn(&run_tests.step);
   ```

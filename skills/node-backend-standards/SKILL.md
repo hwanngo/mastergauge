@@ -3,7 +3,7 @@ name: node-backend-standards
 description: Use when building or reviewing a Node.js backend service in TypeScript in a mastergauge repo — Fastify/NestJS/Express APIs, layering, config, validation, errors, graceful shutdown, streams, security, testing. Triggers on `fastify`/`@nestjs/*`/`express` in package.json and server-side `.ts` (server.ts, app.ts, route/service/repository files). For React/Next/Nuxt UIs use those skills; TS-language rules live in the typescript skill.
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 
@@ -17,7 +17,7 @@ Load-bearing rules, inlined so this stays useful installed standalone in `~/.cla
 - **Module-by-domain layout** with strict **handler → service → repository** layering; build the app in a no-listen factory so tests get a fresh instance; inject deps, never module-global state.
 - **Parse `process.env` once at boot through a schema** into a frozen `config`; missing/invalid vars crash startup; no secrets in the image.
 - **Schema-validate every boundary** (body/params/query) and serialize responses via schema — TypeBox with Fastify, Zod when shared with a TS frontend; never return raw ORM rows.
-- **Current Active LTS Node** (24 in 2026), ESM, `tsx` for dev only, compiled JS in prod; **`pino`** structured logs with a request-id, never `console.log`.
+- **Current Active LTS Node** (e.g. 26; check the release schedule), ESM, `tsx` for dev only, compiled JS in prod; **`pino`** structured logs with a request-id, never `console.log`.
 
 ## Don't get burned
 - **Never block the event loop** — offload CPU work to `worker_threads`/a queue; stream large payloads with `pipeline()` and honour backpressure; bound fan-out.

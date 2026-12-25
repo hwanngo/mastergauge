@@ -16,16 +16,27 @@ old="$(cat VERSION 2>/dev/null || echo none)"
 
 printf '%s\n' "$new" >VERSION
 
-# every skill's metadata.version — scoped to the frontmatter block so a body `version:` (e.g. in a
-# YAML example) can't be rewritten
+# bump_frontmatter <file> — set metadata.version in the frontmatter only. Not a sed address range:
+# a range starts again at the next `---`, so a version in a YAML example in the body was rewritten.
+bump_frontmatter() {
+  awk -v v="$new" '
+    /^---[[:space:]]*$/ { n++ }
+    n == 1 && /^[[:space:]]+version:/ { sub(/version:.*/, "version: " v) }
+    { print }
+  ' "$1" >"$1.new" && cat "$1.new" >"$1" && rm -f "$1.new"
+}
+
+# every skill's metadata.version
 for f in skills/*/SKILL.md; do
   [ -e "$f" ] || continue
-  sed -i.bak -E "/^---[[:space:]]*\$/,/^---[[:space:]]*\$/ s/^([[:space:]]+version:[[:space:]]*).*/\1$new/" "$f" && rm -f "$f.bak"
+  bump_frontmatter "$f"
 done
 
 # the template + the plugin manifest
-[ -f templates/SKILL.md ] && { sed -i.bak -E "/^---[[:space:]]*\$/,/^---[[:space:]]*\$/ s/^([[:space:]]+version:[[:space:]]*).*/\1$new/" templates/SKILL.md && rm -f templates/SKILL.md.bak; }
+[ -f templates/SKILL.md ] && bump_frontmatter templates/SKILL.md
 [ -f .claude-plugin/plugin.json ] && { sed -i.bak -E "s/(\"version\":[[:space:]]*\")[^\"]*(\")/\1$new\2/" .claude-plugin/plugin.json && rm -f .claude-plugin/plugin.json.bak; }
+
+[ -f package.json ] && { sed -i.bak -E "s/^(  \"version\":[[:space:]]*\")[^\"]*(\")/\1$new\2/" package.json && rm -f package.json.bak; }
 
 # .mastergauge.toml is the self-adoption marker check-sync.sh keys on, and its own comment promises
 # this script keeps the version in lockstep. Until this line existed that promise was false, and the
@@ -49,5 +60,5 @@ else
   catalog_note=""
 fi
 
-echo "bumped $old -> $new (VERSION, $(find skills -name SKILL.md | wc -l | tr -d ' ') skills, template, plugin$catalog_note)"
+echo "bumped $old -> $new (VERSION, $(find skills -name SKILL.md | wc -l | tr -d ' ') skills, template, plugin, package.json$catalog_note)"
 echo "next: add a CHANGELOG [$new] section, run the gates, commit, tag v$new."

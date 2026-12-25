@@ -84,30 +84,27 @@ Full index with one-line descriptions: **[standards/README.md](standards/README.
 
 ## Adopting it in a repo
 
-> [!IMPORTANT]
-> **mastergauge has not published a release tag yet.** `bootstrap.sh` pins `.mastergauge` to
-> `v<VERSION>` by default, and until a `v0.1.0` tag exists on the remote that ref cannot resolve —
-> so the bare `bootstrap.sh` form **fails**, deliberately and with a clean rollback, rather than
-> vendoring something unpinned behind your back. Pass `--ref` (below) until the first tag ships.
-> The failure message names the working options and prints them as runnable commands.
+**One command**, from inside the target repo. It vendors the kit as a **pinned submodule** and runs
+`init.sh`, which detects your stack, generates the per-tool pointer files
+(Claude/Gemini/Cursor/Copilot/opencode), drops the matching templates + CI, and writes a
+`.mastergauge.toml` marker. Nothing to copy by hand:
 
-**One command** — clone the kit once, then from inside any target repo run `bootstrap.sh`: it
-vendors the kit as a **pinned submodule** and runs `init.sh`, which detects your stack, generates
-the per-tool pointer files (Claude/Gemini/Cursor/Copilot/opencode), drops the matching templates +
-CI, and writes a `.mastergauge.toml` marker. Nothing to copy by hand:
+```bash
+cd my-repo
+pnpm dlx mastergauge adopt --with-hooks   # --dry-run to preview, --force to overwrite
+```
+
+It needs `bash` and `git`, and pins the release that matches the package. Without Node, clone the kit
+and run the same script:
 
 ```bash
 git clone https://github.com/hwanngo/mastergauge ~/mastergauge       # once, anywhere
-cd my-repo
-~/mastergauge/scripts/bootstrap.sh --ref "$(git -C ~/mastergauge rev-parse HEAD)"
-#                                 ^ pins to the exact commit you just cloned — reproducible today.
-#                                   Drop --ref once a vX.Y.Z tag exists; --with-hooks / --force /
-#                                   --dry-run pass through to init.sh.
+~/mastergauge/scripts/bootstrap.sh --ref "$(git -C ~/mastergauge rev-parse HEAD)" --with-hooks   # inside my-repo
 ```
 
-`--ref` takes any tag, branch or commit SHA. `--allow-unpinned` vendors the default branch instead,
-without a pin — convenient, but it gives up the reproducibility the submodule model exists for, so
-prefer a SHA.
+`--ref` takes any tag, branch or commit SHA; run again with a new one, it moves the pin.
+`--allow-unpinned` vendors the default branch without a pin, which gives up the reproducibility the
+submodule model exists for.
 
 Or do it explicitly (same result):
 
@@ -166,6 +163,10 @@ Pick one of these per repo:
 
   That is every skill in the catalog. Claude Code gives the skill listing 1% of the context and drops
   descriptions past it, so prefer the first option if skills stop triggering.
+
+GitHub Copilot CLI reads the same marketplace file (`copilot plugin marketplace add
+hwanngo/mastergauge`), and `pnpm dlx skills add hwanngo/mastergauge` installs just the skills into any
+agent the [skills CLI](https://github.com/vercel-labs/skills) knows. Neither has been tested here.
 
 ## Using mastergauge with other AI tools
 

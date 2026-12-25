@@ -117,7 +117,12 @@ marker="$TARGET/.mastergauge.toml"
 # a `diverge` key yields the empty string, so adopters that never declare anything are untouched.
 diverge=""
 if [ -f "$marker" ]; then
-  diverge="$(sed -n '/^diverge = \[/,/^\]/p' "$marker" | grep -oE '"[^"]*"' | sed 's/^"//; s/"$//' || true)"
+  diverge="$(awk '
+    /^[[:space:]]*#/ { next }
+    /^diverge[[:space:]]*=/ { list = 1 }
+    list { print }
+    list && /\][[:space:]]*(#.*)?$/ { exit }
+  ' "$marker" | grep -oE '"[^"]*"' | sed 's/^"//; s/"$//' || true)"
 fi
 
 # diverge_entry <dest> — echo the first declaration for <dest>, or nothing.
@@ -165,9 +170,12 @@ if [ ! -f "$marker" ]; then
   echo "no .mastergauge.toml in $TARGET — run scripts/init.sh first" >&2
   exit 2
 fi
-repo_ver="$(grep -E '^version' "$marker" | head -1 | sed -E 's/.*"([^"]+)".*/\1/')"
+repo_ver="$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "$marker")"
 
-if [ "$repo_ver" != "$KIT_VER" ]; then
+if [ -z "$repo_ver" ]; then
+  echo "VERSION: .mastergauge.toml has no version, kit is $KIT_VER — re-run init.sh to add it."
+  rc=1
+elif [ "$repo_ver" != "$KIT_VER" ]; then
   echo "VERSION: repo pins $repo_ver, kit is $KIT_VER — review CHANGELOG.md and re-run init."
   rc=1
 else
@@ -180,7 +188,8 @@ fi
 # this is a no-op.
 if [ -f "$TARGET/AGENTS.md" ] && [ ! -d "$TARGET/standards" ] &&
   grep -qE '\]\(standards/' "$TARGET/AGENTS.md"; then
-  echo "AGENTS.md: links target standards/ but no standards/ exists here — re-run init.sh --force so they target the vendored kit"
+  echo "AGENTS.md: links target standards/ but no standards/ exists here. To point them at the vendored kit:"
+  echo "    sed -i.bak 's#](standards/#](.mastergauge/standards/#g' AGENTS.md && rm AGENTS.md.bak"
   rc=1
 fi
 

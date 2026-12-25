@@ -109,6 +109,10 @@ fi
   exit 1
 }
 
+for d in skills/*/; do
+  [ -f "$d/SKILL.md" ] || err "$(basename "$d")" "no SKILL.md in this directory, so no agent can load it"
+done
+
 for f in "${files[@]}"; do
   dir=$(basename "$(dirname "$f")")
 

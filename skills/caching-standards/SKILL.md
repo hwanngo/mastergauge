@@ -3,7 +3,7 @@ name: caching-standards
 description: "Use when adding or tuning a cache layer, configuring Redis/Valkey, designing cache keys/TTLs, setting CDN/HTTP cache headers, or building rate limiting in a mastergauge repo — covers the cache hierarchy, read/write patterns, invalidation, and stampede protection. Boundary: caching as a resilience pattern (stale-serve, fail-open) → resilience-standards; queues/streams → event-driven-standards."
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

@@ -23,6 +23,7 @@
 .claude-plugin/*
 !.claude-plugin/plugin.json
 !.claude-plugin/marketplace.json
+!.claude-plugin/icon.png
 
 # tooling caches / link-checker
 node_modules/

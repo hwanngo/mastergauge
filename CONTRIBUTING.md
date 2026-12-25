@@ -83,7 +83,17 @@ _standards_, not the prose:
 
 Every PR updates the `[Unreleased]` section of the CHANGELOG. Reversed advice must include a
 short migration note. Cutting a release: move `[Unreleased]` → `[X.Y.Z]`, bump `VERSION`
-(`scripts/bump-version.sh X.Y.Z` sets it everywhere), tag.
+(`scripts/bump-version.sh X.Y.Z` sets it everywhere), commit, and push the tag `vX.Y.Z`. The
+[release workflow](.github/workflows/release.yml) then runs the tests, publishes to npm, updates the
+`plugin` branch and creates the GitHub release.
+
+What ships is `files` in [`package.json`](package.json), for npm and for the `plugin` branch alike.
+The branch exists because the Claude plugin directory takes at most 512 files. Check it with
+`claude plugin validate <dir> --profile directory --strict` on an unpacked `npm pack`.
+
+**First release only:** npm can trust the workflow only once the package exists. Publish that version
+by hand with `npm publish`, then add this repo and `release.yml` as a trusted publisher in the
+package's settings on npmjs.com, with direct publishing allowed.
 
 ## Keeping the kit current
 

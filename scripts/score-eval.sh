@@ -243,7 +243,11 @@ done <"$FINDINGS"
 while IFS='|' read -r sev path needle || [ -n "$sev" ]; do
   case "$sev" in
   required | optional | decoy) ;;
-  *) continue ;;
+  "" | [[:space:]]* | "#"*) continue ;;
+  *)
+    echo "score-eval: $KEY has an unknown severity '$sev' (want required, optional or decoy). Skipping the entry would inflate the recall figure." >&2
+    exit 2
+    ;;
   esac
   [ -n "$path" ] || continue
   # Degenerate entries: see the header. Rejected loudly, because each of them yields a recall

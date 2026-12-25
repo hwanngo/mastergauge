@@ -139,7 +139,11 @@ for case_dir in evals/cases/*/; do
     while IFS='|' read -r sev path needle || [ -n "$sev" ]; do
       case "$sev" in
       required | optional | decoy) ;;
-      *) continue ;;
+      "" | [[:space:]]* | "#"*) continue ;;
+      *)
+        err "$id: answer-key.txt has an unknown severity '$sev' — the entry would be dropped in silence"
+        continue
+        ;;
       esac
 
       # --- DEGENERATE ENTRIES: an entry whose recall could never fail ---------------------------

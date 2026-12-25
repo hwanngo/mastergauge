@@ -3,7 +3,7 @@ name: java-kotlin-standards
 description: Use when writing, reviewing, testing, formatting, or building any Java or Kotlin code in a mastergauge repo — triggers on .java/.kt files, build.gradle(.kts)/settings.gradle.kts, gradle/libs.versions.toml, or pom.xml. Covers JDK/Gradle toolchain, Spotless, null-safety, records/sealed types, coroutines/virtual threads, JUnit/Testcontainers, and reproducible builds. Not for Android UI, JVM service frameworks, or cross-cutting supply-chain (see security/dependencies siblings).
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

@@ -6,7 +6,7 @@
 #
 # Link checks: a target must exist on disk (relative to the citing file's directory). A `#anchor`
 # fragment (on a same-file `#foo` link or a `file.md#foo` link) must match a real heading in the
-# target, using GitHub slug rules: lowercase, punctuation stripped, spaces to hyphens, duplicate
+# target, using GitHub slug rules: lowercase, punctuation stripped, each space a hyphen, duplicate
 # headings get a `-1`, `-2`, ... counter suffix. `http(s)://` and `mailto:` targets are skipped by
 # scheme match (not a `http*` glob, which used to also skip a *relative* link merely named
 # "http...md"). A trailing `"title"` suffix is stripped rather than the whole link being skipped
@@ -40,13 +40,9 @@
 # scratch, and prose written there *about* this gate (naming a fixture file, quoting link syntax)
 # otherwise turns the gate red.
 #
-# LIMITATION, stated honestly: heading slugs are computed from prose that has already had its
-# inline `code spans` removed — the same stripping the link parser needs so that example link
-# syntax is not parsed as a real link. GitHub instead keeps the code span's text when it slugs a
-# heading, so a heading whose text is *only* a code span, e.g. `## \`net/http\``, slugs differently
-# here than on GitHub. No anchor in this repo currently targets such a heading; a link that started
-# doing so could false-positive here, and fixing it properly means splitting the two stripping
-# passes apart.
+# LIMITATION, stated honestly: awk works on bytes here, so of the letters outside ASCII only the
+# accented Latin-1 capitals (É, Ü) are lowercased. A heading with another one, e.g. `## Đo lường`,
+# keeps its capital in the slug, and GitHub's lowercase anchor is reported broken.
 #
 # Section-reference check: for each prose `<file>.md §N`, resolve file.md and require a `## N.`
 # heading. LIMITATION, stated honestly: this is an IN-RANGE check only — it confirms the number
@@ -280,20 +276,32 @@ fence_unclosed() {
 }
 
 # heading_slugs <file> — prints the GitHub slug of every heading in <file>, in document order,
-# with duplicate-heading counter suffixes (-1, -2, ...).
+# with duplicate-heading counter suffixes (-1, -2, ...). Reads the file itself, not strip_code's
+# output: GitHub keeps the text of a code span in the slug.
 heading_slugs() {
-  strip_code <"$1" | LC_ALL=C awk '
-    /^#{1,6}[[:space:]]/ {
+  LC_ALL=C awk "$BLOCK_AWK"'
+    BEGIN { for (i = 128; i <= 158; i++) if (i != 151) lower[sprintf("%c", i)] = sprintf("%c", i + 32) }
+    blk($0) != "c" && /^#{1,6}[[:space:]]/ {
       line = $0
       sub(/^#+[[:space:]]+/, "", line)
       gsub(/[[:space:]]+$/, "", line)
-      slug = tolower(line)
-      gsub(/[^a-z0-9 _-]/, "", slug)
-      gsub(/[[:space:]]+/, "-", slug)
+      gsub(/\]\([^)]*\)/, "", line) # a link in a heading contributes only its text
+      line = tolower(line)
+      gsub(/[\001-\037!-,.\/:-@\[-^`{-\177]/, "", line)
+      # punctuation and symbols outside ASCII: U+00A0-00BF, U+2000-2BFF, U+3000-303F, emoji
+      gsub(/\302[\240-\277]|\342[\200-\257][\200-\277]|\343\200[\200-\277]|\360\237[\200-\277][\200-\277]/, "", line)
+      slug = ""
+      while ((i = index(line, "\303")) > 0) {
+        c = substr(line, i + 1, 1)
+        slug = slug substr(line, 1, i) (c in lower ? lower[c] : c)
+        line = substr(line, i + 2)
+      }
+      slug = slug line
+      gsub(/ /, "-", slug)
       if (slug in seen) { seen[slug]++; print slug "-" (seen[slug] - 1) }
       else { seen[slug] = 1; print slug }
     }
-  '
+  ' "$1"
 }
 
 # anchor_exists <file> <anchor> — true when <anchor> matches one of <file>'s heading slugs.
@@ -309,6 +317,16 @@ anchor_exists() {
   grep -qxF -- "$2" <<EOF
 $slugs
 EOF
+}
+
+# url_decode <string> — %XX escapes to bytes, so `my%20file.md` names the file it links to.
+url_decode() {
+  case "$1" in
+  *%[0-9A-Fa-f][0-9A-Fa-f]*)
+    printf '%b' "$(printf '%s' "$1" | sed -E 's/\\/\\\\/g; s/%([0-9A-Fa-f]{2})/\\x\1/g')"
+    ;;
+  *) printf '%s' "$1" ;;
+  esac
 }
 
 # check_one_link <citing-file> <citing-dir> <raw-link> — validates one extracted link target
@@ -344,8 +362,9 @@ check_one_link() {
   if [ "$target" = "$link" ]; then
     anchor=""
   else
-    anchor="${link#*#}"
+    anchor="$(url_decode "${link#*#}")"
   fi
+  target="$(url_decode "$target")"
 
   if [ -z "$target" ]; then
     target_path="$f" # same-file "#anchor" link

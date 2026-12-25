@@ -37,7 +37,7 @@ project-local first, and every outcome is reported:
 
 | Language | 1. project env | 2. project runner | 3. `PATH` | 4. none |
 |---|---|---|---|---|
-| `.py` | `.venv/bin/ruff` | `uv run --project <root> ruff` | `ruff` | says `uv add --dev ruff` |
+| `.py` | `.venv/bin/ruff` | `uv run --no-sync --project <root> ruff`, if the environment exists | `ruff` | says `uv add --dev ruff` |
 | `.ts .tsx .js .jsx .mjs .cjs .json .jsonc` | `node_modules/.bin/biome` | `pnpm --dir <root> exec biome` | `biome` | says `pnpm add -D @biomejs/biome` |
 | `.go` | — | — | `gofumpt` | says `go install mvdan.cc/gofumpt@latest` |
 
@@ -307,7 +307,8 @@ off.
 **Or as a plugin:** [`hooks/hooks.json`](hooks.json) wires the same hooks when the kit is installed
 as a Claude Code plugin. They act only in a repo whose root has a `.mastergauge.toml`, so enabling the
 plugin for yourself does not impose the guards on your other projects. Pick one of the two installs
-per repo: with both, every hook runs twice.
+per repo: with both, every hook runs twice. That check is [`plugin-run.sh`](plugin-run.sh), which
+only the plugin uses.
 
 ## Opt out
 

@@ -3,7 +3,7 @@ name: app-security-standards
 description: Use when writing or reviewing authentication, authorization, sessions/tokens (JWT/OAuth/OIDC), input validation, or anything touching the application attack surface in a mastergauge repo. Invoke before adding a login/permission check, an API endpoint that handles user data, or when threat-modeling a new feature.
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

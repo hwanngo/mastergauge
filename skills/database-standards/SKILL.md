@@ -3,7 +3,7 @@ name: database-standards
 description: Use when designing a database schema, writing a migration, tuning queries/indexes, or writing SQL in a mastergauge repo. Invoke before adding a migration, a destructive schema change, or a query on a hot path.
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

@@ -3,7 +3,7 @@ name: data-engineering-standards
 description: "Use when building analytics pipelines, dbt models, Airflow/Dagster DAGs, or warehouse/lakehouse SQL in a mastergauge repo — medallion layering, ELT, idempotent/backfillable transforms, dimensional modeling, data tests/contracts, lineage, and PII governance. Triggers on dbt models, Dagster/Airflow DAGs, BigQuery/Snowflake/Databricks/DuckDB SQL, Iceberg/Delta tables, Kafka+Flink streaming. Boundary: OLTP schema/migrations/indexing live in database-standards; this owns analytical data movement."
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

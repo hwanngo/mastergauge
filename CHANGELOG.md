@@ -8,6 +8,10 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-25
+
+**Adopters:** the kit has a new name; follow "the kit is now called mastergauge" below first.
+
 An eval-driven hardening pass: v0.2.0 gated whether a skill or agent *parses*; nothing checked
 whether one *works*. This cycle built an eval harness that runs a subagent against a deliberately
 broken fixture repo and scores its findings against a catalogued answer key, used it to find and fix
@@ -276,6 +280,34 @@ Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `h
 - Standards corrected: pnpm 11+ settings (`allowBuilds`, `engineStrict`, no Corepack), the Biome group of
   `noFloatingPromises`, pytest's import mode, monorepo path filters that left a required check pending,
   and end-of-life .NET, Rails and Go versions.
+
+### Added — npm package and plugin branch
+
+- `pnpm dlx mastergauge adopt` adopts the kit without cloning it first. The package holds the skills,
+  standards, hooks, agents and templates, and none of the tests or evals.
+- `.github/workflows/release.yml` publishes a version tag to npm, copies the same files to the
+  `plugin` branch for the Claude plugin directory, and creates the GitHub release.
+- The plugin's hooks go through `hooks/plugin-run.sh`, and the plugin has an icon.
+
+### Fixed — the rest of that audit
+
+- `bootstrap.sh`: `--ref` moves the pin of a repo that already adopted the kit (it was ignored, even
+  when the ref did not exist); a plain clone of such a repo works; the rollback works in a worktree.
+- `init.sh` never resets `level`, `waivers` or `diverge`, with `--force` or without, and no longer
+  adds a placeholder `.github/CODEOWNERS` that overrides one kept elsewhere.
+- `check-sync.sh` reads one-line and commented-out `diverge` entries correctly, reports a marker with
+  no version, and no longer recommends `--force`, which overwrites every placed file.
+- `format-touched` respects ruff's excludes and leaves no `uv.lock` or `.venv` behind from looking for
+  ruff. `nudge-ci` no longer fires every turn when git cannot index the tree. `audit-touched` works in
+  nested worktrees. The hard rules reach a session that starts in a subdirectory.
+- `check-links.sh` follows GitHub's anchor rules for dropped punctuation, accents, code and links in
+  headings, and decodes `%20`. An anchor it used to accept may now be reported.
+- `check-evals.sh` and `score-eval.sh` reject a misspelled severity. `check-skills.sh` rejects a skill
+  directory without a SKILL.md. `bump-version.sh` leaves versions in a skill's body alone.
+  `just eval <case>` works, and `just gates` checks the skills catalog.
+- Standards: Solid 2 (new apps start on 2.x; SolidStart is retired), GitHub Actions cache scopes,
+  Pyright's `strict` list, Zig's `addTest`, `govulncheck@latest`, cosign's SLSA v1 type. The Next.js
+  and Node skills match their standards again.
 
 ### Changed — GitHub Actions
 

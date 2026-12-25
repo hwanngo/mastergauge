@@ -111,29 +111,38 @@ fmt() {
 }
 fix() { "$@" >/dev/null 2>&1 || true; }
 
+# uv_env_exists — is the project's environment there already (its own, a workspace root's, or
+# $UV_PROJECT_ENVIRONMENT)? `uv run` creates a missing one whatever flags it gets, and without
+# --no-sync a uv.lock too: files the user never asked for, from a hook that only wanted to look.
+uv_env_exists() {
+  [ -d "${UV_PROJECT_ENVIRONMENT:-}" ] || nearest_root "$filedir" "${UV_PROJECT_ENVIRONMENT:-.venv}" >/dev/null
+}
+
 # Both runners are told where the project is by FLAG (`uv --project`, `pnpm --dir`) rather than by a
 # surrounding `cd`: the file path handed to the formatter is absolute, and changing directory under
 # it only creates ways for a relative path to be resolved against the wrong root.
 
+# ruff ignores its own excludes for a file named on the command line, hence --force-exclude: without
+# it, generated and vendored code the project keeps out of formatting was rewritten.
 case "$path" in
 *.py)
   root="$(nearest_root "$filedir" pyproject.toml)" || root=""
   [ -n "$root" ] || root="$(nearest_root "$filedir" uv.lock)" || root=""
   if [ -n "$root" ] && [ -x "$root/.venv/bin/ruff" ]; then
     ran_with="$root/.venv/bin/ruff"
-    fmt "$root/.venv/bin/ruff" format "$path"
-    fix "$root/.venv/bin/ruff" check --fix "$path"
-  elif [ -n "$root" ] && command -v uv >/dev/null 2>&1 &&
-    uv run --quiet --project "$root" ruff --version >/dev/null 2>&1; then
+    fmt "$root/.venv/bin/ruff" format "$path" --force-exclude
+    fix "$root/.venv/bin/ruff" check --fix "$path" --force-exclude
+  elif [ -n "$root" ] && command -v uv >/dev/null 2>&1 && uv_env_exists &&
+    uv run --quiet --no-sync --project "$root" ruff --version >/dev/null 2>&1; then
     ran_with="uv run ruff"
-    fmt uv run --quiet --project "$root" ruff format "$path"
-    fix uv run --quiet --project "$root" ruff check --fix "$path"
+    fmt uv run --quiet --no-sync --project "$root" ruff format "$path" --force-exclude
+    fix uv run --quiet --no-sync --project "$root" ruff check --fix "$path" --force-exclude
   elif command -v ruff >/dev/null 2>&1; then
     ran_with="ruff (on PATH)"
-    fmt ruff format "$path"
-    fix ruff check --fix "$path"
+    fmt ruff format "$path" --force-exclude
+    fix ruff check --fix "$path" --force-exclude
   elif once py; then
-    sys="mastergauge: no ruff available, so $path was NOT formatted. Install it the standard way: uv add --dev ruff (hard rule 1 — ruff is the Python formatter/linter this repo's justfile and CI run)."
+    sys="mastergauge: no ruff available, so $path was NOT formatted. Install it the standard way: uv add --dev ruff, or uv sync if the project already lists it (hard rule 1 — ruff is the Python formatter/linter this repo's justfile and CI run)."
   fi
   ;;
 *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs | *.json | *.jsonc)

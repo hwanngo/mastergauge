@@ -3,7 +3,7 @@ name: api-design-standards
 description: Use when designing or changing an HTTP/REST, GraphQL, or gRPC API — endpoints, request/response shapes, error formats, pagination, versioning, or the OpenAPI/proto schema — in a mastergauge repo. Invoke before adding or modifying a public API surface.
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

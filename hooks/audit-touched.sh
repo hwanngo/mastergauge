@@ -14,18 +14,24 @@ path="$(cat | jq -r '.tool_input.file_path // empty')"
 # resolve the repo root from the edited file; skip silently if it doesn't ship the auditors
 root="$(git -C "$(dirname "$path")" rev-parse --show-toplevel 2>/dev/null)" || exit 0
 [ -n "$root" ] || exit 0
+# Match on the path inside the repo: an absolute path can hold an earlier "standards/" of its own.
+path="$(cd -P "$(dirname "$path")" && pwd -P)/$(basename "$path")"
+path="${path#"$(cd -P "$root" && pwd -P)"/}"
+# The auditors refuse to run nested inside another repo, for fear of reporting on the wrong one.
+# $root is the edited file's own repo, so a worktree under .claude/worktrees/ is the right one.
+export MASTERGAUGE_ALLOW_NESTED=1
 
 warn=""
 case "$path" in
-*/skills/*/SKILL.md)
+skills/*/SKILL.md)
   [ -f "$root/scripts/check-skills.sh" ] || exit 0
   dir="$(basename "$(dirname "$path")")"
   warn="$(bash "$root/scripts/check-skills.sh" "$dir" 2>&1 | grep "^FAIL: $dir:")" || true
   ;;
-*/standards/*/*.md)
+standards/*/*.md)
   case "$(basename "$path")" in README.md) exit 0 ;; esac
   [ -f "$root/scripts/check-standards.sh" ] || exit 0
-  rel="${path#*/standards/}"
+  rel="${path#standards/}"
   warn="$(bash "$root/scripts/check-standards.sh" "$rel" 2>&1 | grep "^FAIL: $rel:")" || true
   ;;
 *) exit 0 ;;

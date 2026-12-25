@@ -3,7 +3,7 @@ name: event-driven-standards
 description: "Use when designing message/queue/stream flows, producers or consumers, an outbox, or event schemas in a mastergauge repo — picking a broker, delivery semantics, idempotency, ordering, DLQs, and schema evolution. Triggers on Kafka/SQS/SNS/RabbitMQ/Pulsar, consumer/producer code, outbox tables, CloudEvents/Avro/Protobuf schemas. Boundary: retry/backoff/DLQ *mechanics* live in resilience-standards; this owns the messaging architecture."
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

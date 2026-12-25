@@ -3,7 +3,7 @@ name: terraform-standards
 description: "Use when writing or editing Terraform/OpenTofu IaC (.tf, .tofu, terragrunt.hcl), backend/state config, modules, or the plan/apply pipeline in a mastergauge repo — covers OpenTofu-default toolchain, directory-per-env state, version pinning, the fmt→validate→lint→scan→policy→plan→gated-apply workflow, secrets, drift, and testing. Boundary: Kubernetes/GitOps/observability runtime concerns are devops-standards; CI wiring/OIDC is ci-cd-standards."
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

@@ -3,7 +3,7 @@ name: grpc-standards
 description: "Use when designing or changing a gRPC service or Protocol Buffers schema in a mastergauge repo — `.proto` field-numbering/evolution, the four RPC types, the status-code + google.rpc.Status error model, deadlines/cancellation, retries via service config, interceptors/metadata, mTLS, and the gRPC-Web/grpc-gateway browser edge. Triggers on `.proto` files, `buf.yaml`/`buf.gen.yaml`, gRPC service/stub code, Connect/grpc-gateway. Boundary: REST → api-design-standards, GraphQL → graphql-standards, general contract/versioning rules → api-design-standards; this owns the wire."
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

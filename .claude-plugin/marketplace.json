@@ -1,6 +1,6 @@
 {
   "name": "mastergauge",
-  "description": "Engineering standards as Claude Code skills, review agents and guardrail hooks",
+  "description": "Engineering standards your AI coding agent actually follows: skills for every major stack, hooks that block unsafe commands and leaked secrets, and CI templates.",
   "owner": {
     "name": "mastergauge"
   },
@@ -8,7 +8,7 @@
     {
       "name": "mastergauge",
       "source": "./",
-      "description": "Engineering standards as Claude Code skills, review agents and guardrail hooks"
+      "description": "Engineering standards your AI coding agent actually follows: skills for every major stack, hooks that block unsafe commands and leaked secrets, and CI templates."
     }
   ]
 }

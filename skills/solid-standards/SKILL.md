@@ -3,16 +3,17 @@ name: solid-standards
 description: Use when building a SolidJS app in a mastergauge repo — signals/stores, props, control flow, resources, context, SolidStart SSR/routing/server functions. Triggers on `solid-js`/`@solidjs/start` in package.json, .tsx using Solid (createSignal/createStore), app.config.ts, src/routes. Language-level TS rules live in the typescript skill; for React (VDOM, hooks, re-render) use the react skill.
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 
 # SolidJS (framework)
 
 Full standard: **`standards/frameworks/solid.md`** (layers on `standards/languages/typescript.md`).
-Load-bearing rules:
+Load-bearing rules, in 1.x names:
 
 ## Always
+- **New apps start on Solid 2.x**; existing ones stay on 1.x until migrated as a whole. Check `solid-js` in package.json before writing code: 2.x drops `createResource`, `onMount`, `batch`, `splitProps`/`mergeProps`, path-style store setters and SolidStart. The renames are in §13 of the standard.
 - **The signal is the unit of reactivity, not the component.** Components run **once**; only memos, effects, and JSX expressions re-run. Read signals by calling them (`count()`), and keep that read *inside* the JSX/memo/effect that should react.
 - **Derived state is `createMemo`, never a `createEffect` that writes the signal it reads.** `createStore` for nested/shared trees (path updates, `produce`/`reconcile`); signals for leaf values.
 - **Control flow is components**: `<For>`/`<Index>`/`<Show>`/`<Switch>`, not `.map`/ternaries. Async data is `createResource`/`createAsync` under `<Suspense>` + `<ErrorBoundary>`, Zod-parsed at the fetcher.

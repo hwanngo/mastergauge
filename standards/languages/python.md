@@ -99,7 +99,7 @@ group, which `uv sync` installs **by default**; other groups are opt-in.
   ```toml
   [tool.pyright]
   typeCheckingMode = "basic"
-  executionEnvironments = [{ root = "src/newpkg", typeCheckingMode = "strict" }]
+  strict = ["src/newpkg"]   # these paths get strict analysis
   ```
 - **Choose mypy only for a plugin you actually need** — `pydantic.mypy`, `sqlalchemy[mypy]`,
   `django-stubs`. These teach the checker framework-specific semantics Pyright can't infer.

@@ -84,7 +84,22 @@ cd "$TARGET"
 # directory left at that path previously skipped vendoring silently and then handed init.sh a path
 # that might not even exist.
 if git submodule status -- .mastergauge >/dev/null 2>&1; then
-  echo "mastergauge: .mastergauge already a registered submodule — skipping vendoring"
+  # A plain clone of an adopted repo registers the submodule without checking it out.
+  if [ ! -e .mastergauge/scripts/init.sh ]; then git submodule update --init -- .mastergauge; fi
+  if [ -z "$REF" ]; then
+    echo "mastergauge: .mastergauge already a registered submodule — keeping its pin (--ref moves it)"
+  else
+    git -C .mastergauge fetch --tags --quiet || true
+    # a branch means the remote's branch; the local one is wherever the first bootstrap left it
+    commit="$(git -C .mastergauge rev-parse --verify --quiet "refs/remotes/origin/$REF^{commit}" ||
+      git -C .mastergauge rev-parse --verify --quiet "$REF^{commit}")" || {
+        echo "error: ref '$REF' does not exist in the vendored kit's remote — the pin was not changed" >&2
+        exit 1
+      }
+    git -C .mastergauge checkout --quiet --detach "$commit"
+    git add .mastergauge
+    echo "mastergauge: .mastergauge pinned to $REF ($commit)"
+  fi
 elif [ -e .mastergauge ]; then
   echo "error: .mastergauge exists but is not a registered git submodule — remove or resolve it before bootstrapping" >&2
   exit 2
@@ -137,7 +152,8 @@ EOF
     if [ "${#init_args[@]}" -gt 0 ]; then extra=" ${init_args[*]}"; fi
     # leave no partial state behind: an adopter should be able to fix --ref and rerun cleanly
     git rm -f --ignore-unmatch .mastergauge >/dev/null 2>&1 || true
-    rm -rf "$TARGET/.git/modules/.mastergauge" 2>/dev/null || true
+    # --git-path, because in a linked worktree .git is a file and the submodule's repo lives elsewhere
+    rm -rf "$(git rev-parse --git-path modules/.mastergauge)" 2>/dev/null || true
     if [ -e .gitmodules ] && [ ! -s .gitmodules ]; then
       git rm -f --ignore-unmatch .gitmodules >/dev/null 2>&1 || true
       rm -f .gitmodules
@@ -155,7 +171,7 @@ EOF
         echo "  The remote publishes $tag_count tag(s); '$ref' is not one of them. List them with:"
         echo "      git -C $KIT tag --list"
       fi
-      echo "  Nothing was written — .mastergauge, .gitmodules and .git/modules/.mastergauge were all rolled back."
+      echo "  Nothing was written — .mastergauge, .gitmodules and the submodule clone were all rolled back."
       echo "  Pick one and rerun:"
       if [ -n "$head_sha" ]; then
         echo "      $0 --ref $head_sha$extra"

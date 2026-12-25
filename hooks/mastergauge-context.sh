@@ -12,9 +12,15 @@ cwd="$(printf '%s' "$input" | jq -r '.cwd // empty')"
 
 rules=""
 # Prefer the "Hard rules" section of AGENTS.md; fall back to the mastergauge meta-skill.
-if [ -f "$cwd/AGENTS.md" ]; then
-  rules="$(awk '/^## /{ if (inblk) exit } /^## Hard rules/{ inblk=1 } inblk{ print }' "$cwd/AGENTS.md")"
-fi
+# The session's cwd may be a subdirectory, with or without an AGENTS.md of its own, so try the repo
+# root as well.
+top="$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null)" || top=""
+for dir in "$cwd" "$top"; do
+  [ -n "$dir" ] && [ -f "$dir/AGENTS.md" ] || continue
+  cwd="$dir"
+  rules="$(awk '/^## /{ if (inblk) exit } /^## Hard rules/{ inblk=1 } inblk{ print }' "$dir/AGENTS.md")"
+  [ -n "$rules" ] && break
+done
 [ -z "$rules" ] && [ -f "$cwd/skills/mastergauge/SKILL.md" ] && rules="$(cat "$cwd/skills/mastergauge/SKILL.md")"
 [ -z "$rules" ] && exit 0
 

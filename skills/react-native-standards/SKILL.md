@@ -3,7 +3,7 @@ name: react-native-standards
 description: Use when building a React Native / Expo mobile app in a mastergauge repo — Expo + EAS, the New Architecture, navigation, lists, native modules, OTA updates, mobile security. Triggers on `react-native`/`expo` in package.json, app.json/eas.json, .tsx mobile screens. For web React (DOM/Vite/Next) use the react skill; language rules live in the typescript skill.
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

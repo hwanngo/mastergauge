@@ -3,7 +3,7 @@ name: git-workflow-standards
 description: Use when choosing a branching model, setting up releases/versioning, deciding monorepo vs polyrepo, or configuring branch protection/merge queues in a mastergauge repo — covers trunk-based development, SemVer + release-please, repo topology, and Git LFS. Commit/PR hygiene and review mechanics live in the collaboration and code-review skills.
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

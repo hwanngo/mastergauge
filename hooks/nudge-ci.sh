@@ -31,7 +31,19 @@ fingerprint() (
   if [ -f "$index" ]; then cp "$index" "$tmp/index" || exit 1; fi
   export GIT_INDEX_FILE="$tmp/index" GIT_OBJECT_DIRECTORY="$tmp/objects"
   export GIT_ALTERNATE_OBJECT_DIRECTORIES="$objects"
-  git add -A 2>/dev/null && git write-tree 2>/dev/null
+  if git add -A 2>/dev/null; then
+    git write-tree 2>/dev/null
+    exit
+  fi
+  # One unreadable file or nested repo without commits makes `git add -A` refuse the whole tree.
+  # This does move on commit, unlike a tree id: one spare reminder, not one per turn.
+  {
+    git rev-parse HEAD
+    git status --porcelain -uall
+    git diff HEAD
+    git ls-files -z --others --exclude-standard | xargs -0 cksum
+  } 2>/dev/null | cksum
+  exit 0
 )
 
 now="$(fingerprint)" || now=""

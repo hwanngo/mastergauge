@@ -195,7 +195,12 @@ place .gitattributes .gitattributes
 place templates/pre-commit-config.yaml .pre-commit-config.yaml
 place templates/justfile justfile
 place templates/dependabot.yml .github/dependabot.yml
-place templates/github/CODEOWNERS .github/CODEOWNERS
+# GitHub reads .github/ first, so a placeholder there would switch off a CODEOWNERS kept elsewhere.
+if exists CODEOWNERS || exists docs/CODEOWNERS; then
+  say "skip   .github/CODEOWNERS (this repo keeps one elsewhere)"
+else
+  place templates/github/CODEOWNERS .github/CODEOWNERS
+fi
 place templates/github/pull_request_template.md .github/PULL_REQUEST_TEMPLATE.md
 place templates/SECURITY.md SECURITY.md
 # collaboration.md's repo-meta checklist requires PR/issue templates, and the kit ships three issue
@@ -361,9 +366,15 @@ done
 # --- marker (idempotent: don't clobber a user's level/waivers on re-run) ---
 if [ "$DRY" -eq 1 ]; then
   say "would  .mastergauge.toml"
-elif exists .mastergauge.toml && [ "$FORCE" -eq 0 ]; then
-  # refresh only the pinned version; preserve the user's level/waivers/stacks
-  sed -i.bak -E "s/^version = .*/version = \"$VERSION\"/" "$TARGET/.mastergauge.toml" && rm -f "$TARGET/.mastergauge.toml.bak"
+elif [ -f "$TARGET/.mastergauge.toml" ] && [ ! -L "$TARGET/.mastergauge.toml" ]; then
+  # Refresh only the pinned version, --force or not: level, waivers and diverge are reviewed
+  # statements a person wrote, not something the kit placed.
+  if grep -qE '^version[[:space:]]*=' "$TARGET/.mastergauge.toml"; then
+    sed -i.bak -E "s/^version[[:space:]]*=.*/version = \"$VERSION\"/" "$TARGET/.mastergauge.toml" && rm -f "$TARGET/.mastergauge.toml.bak"
+  else
+    marker="$(cat "$TARGET/.mastergauge.toml")"
+    printf 'version = "%s"\n%s\n' "$VERSION" "$marker" >"$TARGET/.mastergauge.toml"
+  fi
   say "update .mastergauge.toml (version → $VERSION; level/waivers preserved)"
 elif ready .mastergauge.toml; then
   cat >"$TARGET/.mastergauge.toml" <<EOF

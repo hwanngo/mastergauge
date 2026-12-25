@@ -1,33 +1,17 @@
 # mastergauge self-adoption marker — the kit holds itself to its own drift gate.
 # See scripts/check-sync.sh. version is kept in lockstep by scripts/bump-version.sh.
-version = "0.2.0"
+version = "0.3.0"
 stacks = []
-# `level` is a CONFORMANCE CLAIM (standards/self-audit.md's "Maturity levels" section): the highest
-# level at which every applicable item is currently PASS/WAIVED/N/A, re-derived against the repo as
-# it stands, not a target to grow into. Re-derived 2026-08-17, item by item against
-# standards/self-audit.md's L1-marked items (`grep '\*\*L1\*\*' standards/self-audit.md` is the list
-# that was walked). Verdict: the kit does not yet conform even at L1. The four open L1 fails are named
-# in full below — this is the whole evidence for `level = 0`, stated here rather than cited, so any
-# reader can re-check each one against the repo:
-#   - justfile lacks the `setup`/`fmt`/`build` recipes practices/collaboration.md §5 requires of
-#     every repo's task-runner contract (templates/justfile, the adopter-facing copy, has all six;
-#     the kit's own root justfile has only default/test/lint/gates/ci).
-#   - no docs/adr/ record exists for this repo's own significant, hard-to-reverse decisions (bash-
-#     only architecture, submodule vendoring, the CI required-check aggregator) per
-#     standards/practices/collaboration.md §6 / standards/design/architecture.md §4.
-#   - most of the kit's own scripts start `set -uo pipefail`, omitting the `-e` that
-#     standards/languages/shell.md's safety preamble requires unconditionally. Measured against the
-#     TRACKED shell files, so the denominator is checkable:
-#       git ls-files '*.sh' | wc -l                                            -> 61
-#       git ls-files '*.sh' | xargs grep -l 'set -uo pipefail' | wc -l          -> 52
-#       git ls-files '*.sh' | xargs grep -LE '^ *set -[a-z]*e' | wc -l          -> 54
-#     52 of 61 carry the `-e`-less preamble; only 6 use `set -euo pipefail` (bootstrap.sh,
-#     bump-version.sh, check-sync.sh, gen-skill-catalog.sh, init.sh, and one eval fixture), and
-#     templates/script-header.sh is the one file that has both (it documents the preamble).
-#     An earlier note here said "51 of 57", whose denominator matched no measurable set.
-#   - several scripts exceed the ~100-line threshold standards/languages/shell.md §8 sets for
-#     rewriting in Python/Go without being rewritten (hooks/guard-bash.sh alone is over 1000 lines;
-#     `git ls-files '*.sh' | xargs wc -l` is the list).
+# `level` is a CONFORMANCE CLAIM (standards/self-audit.md, "Maturity levels"): the highest level at
+# which every applicable item passes today. The kit does not reach L1. Known gaps, last checked
+# 2026-12-25 (this is not a full walk of the checklist):
+#   - standards/languages/shell.md requires `set -euo pipefail` in every script. Most scripts here
+#     leave out `-e` on purpose, to report every failure in one run. List them with:
+#       git ls-files '*.sh' | xargs grep -LE '^ *set -[a-z]*e'
+#   - shell.md §8 wants scripts over ~100 lines rewritten in Python or Go. Many here are longer;
+#     hooks/guard-bash.sh has a Go port (docs/adr/0001) that has not replaced it yet.
+#   - docs/adr/ records only the Go port, not the submodule model or the CI aggregator
+#     (standards/practices/collaboration.md §6).
 # 0 = conforms at no level, this repo's explicit "below L1" sentinel — the maturity table only
 # defines L1-L4, so 0 is not one of its levels, only a statement that none of them is met yet.
 level = 0
@@ -39,7 +23,7 @@ waivers = []         # documented, reviewed exceptions (standards-level; NOT fil
 # hash mismatch (either side edited without re-declaring). To re-declare after an intentional
 # edit: scripts/check-sync.sh --print-diverge <dest>  and paste the emitted line.
 diverge = [
-  "justfile :: 5cf8f37cba1afc7495e87b43a37689341cf70f3e489aa2e03e88690333b2068a :: 4235a08fe0b79cf4e28d6d32649360512570bd3ef6e735a2bf6403837cb80aa9 :: kit's runner executes the kit's own bash/markdown gates plus the Go hook binary's build and parity gates; templates/justfile is the multi-stack adopter starter",
+  "justfile :: ee435e869d5cd3491ce4bfb54cdce57818fc6d1cd58fc526d5f4dacfb5edc91f :: 4235a08fe0b79cf4e28d6d32649360512570bd3ef6e735a2bf6403837cb80aa9 :: kit's runner executes the kit's own bash/markdown gates plus the Go hook binary's build and parity gates; templates/justfile is the multi-stack adopter starter",
   ".github/dependabot.yml :: cf0c5a54a4bab0f2497d76e3e22530efda373e66a823dadc07b5611a1b1e8df9 :: 77c7b2dd3d1e71d913a7903a803230b09b7adaa7b504654792b50a8b71b0be54 :: kit is bash+markdown so its ecosystems are github-actions and gomod (grouped PRs); the template enables per-stack ecosystems",
   ".github/workflows/ci.yml :: 96b37e0f0e5f9828fc170eda6fa31d5a27f7c3d6be9e7d6629d764dfdabf73cb :: 42eb097a3c34622ea2ac740d63721e75612be842ca5e5681e2dd674489b54ce3 :: kit CI runs the docs/skills/shell/tests/go/sync/secret-scan/workflow-lint gates on the kit itself, behind a ci-required aggregator; the template is the python/node/go starter",
   ".pre-commit-config.yaml :: ae2d0a5d2842b41e1f897a4e78f3b5e3b1aa87d3306add13de83f4a967ee6066 :: 69405d8631420e14d19aa330e04a0bd10ed8c245b1d55b6d91b757c90a206559 :: kit is bash+markdown, so the template's python/node/actions hook blocks are replaced by shellcheck/shfmt/markdownlint-cli2 local hooks running the same commands as `just lint`, plus a tests/fixtures/ exclusion so no hook rewrites deliberately-malformed test data",

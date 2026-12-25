@@ -25,8 +25,9 @@ cancel superseded runs with a `concurrency` group.
 A stale cache hit can **mask dependency drift** — the job reports green but isn't testing what's
 actually installed. Cache semantics people get wrong:
 
-- `actions/cache` is **not** shared from the base branch into PRs; each PR gets its own cache
-  scope. A cold PR cache is normal and expected, not a performance bug.
+- Sharing runs one way. A PR can restore caches from its base branch and the default branch, but a
+  cache it creates is scoped to that PR. So warm the cache with a run on `main`; a PR that is
+  always cold usually means no such run saves one under the same key.
 - A partial `restore-keys` match may load a cache built with *different* dependencies. The job
   still runs, but the environment is wrong. Treat `restore-keys` hits as a warm-start, not a
   guarantee.

@@ -3,7 +3,7 @@ name: graphql-standards
 description: "Use when designing or changing a GraphQL schema, resolvers, or client in a mastergauge repo — SDL/nullability, the N+1/DataLoader footgun, Relay cursor pagination, typed errors, depth/cost/persisted-query limits, federation. Triggers on `.graphql`/`.gql` schema files, resolver code, Apollo/urql/Relay/Yoga/gqlgen/Pothos. Boundary: REST/gRPC and general contract/versioning rules → api-design-standards; this owns the graph."
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

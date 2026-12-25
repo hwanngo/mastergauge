@@ -3,7 +3,7 @@ name: documentation-standards
 description: "Use when writing or updating a README, docs/, runbooks, API/reference docs, diagrams, docstrings, or the changelog in a mastergauge repo — anything docs-as-code. Triggers on README.md, docs/**, *.mmd/mermaid blocks, CHANGELOG.md, docstring/comment edits. Boundary: ADR *process* lives in collaboration-standards, *when* to ADR in architecture; runbook/observability content in devops-standards; API contract in api-design-standards."
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

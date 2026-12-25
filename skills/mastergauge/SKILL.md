@@ -3,7 +3,7 @@ name: mastergauge
 description: Use at the START of any non-trivial task in a repository that follows mastergauge (look for AGENTS.md + a standards/ folder, or a .mastergauge marker). Establishes the universal hard rules and routes to the right per-stack standard. Invoke before editing code, config, CI, or committing.
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

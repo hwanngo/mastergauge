@@ -3,7 +3,7 @@ name: litestar-standards
 description: Use when building a Litestar service in a mastergauge repo — controllers, dependencies, DTOs/msgspec, guards, plugins, serving. Triggers on `litestar` in pyproject/imports, `Litestar(...)`, Controller classes. Language rules live in the python skill.
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

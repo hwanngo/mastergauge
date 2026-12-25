@@ -1,0 +1,47 @@
+{
+  "name": "mastergauge",
+  "version": "0.3.0",
+  "description": "Engineering standards your AI coding agent actually follows: skills for every major stack, hooks that block unsafe commands and leaked secrets, and CI templates.",
+  "keywords": [
+    "agent-skills",
+    "ai-agents",
+    "claude-code",
+    "claude-code-plugin",
+    "code-quality",
+    "engineering-standards",
+    "guardrails",
+    "pre-commit"
+  ],
+  "homepage": "https://github.com/hwanngo/mastergauge#readme",
+  "bugs": "https://github.com/hwanngo/mastergauge/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hwanngo/mastergauge.git"
+  },
+  "license": "MIT",
+  "bin": {
+    "mastergauge": "scripts/cli.sh"
+  },
+  "files": [
+    ".claude-plugin/",
+    ".editorconfig",
+    ".gitattributes",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "VERSION",
+    "agents/",
+    "!agents/README.md",
+    "hooks/",
+    "scripts/bootstrap.sh",
+    "scripts/check-sync.sh",
+    "scripts/cli.sh",
+    "scripts/init.sh",
+    "skills/",
+    "standards/",
+    "templates/"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

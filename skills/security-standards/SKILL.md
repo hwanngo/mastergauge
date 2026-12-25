@@ -3,7 +3,7 @@ name: security-standards
 description: Use when handling secrets, dependencies, CI/supply-chain, SBOM/signing, or web-app security in a repo that follows mastergauge. Invoke before adding a dependency, wiring CI, handling credentials, or shipping a build artifact.
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   author: mastergauge
 ---
 

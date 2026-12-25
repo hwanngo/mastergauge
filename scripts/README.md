@@ -15,7 +15,9 @@ and the shared header format (`templates/script-header.sh`).
 | [`check-skill-quality.sh`](check-skill-quality.sh) | **Warn-only** description-quality gate: vague verbs, boilerplate openings, openings duplicated across skills. Warnings never fail the build; zero skills examined does. | this repo's CI (advisory) + `just gates` |
 | [`check-links.sh`](check-links.sh) | Verify every internal Markdown link resolves — target on disk, `#anchor` matching a real heading under GitHub slug rules, reference-style definitions included — and, best-effort, that every `<file>.md §N` cross-reference names a section that exists. | this repo's CI + `just gates` |
 | [`gen-skill-catalog.sh`](gen-skill-catalog.sh) | Generate [`skills/CATALOG.md`](../skills/CATALOG.md) (a machine index of every skill, bucketed by domain) from frontmatter. Deterministic; CI regenerates + diffs to catch staleness. Prints to stdout — in this repo, redirect it yourself; adopters get a `just skill-catalog` recipe that writes via a temp file. | this repo's CI (regenerate + diff) |
-| [`bump-version.sh`](bump-version.sh) | Set the kit version everywhere at once (VERSION, all skill `metadata.version`, template, plugin) so the version-consistency gate stays green. `usage: bump-version.sh X.Y.Z` | releases |
+| [`bump-version.sh`](bump-version.sh) | Set the kit version everywhere at once (VERSION, all skill `metadata.version`, template, plugin, package.json) so the version-consistency gate stays green. `usage: bump-version.sh X.Y.Z` | releases |
+| [`cli.sh`](cli.sh) | The `mastergauge` command of the npm package: `adopt` runs `bootstrap.sh` with the public URL. | adopters |
+| [`build-plugin-branch.sh`](build-plugin-branch.sh) | Commit the npm package's files on top of the `plugin` branch and print the commit. Pushes nothing. | the release workflow |
 
 **Which `just` recipes exist where.** In THIS repo the gate scripts run from `just gates` (and
 `just ci`, which is `lint test gates`). `just lint-skills` and `just skill-catalog` are ADOPTER

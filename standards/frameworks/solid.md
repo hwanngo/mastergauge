@@ -1,12 +1,15 @@
 # SolidJS Standards
 
-Framework layer over Solid 1.x + SolidStart 1.x; language rules → [typescript.md](../languages/typescript.md).
+Framework layer over SolidJS; language rules → [typescript.md](../languages/typescript.md).
 This doc owns the fine-grained reactivity model, component shape, control flow, async data, and the
 server boundary — defer language/tsconfig/test-runner mechanics to TypeScript, API shape to
 [api-design.md](../design/api-design.md), and a11y to [accessibility.md](../practices/accessibility.md).
 Coming from React? Read §1 first, then [react.md](react.md) for the VDOM/hooks contrasts.
 
-Applies to all new apps on **Solid 1.x** (latest stable — verify the current release) and the **SolidStart 1.x** meta-framework (Vinxi/Nitro).
+**Version:** Solid 2.0 is stable since November 2026, so **start new apps on 2.x**. The examples below
+use the **1.x** API, which is what existing apps run; the rules hold for both, and §13 maps every
+renamed or removed API. SolidStart is retired and does not support Solid 2: its job moved into Solid's
+own Vite plugin. Keep a SolidStart app on 1.x until you migrate it as a whole.
 Type-checked with **tsc**, tested with **Vitest** + **@solidjs/testing-library**.
 
 > **One law:** the component is not the unit of reactivity — the signal is. Components run once;
@@ -208,6 +211,33 @@ in [accessibility.md](../practices/accessibility.md).
   return shape), not only through the rendered UI. Runner/coverage mechanics →
   [typescript.md](../languages/typescript.md) §11; strategy → [testing-strategy.md](../practices/testing-strategy.md).
 
+## 13. Solid 2: the same rules, new names
+
+`solid-js/web` is now `@solidjs/web`, `solid-js/store` is part of `solid-js`, and the Vite plugin is
+`@solidjs/vite-plugin`. Set `"jsxImportSource": "@solidjs/web"`. There is no compatibility layer for
+the old imports.
+
+| 1.x | 2.x |
+|---|---|
+| `createEffect(fn)` | `createEffect(compute, effect)`: the first tracks, the second acts and may return a cleanup |
+| `onMount` | `onSettled` |
+| `createResource` | an async memo: `createMemo(() => fetchUser(id()))` |
+| `refetch()` / `mutate()` | `refresh(x)` / `action` with `createOptimistic` |
+| `<Suspense>` / `<ErrorBoundary>` | `<Loading>` / `<Errored>` (its fallback gets an error accessor) |
+| `<Index each>` | `<For each keyed={false}>` |
+| `mergeProps` / `splitProps` | `merge` / `omit` |
+| `setState('a', 'b', v)`, `produce` | `setState((draft) => { draft.a.b = v })` |
+| `<Ctx.Provider value>` | `<Ctx value>` |
+| `classList`, `use:directive` | `class` with an object or array, a `ref` callback |
+| SolidStart | `solid({ start: true, ssr: true })` in the Vite config |
+
+- **Writes are batched until the next microtask**, and `batch` is gone. A read right after a setter
+  returns the old value; call `flush()` where code must see the new one, which in practice means tests.
+- **Writing a signal in a component body or a memo is an error in development**, so §1's rule that
+  derived state is a memo is now enforced.
+- `merge` treats an explicit `undefined` as an override, unlike `mergeProps`: check components that
+  pass optional props through.
+
 ## Definition of done
 
 - [ ] Language DoD met ([typescript.md](../languages/typescript.md)): `biome ci`, `tsc`, tests, supply chain
@@ -221,11 +251,13 @@ in [accessibility.md](../practices/accessibility.md).
 - [ ] A11y gate green (axe/Lighthouse-a11y) — labels, contrast, keyboard/focus (§11)
 - [ ] `@solidjs/testing-library` covers behaviour; server functions tested as functions (§12)
 
-**Sources:** [Solid docs — Reactivity](https://docs.solidjs.com/concepts/intro-to-reactivity) ·
-[Solid docs — Props](https://docs.solidjs.com/concepts/components/props) ·
-[Solid docs — Stores](https://docs.solidjs.com/concepts/stores) ·
-[Solid docs — Control Flow](https://docs.solidjs.com/concepts/control-flow/list-rendering) ·
-[Solid docs — `createResource`](https://docs.solidjs.com/reference/basic-reactivity/create-resource) ·
-[SolidStart — Data fetching](https://docs.solidjs.com/solid-start/building-your-application/data-loading) ·
-[SolidStart — Data mutation](https://docs.solidjs.com/solid-start/building-your-application/data-mutation) ·
+**Sources:** [Solid 2 — Migrating from 1.x](https://docs.solidjs.com/migration/from-solid-1) ·
+[Solid 2.0 announcement](https://www.solidjs.com/blog/solid-2-0-the-long-hold/) ·
+[Solid docs — Reactivity](https://v1.solidjs.com/concepts/intro-to-reactivity) ·
+[Solid docs — Props](https://v1.solidjs.com/concepts/components/props) ·
+[Solid docs — Stores](https://v1.solidjs.com/concepts/stores) ·
+[Solid docs — Control Flow](https://v1.solidjs.com/concepts/control-flow/list-rendering) ·
+[Solid docs — `createResource`](https://v1.solidjs.com/reference/basic-reactivity/create-resource) ·
+[SolidStart — Data fetching](https://docs.solidjs.com/solid-start/v1/building-your-application/data-fetching) ·
+[SolidStart — Data mutation](https://docs.solidjs.com/solid-start/v1/building-your-application/data-mutation) ·
 [Testing Library — Solid](https://testing-library.com/docs/solid-testing-library/intro)

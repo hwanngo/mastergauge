@@ -47,7 +47,7 @@ Scan the **resolved dependency graph** against advisory DBs, per ecosystem, in C
 |---|---|---|
 | Python | **pip-audit** | `uv export --frozen --format requirements-txt --no-emit-project -o req.txt`, then `uvx pip-audit --disable-pip --require-hashes -r req.txt` (bare `uvx pip-audit` audits its own environment, so it always passes) |
 | Node | **pnpm audit** | `pnpm audit --prod --audit-level high` |
-| Go | **govulncheck** | `go run golang.org/x/vuln/cmd/govulncheck ./...` |
+| Go | **govulncheck** | `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` |
 | Containers | **Trivy / Grype** | scan the built image (see [docker.md](../platform/docker.md)) |
 | PRs (any) | **dependency-review-action** | blocks vulnerable/bad-license deps before merge |
 
@@ -136,7 +136,7 @@ an unpinned verify accepts a signature from *any* workflow.
 ```bash
 # Container image: verify keyless cosign attestation, pinned to the producing workflow
 cosign verify-attestation \
-  --type slsaprovenance \
+  --type slsaprovenance1 \
   --certificate-identity-regexp '^https://github.com/acme/.+/.github/workflows/release.yml@refs/tags/v.+$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ghcr.io/acme/app@sha256:...
