@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # mastergauge drift check — does a consuming repo still match the kit it adopted?
+# (`mastergauge check-sync` is the same gate in Go. Change both: the tests compare them.)
 #   ./scripts/check-sync.sh [--target DIR] [--print-diverge DEST]
 # Compares the repo's pinned version (.mastergauge.toml) and its copied template files against this
 # kit. Exits non-zero if behind or drifted — wire it into CI to catch silent rot.
@@ -30,7 +31,7 @@ while [ $# -gt 0 ]; do
     shift 2
     ;;
   -h | --help)
-    sed -n '2,4p' "$0"
+    sed -n '2p;4,5p' "$0"
     exit 0
     ;;
   *)
@@ -131,7 +132,7 @@ diverge_entry() {
   while IFS= read -r line; do
     [ -z "$line" ] && continue
     case "$line" in
-    "$want :: "*)
+    "$want" | "$want :: "*) # a bare name is a broken entry: matched here, it fails on its hashes
       printf '%s\n' "$line"
       return 0
       ;;

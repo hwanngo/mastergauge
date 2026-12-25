@@ -57,7 +57,7 @@ gates:
     bash scripts/check-skill-quality.sh
     bash scripts/check-evals.sh
     bash scripts/gen-skill-catalog.sh | diff - skills/CATALOG.md
-    bash scripts/check-sync.sh
+    go run ./cmd/mastergauge check-sync
 
 ci: lint test gates go-gates
 

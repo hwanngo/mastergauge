@@ -101,8 +101,9 @@ price of keeping two implementations until prebuilt binaries exist. The order fr
 
 1. Prebuilt binaries for macOS and Linux, so that the plugin and npm users get the Go guards too.
 2. Phase 2 in Go only: the bypasses both guards still share. Then delete the bash guards.
-3. `check-links` (done, 2026-12-25), then `check-sync` and `init`, one at a time, each against its existing
-   tests. They are subcommands of a second binary, `cmd/mastergauge`, so that nothing added there can
+3. `check-links` and `check-sync` (done, 2026-12-25), then `init`, one at a time, each against its existing
+   tests. `check-sync.sh` stays until step 1 is done, because it runs in the CI of adopters without Go;
+   every row of its tests compares the two. They are subcommands of a second binary, `cmd/mastergauge`, so that nothing added there can
    slow down or break a guard.
 
 Scripts short enough for shell.md §8 stay in bash.

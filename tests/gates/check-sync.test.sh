@@ -83,6 +83,27 @@ assert_adopter() {
   assert_eq "$label: built tree is complete on disk" "complete" "$state"
 }
 
+# The Go version of the gate, for the comparison in same_as_go. Without Go only the script is tested.
+GO_GATE=""
+if command -v go >/dev/null 2>&1; then
+  GO_GATE="$TMP/mastergauge"
+  (cd "$KIT" && go build -o "$GO_GATE" ./cmd/mastergauge)
+  assert_eq "the Go version builds" "0" "$?"
+else
+  ts_skip "the Go version of check-sync" "go not available"
+fi
+
+# same_as_go <kit> <target> <rc> <output> — scripts/check-sync.sh and `mastergauge check-sync` are two
+# implementations of one gate, so every row checks that they give the same exit code and report.
+same_as_go() {
+  [ -n "$GO_GATE" ] || return 0
+  local rc=0 out
+  out="$("$GO_GATE" check-sync --kit "$1" --target "$2" 2>&1)" || rc=$?
+  assert_eq "  the Go version agrees" "$3
+$4" "$rc
+${out#mastergauge: }"
+}
+
 SYNC_RC=0
 SYNC_OUT=""
 # run_sync <target> — run the vendored check-sync against <target>, capturing rc WITHOUT a pipeline
@@ -97,6 +118,7 @@ run_sync() {
   fi
   SYNC_RC=0
   SYNC_OUT="$(bash "$t/.mastergauge/scripts/check-sync.sh" --target "$t" 2>&1)" || SYNC_RC=$?
+  same_as_go "$t/.mastergauge" "$t" "$SYNC_RC" "$SYNC_OUT"
 }
 
 # declare_diverge <target> <dest> — ask the gate itself for the ready-to-paste line and splice it
@@ -160,6 +182,10 @@ assert_contains "undeclared drift: names the drifted file" "~ justfile" "$SYNC_O
 # --- 4. declaring it, with both hashes pinned, goes green and PRINTS the reason ------------------
 LINE="$(declare_diverge "$T" justfile)"
 assert_contains "--print-diverge: emits a four-field entry for the dest" "justfile :: " "$LINE"
+if [ -n "$GO_GATE" ]; then
+  assert_eq "--print-diverge: the Go version, left to find the kit itself, prints the same" "$LINE" \
+    "$(cd "$T" && "$GO_GATE" check-sync --print-diverge justfile)"
+fi
 run_sync "$T"
 assert_eq "declared divergence: exits 0" "0" "$SYNC_RC"
 assert_contains "declared divergence: is printed, never silent" "declared divergence" "$SYNC_OUT"
@@ -228,6 +254,10 @@ mv "$T/.mastergauge.toml.new" "$T/.mastergauge.toml"
 run_sync "$T"
 assert_eq "diverge entry for an unmanaged file: exits 1" "1" "$SYNC_RC"
 assert_contains "diverge entry for an unmanaged file: says so" "not a managed file" "$SYNC_OUT"
+sed 's/^  "src.*/  "justfile",/' "$T/.mastergauge.toml" >"$T/.mastergauge.toml.new"
+mv "$T/.mastergauge.toml.new" "$T/.mastergauge.toml"
+run_sync "$T"
+assert_eq "diverge entry with no hashes: exits 1" "1" "$SYNC_RC"
 
 # --- installed hooks: a wired hook that cannot run is a failure, not a file to skip ---------------
 H="$(new_adopter hooks)"
@@ -251,6 +281,19 @@ run_sync "$H"
 assert_eq "installed hooks: a missing library exits 1" "1" "$SYNC_RC"
 assert_contains "installed hooks: names the missing library" ".claude/hooks/lib/secret-paths.sh is missing" "$SYNC_OUT"
 
+# Every managed file, present and drifted: a file on one version's list and not the other's shows here.
+A="$TMP/all"
+mkdir "$A"
+cp "$H/.mastergauge.toml" "$A/"
+vendor_kit "$A/.mastergauge"
+dests="$(sed -nE 's/^[a-z.][A-Za-z0-9_.\/-]*::(.+)$/\1/p' "$KIT/scripts/check-sync.sh")"
+while IFS= read -r dest; do
+  mkdir -p "$(dirname "$A/$dest")"
+  echo drifted >"$A/$dest"
+done <<<"$dests"
+run_sync "$A"
+assert_eq "every managed file drifted: each is reported" "$(grep -c . <<<"$dests")" "$(count_lines '^  ~ ')"
+
 # --- 8. version mismatch still fails ------------------------------------------------------------
 V="$(new_adopter verbump)"
 assert_adopter "version mismatch" "$V" ".mastergauge.toml"
@@ -271,6 +314,7 @@ assert_adopter "kit self-adoption" "$K" \
 KIT_RC=0
 KIT_OUT="$(cd "$K" && bash scripts/check-sync.sh 2>&1)" || KIT_RC=$?
 assert_eq "kit self-adoption: check-sync exits 0 in the kit" "0" "$KIT_RC"
+same_as_go "$K" "$K" "$KIT_RC" "$KIT_OUT"
 SYNC_OUT="$KIT_OUT"
 assert_eq "kit self-adoption: exactly five declared divergences" "5" "$(count_lines '^  = ')"
 assert_contains "kit self-adoption: justfile is one of them" "= justfile (declared divergence:" "$KIT_OUT"

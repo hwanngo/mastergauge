@@ -1,8 +1,9 @@
 # Scripts
 
 Kit tooling — pure `bash` + `awk`/`grep`/`diff` (no `jq`/`yq`/node), so CI needs zero install.
-The link check is the first one moved to Go: `go run ./cmd/mastergauge check-links [dir]`
-([ADR 0001](../docs/adr/0001-go-for-blocking-agent-hooks.md) has the order of the rest).
+Moving to Go, in the order [ADR 0001](../docs/adr/0001-go-for-blocking-agent-hooks.md) gives:
+`go run ./cmd/mastergauge check-links [dir]` replaced its script, and `mastergauge check-sync` does what
+`check-sync.sh` does, which stays because an adopter's CI may have no Go.
 All follow the shell standard ([`standards/languages/shell.md`](../standards/languages/shell.md))
 and the shared header format (`templates/script-header.sh`).
 

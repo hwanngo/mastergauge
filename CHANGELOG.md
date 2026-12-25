@@ -297,6 +297,12 @@ Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `h
   10 s, lowercases every alphabet in an anchor (`## Đo lường` used to be reported as broken), and can check
   any repo rather than only the one it lives in. `just gates` now needs Go.
 
+### Added — `mastergauge check-sync`
+
+- The drift check as a Go command. Run in an adopter's repo it finds the vendored kit by itself.
+  `scripts/check-sync.sh` stays and gives the same report.
+- Both now report a `diverge` entry that has no hashes. The script used to ignore it.
+
 ### Added — npm package and plugin branch
 
 - `pnpm dlx mastergauge adopt` adopts the kit without cloning it first. The package holds the skills,
