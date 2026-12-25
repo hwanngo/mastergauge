@@ -92,12 +92,12 @@ Added only for frameworks a repo actually uses (see the [threshold](frameworks/R
 | [code-review.md](practices/code-review.md) | author/reviewer duties · PR size · review SLA |
 | [code-quality.md](practices/code-quality.md) | naming · function/file size · KISS/YAGNI/DRY · error handling · no dead code |
 | [data-privacy.md](practices/data-privacy.md) | PII classification · retention · right-to-erasure |
-| [collaboration.md](practices/collaboration.md) | commits · pre-commit · task runner · repo meta |
+| [collaboration.md](practices/collaboration.md) | commits · AI-assistant hygiene, context + memory · pre-commit · task runner · repo meta |
 | [git-workflow.md](practices/git-workflow.md) | trunk-based branching · merge/release strategy · SemVer · monorepo · LFS |
 | [performance.md](practices/performance.md) | measure-first · budgets/SLOs · profiling · load testing · regression gates |
 | [accessibility.md](practices/accessibility.md) | WCAG 2.2 AA · semantic HTML · ARIA · keyboard · contrast · axe |
 | [documentation.md](practices/documentation.md) | docs-as-code · README contract · Diátaxis · diagrams · changelog |
-| [ai-engineering.md](practices/ai-engineering.md) | prompts-as-code · structured outputs · RAG · evals · guardrails · cost/latency |
+| [ai-engineering.md](practices/ai-engineering.md) | prompts-as-code · structured outputs · RAG · agents · context management · evals · guardrails · cost/latency |
 
 ### `design/` — system & API design
 

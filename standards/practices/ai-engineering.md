@@ -123,6 +123,36 @@ and keep a human on the dangerous edges.**
 - **Start the simplest thing that works.** A single prompt + tools beats a multi-agent swarm for
   most tasks; reach for orchestration frameworks (LangGraph) only when the control flow demands it.
 
+### Context management — decide what stays in the window
+
+An agent's window fills with its own tool output. Results get less reliable as input grows, well
+before the hard limit, and irrelevant text actively hurts. Treat the window as a budget: the goal is
+the smallest set of tokens that still lets the model do the step.
+
+| Technique | Use it when | Watch for |
+|---|---|---|
+| **Load on demand** — keep paths, IDs and queries in context; fetch content with a tool | the source is large or changes | slower than preloading, and a poorly guided agent wastes turns searching. Preload the small, stable part (rules, conventions) |
+| **Clear old tool results** — the first thing to drop | tool-heavy loops | a result the agent still needs: save it to notes first, or exempt that tool |
+| **Compact** — replace old turns with a summary | long conversations near the limit | details lost silently; a bad fit when exact early wording matters |
+| **Notes outside the window** — a progress file or memory tool | work that spans compactions or sessions | stale or poisoned notes (below) |
+| **Sub-agents** — a clean window per side task, returning a short result | wide searching or reading | the parent sees only the summary, so ask for the evidence it needs (paths, line numbers) |
+
+- **Say what a summary must keep:** the goal and the user's constraints, decisions with their reasons,
+  failed approaches, files touched, open problems, next step. Tune the summary prompt on real traces:
+  get everything important in first, then trim.
+- **Cap tool output at the source.** Page, filter or truncate inside the tool, and tell the model that
+  output was cut and how to get the rest. That is cheaper than clearing it later.
+- **Don't break the prompt cache by accident.** Put stable content first and append after it. Clearing
+  or rewriting earlier turns invalidates the cached prefix from that point, so do it rarely and in
+  large steps, not a little on every turn.
+- **Persistent memory is untrusted input and stored user data.** An injected instruction saved to
+  memory returns in every later session (§7). Scope memory per user, confine file paths to the memory
+  directory, strip secrets and PII before writing, cap its size and expire it
+  ([data-privacy.md](data-privacy.md)).
+- **Eval the long run, not only the first turn.** Include cases that cross a compaction or a clear,
+  and check that constraints given at the start still hold afterwards. Trace each compaction with its
+  token counts before and after (§10).
+
 ## 6. Evaluation — the heart of it
 
 This is where AI engineering is won or lost. Treat evals like tests
@@ -182,8 +212,8 @@ Tokens are money and milliseconds. Make both first-class, measured (§10), and b
   the user feels.
 - **Batch the offline work _(scale-up)_.** Non-interactive jobs (evals, bulk enrichment,
   embeddings) go through batch APIs at a steep discount — never the real-time endpoint.
-- **Keep context lean.** Long prompts cost on every call; trim history, retrieve few chunks (§4),
-  summarize rolling context.
+- **Keep context lean.** Long prompts cost on every call; retrieve few chunks (§4) and manage an
+  agent's history deliberately (§5, context management).
 
 ## 9. Reliability — providers fail; plan for it
 
@@ -232,6 +262,7 @@ defer the pipeline to [../platform/observability.md](../platform/observability.m
 - [ ] Outputs are **schema-constrained** (tool/JSON-schema) and **validated at the boundary** (Instructor/Pydantic/Zod), reject-and-repair bounded
 - [ ] _(RAG)_ retriever evaluated separately; **hybrid + rerank**; answers **cite or abstain**; embedding model pinned
 - [ ] _(agents)_ tools are narrow/least-privilege; loop is **bounded** (iterations/budget); **human-in-the-loop** on irreversible actions
+- [ ] _(long-running agents)_ a **context policy** is chosen (load on demand, clear, compact, notes); memory is scoped, path-confined and expiring; evals cross a compaction
 - [ ] **Golden eval set** committed; **regression evals gate CI** (promptfoo/Braintrust/Langfuse); LLM-judge calibrated against humans
 - [ ] **Prompt-injection** defenses in depth: untrusted text isolated, input/output filtered, blast radius bounded by authz; no PII to providers without DPA
 - [ ] **Token budgets** set; model **tiered**; prompt caching + response cache on; user-facing responses **streamed**; offline work batched _(scale-up)_
@@ -240,4 +271,4 @@ defer the pipeline to [../platform/observability.md](../platform/observability.m
 - [ ] Model snapshot, temperature, seed, prompt + embedding versions **pinned and recorded**; upgrades re-run the eval suite
 - [ ] Provider on **zero-retention / no-train** terms for customer data; DPA on file
 
-**Sources:** [OWASP Top 10 for LLM Applications](https://owasp.org/www-project-top-10-for-large-language-model-applications/) · [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) · [Ragas](https://docs.ragas.io/) · [promptfoo](https://www.promptfoo.dev/) · [DSPy](https://dspy.ai/)
+**Sources:** [OWASP Top 10 for LLM Applications](https://owasp.org/www-project-top-10-for-large-language-model-applications/) · [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) · [Ragas](https://docs.ragas.io/) · [promptfoo](https://www.promptfoo.dev/) · [DSPy](https://dspy.ai/) · [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) · [Context rot](https://www.trychroma.com/research/context-rot)

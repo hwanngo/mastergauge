@@ -63,6 +63,44 @@ human reads:
   (`.claude/hooks/` + `.claude/settings.json`, generated from the kit's `hooks/` via
   `init.sh --with-hooks`). Per-developer *installs* of a skill into `~/.claude/skills/` remain local.
 
+### Context: one session, one task
+
+A coding agent works from its context window, and old or irrelevant text in it makes results worse.
+(Building an agent rather than using one → [ai-engineering.md](ai-engineering.md) §5.)
+
+- **Start a fresh session for unrelated work.** Compact only when the next step needs the history, at a
+  natural stop such as after a commit, and say what to keep: the goal, constraints, decisions, failed
+  approaches, test commands.
+- **After two failed corrections, start over** with one better prompt that includes what you learned. The
+  failed attempts stay in context and pull the next answer towards them.
+- **Send broad searches and long reading to a subagent**, and ask for conclusions with file paths and
+  line numbers. For a lookup of a few steps, a subagent costs more than it saves.
+- **Keep noise out:** disconnect MCP servers you aren't using, and filter logs before pasting them.
+- **Leave a trail outside the session.** Small commits and a gitignored progress note let the next session
+  resume without the old conversation.
+
+### Memory: put each fact where it belongs
+
+| What | Where | Shared? |
+|---|---|---|
+| Rules every agent and human must follow | `AGENTS.md`, reviewed like code | committed |
+| Rules for one folder or service | nested `AGENTS.md`, or a path-scoped rule file | committed |
+| Something that must happen every time | a hook, a permission rule or CI | committed |
+| A long procedure needed now and then | a skill | committed |
+| Why a decision was made | an ADR (§6) or the commit message | committed |
+| One person's preferences | the assistant's own memory, or a local rules file | never committed |
+| State of the task in progress | a gitignored note | never committed |
+
+- **Text is advice; a hook is enforcement.** If agents keep missing a written rule, move it to a hook or
+  CI instead of writing it louder.
+- **Keep `AGENTS.md` short: under 200 lines.** It loads in every session, and longer files are followed
+  less well. Codex also stops loading instruction files at 32 KiB combined by default. Write down what the
+  code can't show (commands, traps, unwritten decisions), not what an agent can read for itself.
+- **Don't let the team depend on one person's agent memory.** It lives on one machine and nobody reviews
+  it. When a saved fact turns out to matter to everyone, move it to `AGENTS.md` or the docs.
+- **Review saved memory now and then.** Delete what is stale, and check that a file or function it names
+  still exists before acting on it. Never save secrets or customer data there.
+
 ## 5. Local enforcement: pre-commit + a task runner
 
 - **pre-commit** is the universal local-hook framework — one version-pinned `.pre-commit-config.yaml`
@@ -103,4 +141,7 @@ Encode review ownership, contribution rules, and consistency as repo state, not 
 - [ ] pre-commit installed and green; the task runner exposes `setup/lint/fmt/test/build/ci`
 - [ ] Repo meta in place: `.editorconfig`, `.gitattributes`, CODEOWNERS, SECURITY.md, PR/issue templates
 - [ ] `.gitignore` covers secrets, build artifacts, and AI-assistant folders; no AI planning docs committed
+- [ ] `AGENTS.md` under 200 lines; rules that must always hold are in a hook or CI; nothing the team needs lives only in one person's agent memory
 - [ ] Docs (README/`docs/`) updated in the same PR as the behaviour they describe
+
+**Sources:** [Claude Code best practices](https://code.claude.com/docs/en/best-practices) · [Claude Code memory](https://code.claude.com/docs/en/memory) · [Codex: AGENTS.md](https://developers.openai.com/codex/guides/agents-md)

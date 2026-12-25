@@ -230,6 +230,15 @@ positive), no other decision moved.
 - **The plugin now carries the hooks** (`hooks/hooks.json`), active only in repos with a
   `.touchstone.toml`, and the repo is its own marketplace (`.claude-plugin/marketplace.json`).
 
+### Added — context management for agents
+
+- `standards/practices/ai-engineering.md` §5 covers what stays in an agent's window: loading on
+  demand, clearing tool results, compaction, notes, sub-agents, the prompt-cache cost and the risks of
+  persistent memory. The `ai-engineering-standards` skill carries the short form.
+- `standards/practices/collaboration.md` §4 covers the other side, working *with* a coding agent: when to
+  start a fresh session or compact, and where each kind of fact belongs (`AGENTS.md`, a hook, a skill, an
+  ADR or personal memory).
+
 ### Fixed — 57 guard bypasses, in the bash hooks and the Go port
 
 Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `hooks/README.md`.

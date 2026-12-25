@@ -1,6 +1,6 @@
 ---
 name: ai-engineering-standards
-description: Use when building production LLM/AI features in a touchstone repo — prompts, structured outputs/tool-calling, RAG, agents, MCP servers, evals, safety/guardrails, cost/latency, or LLM observability. Invoke before adding any model call, writing a prompt, or designing an eval. NOT Anthropic/Claude API specifics (model IDs, pricing, prompt caching, tool-use shapes) — defer to the `claude-api` skill; per-language mechanics live in the language skills.
+description: Use when building production LLM/AI features in a touchstone repo — prompts, structured outputs/tool-calling, RAG, agents, context management/agent memory, MCP servers, evals, safety/guardrails, cost/latency, or LLM observability. Invoke before adding any model call, writing a prompt, or designing an eval. NOT Anthropic/Claude API specifics (model IDs, pricing, prompt caching, tool-use shapes) — defer to the `claude-api` skill; per-language mechanics live in the language skills.
 license: MIT
 metadata:
   version: 0.2.0
@@ -37,6 +37,10 @@ inlines the load-bearing rules so it stays useful standalone in `~/.claude/skill
 - **Bound the agent loop.** Hard caps on iterations/token budget, narrow least-privilege tools, and
   **human-in-the-loop on irreversible actions** (spend, send, delete, prod). An unbounded loop is a
   runaway-cost incident.
+- **Context is a budget, not a bucket.** Quality drops well before the window is full. Load on demand,
+  cap tool output at the source, clear old tool results first, then compact; keep goals, decisions and
+  failed approaches in notes outside the window. Treat persistent memory as untrusted input: scope it
+  per user, confine its paths, expire it. Eval runs that cross a compaction.
 - **An MCP server is a remote API whose caller reads untrusted text.** Narrow tools, arguments checked
   and authorized server-side as the user, no token passthrough. Someone else's server is a dependency
   that runs with your permissions: pin it, isolate it, read its tool list
@@ -52,7 +56,7 @@ inlines the load-bearing rules so it stays useful standalone in `~/.claude/skill
 ## Done
 LLM justified over plain code/ML · prompts versioned + reviewed · outputs schema-validated at the
 boundary · golden eval set gates CI, judge calibrated · RAG retriever evaluated, cite-or-abstain ·
-agent loop bounded + HITL on irreversible · injection defended in depth, blast radius bounded ·
+agent loop bounded + HITL on irreversible · context policy chosen, memory scoped · injection defended in depth, blast radius bounded ·
 token budgets + tiering + caching + streaming · timeouts/retries + fallback model · every call traced
 (redacted) · model/temp/seed/versions pinned · provider zero-retention + DPA. See
 `standards/practices/ai-engineering.md`.

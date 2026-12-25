@@ -24,6 +24,11 @@ below apply to every task regardless of stack; the per-stack skills carry the de
    failing on any diff (e.g. `skills/CATALOG.md`). Shared, reviewed rule files (`AGENTS.md`,
    `.cursor/rules/*.mdc`, …) ARE committed — see `standards/practices/collaboration.md` §4.
 
+## Working with a coding agent (from `standards/practices/collaboration.md` §4)
+- One session per task; after two failed corrections, start fresh with a better prompt.
+- Team rules → `AGENTS.md` (under 200 lines); must-always-happen → a hook or CI; long procedures → a
+  skill; personal preferences → the assistant's own memory, never the repo.
+
 ## Collaboration & git (from `standards/practices/collaboration.md`)
 - **Conventional Commits**, atomic; branch + PR, never push to main directly; `--force-with-lease` only.
 - Run gates via the task runner: **`just ci`** (or `just lint test build`); show output — evidence before claims.
