@@ -1,0 +1,14 @@
+{
+  "name": "touchstone",
+  "description": "Engineering standards as Claude Code skills, review agents and guardrail hooks",
+  "owner": {
+    "name": "touchstone"
+  },
+  "plugins": [
+    {
+      "name": "touchstone",
+      "source": "./",
+      "description": "Engineering standards as Claude Code skills, review agents and guardrail hooks"
+    }
+  ]
+}

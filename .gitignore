@@ -19,9 +19,10 @@
 **/superpowers/
 
 # .claude/ is local-only (agent hooks are sourced from hooks/; consumers install them via
-# init.sh --with-hooks). Only the plugin manifest under .claude-plugin/ is committed.
+# init.sh --with-hooks). Only the plugin manifests under .claude-plugin/ is committed.
 .claude-plugin/*
 !.claude-plugin/plugin.json
+!.claude-plugin/marketplace.json
 
 # tooling caches / link-checker
 node_modules/

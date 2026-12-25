@@ -6,6 +6,14 @@
   "homepage": "https://github.com/hwanngo/touchstone",
   "repository": "https://github.com/hwanngo/touchstone",
   "license": "MIT",
+  "agents": [
+    "./agents/adoption-doctor.md",
+    "./agents/currency-researcher.md",
+    "./agents/drift-watcher.md",
+    "./agents/eval-runner.md",
+    "./agents/guardrail-redteam.md",
+    "./agents/standards-auditor.md"
+  ],
   "keywords": [
     "engineering-standards",
     "best-practices",

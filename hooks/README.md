@@ -9,12 +9,12 @@ hook that injects the foundational rules), extended with a few narrow guards.
 
 | Hook | Event | Block / warn | Does |
 |---|---|---|---|
-| `touchstone-context.sh` | SessionStart · UserPromptSubmit | inject-only | Surfaces the touchstone **hard rules** (from `AGENTS.md`) into the agent's context so it obeys them from the first action. |
+| `touchstone-context.sh` | SessionStart (also after a compaction) | inject-only | Surfaces the touchstone **hard rules** (from `AGENTS.md`) into the agent's context so it obeys them from the first action. |
 | `guard-bash.sh` | PreToolUse(Bash) | **deny** | Blocks git-hook bypasses, unleased force-pushes, and `.env`-family writes — see [the full deny set](#what-the-bash-guard-denies). |
 | `block-secrets.sh` | PreToolUse(Write\|Edit\|MultiEdit\|NotebookEdit) | **deny** | Blocks writing a real `.env` or a private key into the repo. |
 | `format-touched.sh` | PostToolUse(Write\|Edit\|MultiEdit\|NotebookEdit) | warn-only | Runs the standard formatter on the file just edited, resolved **project-locally first** — see [how it finds a formatter](#how-format-touched-finds-a-formatter). Never silent: it says so when it reformats the file, when the formatter fails, and when none is installed. |
-| `audit-touched.sh` | PostToolUse(Write\|Edit\|MultiEdit\|NotebookEdit) | warn-only | When a `SKILL.md` or `standards/*.md` is edited, runs the matching auditor (`check-skills`/`check-standards`) and surfaces that file's violations immediately — catches a malformed instruction file long before commit. Skips silently if the repo doesn't ship the auditors. |
-| `nudge-ci.sh` | Stop | warn-only | Reminds the agent to run `just ci` and show output before claiming done. |
+| `audit-touched.sh` | PostToolUse(Write\|Edit\|MultiEdit\|NotebookEdit) | warn-only | When a `SKILL.md` or `standards/*.md` is edited, runs the matching auditor (`check-skills`/`check-standards`) on that one file and surfaces its violations immediately — catches a malformed instruction file long before commit. Skips silently if the repo doesn't ship the auditors. |
+| `nudge-ci.sh` | Stop · SessionStart | warn-only | Reminds the agent to run `just ci` and show output before claiming done, once per change: it compares the working tree with the last time it spoke (SessionStart records the first baseline, silently) and stays quiet when nothing changed. |
 | `guard-bash-bin.sh` | — | **not installed in phase 1** | Shim that `exec`s `bin/touchstone-hook guard-bash`, the [Go port](../docs/blocking-hooks-go-phase1-flips.md) of `guard-bash.sh`. `init.sh` deliberately does **not** copy `hooks/*-bin.sh`, and `templates/claude-settings.json` wires the bash hook: nothing in adoption builds the binary, so wiring `settings.json` at this file would disable the guard for anyone who never builds it. With the binary absent it emits a "the guard is OFF" `systemMessage` rather than silence. |
 | `block-secrets-bin.sh` | — | **not installed in phase 1** | The same shim for `block-secrets`, with the same caveats. |
 
@@ -294,6 +294,11 @@ Or manually: copy `hooks/*.sh` to `.claude/hooks/` **and `hooks/lib/*.sh` to
 optional: both `PreToolUse` guards source `lib/secret-paths.sh` at runtime, and a flat `hooks/*.sh`
 glob silently misses it — the hooks then announce they are degraded and every `.env`-name check is
 off.
+
+**Or as a plugin:** [`hooks/hooks.json`](hooks.json) wires the same hooks when the kit is installed
+as a Claude Code plugin. They act only in a repo whose root has a `.touchstone.toml`, so enabling the
+plugin for yourself does not impose the guards on your other projects. Pick one of the two installs
+per repo: with both, every hook runs twice.
 
 ## Opt out
 

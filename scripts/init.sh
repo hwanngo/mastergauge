@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # touchstone bootstrap — apply the kit to a repo.
 #   ./scripts/init.sh [--target DIR] [--force] [--dry-run] [--with-hooks]
+#                     [--with-skills] [--skill NAME]...
 # Detects the stack, drops in matching templates, copies AGENTS.md + editor configs,
 # writes a .touchstone.toml marker, and prints the next steps. Idempotent: existing files are
-# skipped unless --force. See standards/self-audit.md to verify afterwards.
+# skipped unless --force. --with-skills installs the Claude Code skills matching the detected
+# stack; --skill adds one by name. See standards/self-audit.md to verify afterwards.
 set -euo pipefail
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,6 +13,8 @@ TARGET="$PWD"
 FORCE=0
 DRY=0
 WITH_HOOKS=0
+WITH_SKILLS=0
+SKILLS=""
 VERSION="$(cat "$KIT/VERSION")"
 
 while [ $# -gt 0 ]; do
@@ -31,8 +35,20 @@ while [ $# -gt 0 ]; do
     WITH_HOOKS=1
     shift
     ;; # also install opt-in Claude Code agent hooks
+  --with-skills)
+    WITH_SKILLS=1
+    shift
+    ;; # also install the Claude Code skills matching the detected stack
+  --skill)
+    [ -f "$KIT/skills/${2:-}/SKILL.md" ] || {
+      echo "unknown skill: '${2:-}' (see skills/CATALOG.md)" >&2
+      exit 2
+    }
+    SKILLS="$SKILLS $2"
+    shift 2
+    ;;
   -h | --help)
-    sed -n '2,6p' "$0"
+    sed -n '2,9p' "$0"
     exit 0
     ;;
   *)
@@ -229,6 +245,96 @@ if [ "$WITH_HOOKS" -eq 1 ]; then
     place templates/claude-settings.json .claude/settings.json
   fi
 fi
+
+# --- opt-in Claude Code skills ---
+# Installing all of them is not free: Claude Code gives the skill listing a small share of the
+# context and cuts descriptions short past it, so the ones that matter stop triggering. Hence a
+# base set plus what the repo's own manifests ask for.
+if [ "$WITH_SKILLS" -eq 1 ]; then
+  # One walk, reused by every check below. .claude is pruned so that the hooks installed above do
+  # not make every adopter look like a shell project.
+  repo_files="$(find "$TARGET/." -maxdepth 4 \( -name node_modules -o -name .git -o -name .claude \
+    -o -name .touchstone -o -name vendor -o -name .venv \) -prune -o -type f -print 2>/dev/null || true)"
+  # has <name-regex> — a file with that basename exists
+  has() { grep -qE "/($1)\$" <<<"$repo_files"; }
+  # dep <name-regex> <content-regex> — a file with that basename mentions it
+  dep() {
+    local f
+    while IFS= read -r f; do
+      if [ -n "$f" ] && grep -qE -- "$2" "$f" 2>/dev/null; then return 0; fi
+    done <<<"$(grep -E "/($1)\$" <<<"$repo_files" || true)"
+    return 1
+  }
+  want() { SKILLS="$SKILLS $1-standards"; }
+  js() { dep 'package\.json' "\"($1)\"[[:space:]]*:"; }
+
+  SKILLS="touchstone$SKILLS"
+  for s in ci-cd code-quality git-workflow security testing-strategy; do want "$s"; done
+
+  py='pyproject\.toml|requirements[^/]*\.txt|setup\.py|uv\.lock'
+  if has "$py"; then want python; fi
+  # `-` counts as part of the name, so `django-stubs` alone is not a Django project
+  if dep "$py" '(^|[^A-Za-z-])[Ff]ast[Aa][Pp][Ii]([^A-Za-z-]|$)'; then want fastapi; fi
+  if dep "$py" '(^|[^A-Za-z-])[Ll]itestar([^A-Za-z-]|$)'; then want litestar; fi
+  if dep "$py" '(^|[^A-Za-z-])[Dd]jango([^A-Za-z-]|$)'; then want django; fi
+  if has 'package\.json'; then want typescript; fi
+  for s in react next nuxt svelte vue astro react-native; do if js "$s"; then want "$s"; fi; done
+  if js '@angular/core'; then want angular; fi
+  if js 'solid-js'; then want solid; fi
+  if js 'express|fastify|@nestjs/core|hono|koa'; then want node-backend; fi
+  if js 'react|next|nuxt|svelte|vue|astro|@angular/core|solid-js'; then want accessibility; fi
+  if has 'go\.mod'; then want go; fi
+  if dep 'go\.mod' 'gin-gonic/gin'; then want gin; fi
+  if has 'Cargo\.toml'; then want rust; fi
+  if dep 'Cargo\.toml' '^axum[[:space:].=]'; then want axum; fi
+  jvm='pom\.xml|build\.gradle(\.kts)?|libs\.versions\.toml'
+  if has "$jvm"; then want java-kotlin; fi
+  if dep "$jvm" 'org\.springframework\.boot'; then want spring-boot; fi
+  if dep "$jvm" 'androidx\.compose'; then want jetpack-compose; fi
+  if has '[^/]*\.csproj'; then want csharp; fi
+  if dep '[^/]*\.csproj' 'Microsoft\.NET\.Sdk\.Web'; then want aspnet-core; fi
+  if has 'Package\.swift|project\.pbxproj'; then want swift; fi
+  if has 'project\.pbxproj'; then want swiftui; fi
+  if has 'composer\.json'; then want php; fi
+  if dep 'composer\.json' '"laravel/framework"'; then want laravel; fi
+  if has 'Gemfile'; then want ruby; fi
+  if dep 'Gemfile' "gem ['\"]rails['\"]"; then want rails; fi
+  if has 'mix\.exs'; then want elixir; fi
+  if dep 'mix\.exs' ':phoenix,'; then want phoenix; fi
+  if has 'pubspec\.yaml'; then want flutter; fi
+  if has 'build\.zig'; then want zig; fi
+  if has '[^/]*\.sol'; then want solidity; fi
+  if has '[^/]*\.sh'; then want shell; fi
+  if has 'Dockerfile[^/]*|(docker-)?compose[^/]*\.ya?ml'; then want docker; fi
+  if has '[^/]*\.tf'; then want terraform; fi
+  if has 'Chart\.yaml|kustomization\.ya?ml'; then want kubernetes; fi
+  if has 'turbo\.json|nx\.json|pnpm-workspace\.yaml'; then want monorepo; fi
+  if has 'schema\.prisma|alembic\.ini|[^/]*\.sql'; then want database; fi
+  if has '[^/]*\.proto'; then want grpc; fi
+  if has '[^/]*\.(graphql|gql)'; then want graphql; fi
+  if has 'dbt_project\.yml'; then want data-engineering; fi
+fi
+
+# Same install-time rewrite as AGENTS.md, for the same reason: the kit's standards/ paths do not
+# exist in an adopter. A link is relative to the installed SKILL.md, three levels down; everything
+# else is a path the agent opens from the repo root. The third rule's leading class is what keeps
+# names such as `golang-standards/project-layout` out of it.
+# shellcheck disable=SC2086 # word-split on purpose: a space-separated list of skill names
+for s in $(printf '%s\n' $SKILLS | LC_ALL=C sort -u); do
+  dest=".claude/skills/$s/SKILL.md"
+  if [ -e "$TARGET/$dest" ] && [ "$FORCE" -eq 0 ]; then
+    say "skip   $dest (exists)"
+  elif [ "$DRY" -eq 1 ]; then
+    say "would  $dest"
+  else
+    mkdir -p "$TARGET/.claude/skills/$s"
+    sed -E -e "s#\]\(\.\./\.\./standards/#](../../../${KIT_REL}/standards/#g" \
+      -e "s#(\.\./\.\./)standards/#${KIT_REL}/standards/#g" \
+      -e "s#(^|[^A-Za-z0-9./_-])standards/#\1${KIT_REL}/standards/#g" \
+      "$KIT/skills/$s/SKILL.md" >"$TARGET/$dest"
+    say "place  $dest"
+  fi
+done
 
 # --- marker (idempotent: don't clobber a user's level/waivers on re-run) ---
 if [ "$DRY" -eq 1 ]; then

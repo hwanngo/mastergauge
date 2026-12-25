@@ -222,6 +222,24 @@ positive), no other decision moved.
 - **shellcheck is pinned** (`shellcheck-py==0.12.0.1` through `uvx`) in `just lint`, pre-commit and CI,
   which used to run three independent versions.
 
+### Added — skills and plugin packaging
+
+- **`init.sh --with-skills`** installs a base set of skills plus the ones matching the repo's
+  manifests; `--skill NAME` adds one. Their `standards/` paths are rewritten to `.touchstone/`, which
+  a plain copy left pointing at files an adopter does not have.
+- **The plugin now carries the hooks** (`hooks/hooks.json`), active only in repos with a
+  `.touchstone.toml`, and the repo is its own marketplace (`.claude-plugin/marketplace.json`).
+
+### Changed — the warn-only hooks cost less
+
+- **`nudge-ci`** speaks only when the working tree changed since its last reminder, not on every turn.
+- **`touchstone-context`** injects the hard rules at SessionStart only, not on every prompt.
+- **`audit-touched`** audits the edited file instead of all of them. `check-skills.sh` and
+  `check-standards.sh` take an optional single target for this.
+- **Adopters: `templates/claude-settings.json` changed**, so `check-sync.sh` will report
+  `.claude/settings.json`. Drop its `UserPromptSubmit` entry and add `nudge-ci.sh` to `SessionStart`.
+  Without the latter the first reminder of a session compares against `HEAD`.
+
 ### Added — CI
 
 - `.github/workflows/eval.yml` — a weekly (`schedule` + `workflow_dispatch`) workflow, **not** part

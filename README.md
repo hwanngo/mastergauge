@@ -149,8 +149,23 @@ docs, and by design they always scan the repository they live in. Run from your 
 therefore report on the *kit's* files and never open yours — so they now **refuse** with exit 2
 instead of printing a pass. They are not gates you are missing; your equivalents are `just ci`.
 
-For Claude Code users: copy [`skills/`](skills/) into `~/.claude/skills/` (global) or the repo's
-`.claude/skills/` so the standards surface automatically while you work.
+### Claude Code: skills, agents and hooks
+
+Pick one of these per repo:
+
+- **Committed to the repo** — `init.sh --with-skills --with-hooks`. Installs the base skills plus the
+  ones matching your manifests (`--skill NAME` adds others from the
+  [catalog](skills/CATALOG.md)), with their paths pointing at `.touchstone/standards/`. Everyone who
+  clones the repo gets them. To refresh a skill after bumping the pin, delete it and re-run.
+- **As a plugin** — all the skills and agents, plus the hooks, which act only in repos with a
+  `.touchstone.toml`:
+
+  ```text
+  /plugin install touchstone --marketplace hwanngo/touchstone
+  ```
+
+  That is every skill in the catalog. Claude Code gives the skill listing 1% of the context and drops
+  descriptions past it, so prefer the first option if skills stop triggering.
 
 ## Using touchstone with other AI tools
 
@@ -164,7 +179,7 @@ gets gated the same way.
 | [`AGENTS.md`](AGENTS.md) — the entry point | Codex, opencode, Droid, Cursor, Jules, Pi, … |
 | `skills/*/SKILL.md` ([Agent Skills](https://agentskills.io) open spec) | Claude, Codex, Cursor, Gemini, Windsurf, Antigravity, Pi (others ignore them) |
 | `hooks/` agent hooks (installed into your repo by `init.sh --with-hooks`) | Claude Code only (CI/pre-commit is the tool-agnostic backstop) |
-| `.claude-plugin/plugin.json` — how **this kit** is installed as a Claude Code plugin; it is *not* copied into your repo, and must not be (it names touchstone, its version and its homepage — in your repo it would declare your repo to be the touchstone plugin) | Claude Code only |
+| `.claude-plugin/` (`plugin.json`, `marketplace.json`) — how **this kit** is installed as a Claude Code plugin; it is *not* copied into your repo, and must not be (it names touchstone, its version and its homepage — in your repo it would declare your repo to be the touchstone plugin) | Claude Code only |
 
 So every tool finds the rules, **`scripts/init.sh` generates** thin **single-source pointer files**
 into your repo (nothing to copy by hand) — each defers to `AGENTS.md`, so no rules are duplicated:

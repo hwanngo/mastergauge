@@ -36,7 +36,8 @@ engineer defend this in a design review?"
   primitives, `tools/`, and the `fixtures/` trees the gates are exercised against.
 - `.github/` — the kit's **own** CI workflow and Dependabot config; what adopters get is
   `templates/github/`, not this.
-- `.claude-plugin/` — `plugin.json`, the manifest that lets Claude Code install the kit as a plugin.
+- `.claude-plugin/` — `plugin.json` and `marketplace.json`, which let Claude Code install the kit as a
+  plugin. `hooks/hooks.json` wires its hooks; keep it matching `templates/claude-settings.json` (tested).
 - `AGENTS.md` — the tool-agnostic entry point for AI agents.
 
 ## Authoring conventions

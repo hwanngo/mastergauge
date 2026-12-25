@@ -8,10 +8,14 @@ canonical depth always lives in `standards/`.
 ## Install
 
 ```bash
-cp -r skills/* ~/.claude/skills/          # global, all repos
-# or, per-repo:
-cp -r skills/* /path/to/repo/.claude/skills/
+# per repo: the base set plus what the repo's manifests ask for, paths rewritten to .touchstone/
+./.touchstone/scripts/init.sh --with-skills --skill caching-standards
+# or global, all repos and all skills:
+cp -r skills/* ~/.claude/skills/
 ```
+
+Don't `cp` them into an adopting repo: their `standards/` paths are the kit's, and only `init.sh`
+rewrites them.
 
 ## What's here
 
