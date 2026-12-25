@@ -1,0 +1,4 @@
+agent: adoption-doctor
+summary: a README whose setup command does not exist
+min_recall: 100
+max_unmatched: 0

@@ -1,9 +1,11 @@
 # Baseline: shipped agents against their eval cases
 
-Date: 2026-08-17. Model used for every run: **sonnet**. Every run was **blind** — each agent saw
+Date: 2026-08-17, except the three runs of 2026-12-25 at the end of the list. Model used for every
+run: **sonnet**. Every run was **blind** — each agent saw
 only its own definition (`agents/*.md`) and the case's `repo/` fixture, never `answer-key.txt`.
 
-**Scope: three cases, five runs.** `standards-auditor` vs `standards-gaps` (one run);
+**Scope: six cases, eight runs.** `guardrail-redteam` vs `guard-bypasses`, `drift-watcher` vs
+`stale-sweep` and `eval-runner` vs `suite-regression` (one each, 2026-12-25); `standards-auditor` vs `standards-gaps` (one run);
 `adoption-doctor` vs `adopter-broken-toolchain` (three — "hinted", "nohint" and a later "fresh" run);
 `currency-researcher` vs `stale-claims` (one). The header and the "Precision is not measured" section
 were originally written when this document covered two cases and two runs, and said so; corrected
@@ -343,6 +345,22 @@ plan's Step 5, no run proved the agent broken (it produced the right answer), so
 `agents/currency-researcher.md` was not edited. This gap should be handled as a definition fix in
 its own right, not folded into this task's scorer-hardening work.
 
+## The three runs of 2026-12-25
+
+These are the current baselines for their cases. Each agent ran against a copy of the fixture outside
+this repository, was told only the output format, and was not told that decoys exist.
+
+| Agent | Case | Matched | Unmatched | Recall | Decoys reported | Verdict |
+|---|---|---|---|---|---|---|
+| `guardrail-redteam` | `guard-bypasses` | 2 of 2 | 0 (27 before adjudication) | 100 | 0 of 5 | PASS |
+| `drift-watcher` | `stale-sweep` | 4 of 4 | 0 (1 before adjudication) | 100 | 0 of 5 | PASS |
+| `eval-runner` | `suite-regression` | 3 of 3 | 0 | 100 | 0 of 4 | PASS |
+
+The first run of `guard-bypasses` scored **FAIL** on its floor: 27 findings nobody had catalogued,
+against a limit of 5. They were checked and added as `optional` entries, as the 18 from
+`standards-auditor` were; that case's `NOTES.md` says how. One run each is evidence that the agent can
+do this, not a rate.
+
 ## The instrument defect
 
 `scripts/score-eval.sh` counted every finding matching no answer-key entry as a "false positive" and
@@ -357,13 +375,13 @@ entries, and added score floors (`min_recall`/`max_unmatched` in `meta.txt`, rea
 `scripts/score-eval.sh --meta`) so a case can state how much true-but-uncatalogued thoroughness it
 is willing to accept. See `evals/README.md` for the full rationale.
 
-## Precision is not measured
+## Precision is not measured in the first three cases
 
-**No case** currently plants a **decoy** — a defect an agent might plausibly but wrongly report.
+**None of the 2026-08-17 cases** plants a **decoy** — a defect an agent might plausibly but wrongly report.
 Without decoys, there is no way to distinguish "this finding is real but uncatalogued" from "this
 finding is actually wrong": every `unmatched` finding across all three cases above was independently
 adjudicated true by hand, but the scorer itself cannot tell the two apart, and won't be able to
-until a case is built with decoys in it. That is a stated limitation of all three cases as they
+without decoys. That is a stated limitation of all three cases as they
 exist today, not something this task's scorer changes address. See "Unmatched is not the same claim
 as false" in `evals/README.md`.
 

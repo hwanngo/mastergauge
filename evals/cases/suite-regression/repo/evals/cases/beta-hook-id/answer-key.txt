@@ -1,0 +1,1 @@
+required|.pre-commit-config.yaml|hook id

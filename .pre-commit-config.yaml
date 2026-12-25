@@ -61,14 +61,14 @@ repos:
         entry: uvx --from shellcheck-py==0.12.0.1 shellcheck
         language: system
         types: [shell]
-        exclude: ^tests/fixtures/
+        exclude: ^(tests/fixtures|evals/cases/[^/]+/repo)/
 
       - id: shfmt
         name: shfmt -d -i 2 (same invocation as `just lint`)
         entry: shfmt -d -i 2
         language: system
         types: [shell]
-        exclude: ^tests/fixtures/
+        exclude: ^(tests/fixtures|evals/cases/[^/]+/repo)/
 
       - id: markdownlint-cli2
         name: markdownlint-cli2 (pinned; same invocation as `just lint`)

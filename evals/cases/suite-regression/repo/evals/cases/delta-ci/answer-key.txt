@@ -1,0 +1,2 @@
+required|.github/workflows/deploy.yml|write-all
+required|.github/workflows/deploy.yml|OIDC

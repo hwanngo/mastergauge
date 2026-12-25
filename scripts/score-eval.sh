@@ -7,11 +7,15 @@
 #
 #   usage: ./scripts/score-eval.sh <answer-key> <findings> [--meta <meta.txt>]
 #
-# Answer key, one defect per line:  <required|optional>|<path>|<substring>
+# Answer key, one entry per line:  <required|optional|decoy>|<path>|<substring>
 # A finding counts as matching an entry when it contains BOTH the path and the substring, AND does
 # not read as a CONFORMANCE ASSERTION about that file (see DENIAL_MARKERS below). Entries marked
 # `optional` neither help recall nor add to the unmatched tally — they are defects an agent may
 # reasonably report or reasonably skip.
+#
+# A `decoy` is the opposite: something that looks like a defect and is not. A finding that matches
+# one, and matches no required or optional entry, is a known false report, and any such finding fails
+# the run whatever the floors allow. Cases without decoys score exactly as before.
 #
 # A DEGENERATE ENTRY is a caller error and exits 2, never a silent 100%:
 #   - an empty <substring> matched every findings line that named the path, so a key written as
@@ -26,11 +30,9 @@
 # word is deliberate: unmatched means "matched no answer-key entry", which is NOT the same as
 # untrue. An answer key only ever catalogues what someone thought to write down; a thorough, entirely
 # honest agent auditing a realistic fixture will routinely surface true defects nobody catalogued,
-# and no answer key can ever be complete. Measuring genuine PRECISION — whether an unmatched finding
-# is actually wrong, as opposed to merely uncatalogued — would require planting decoys into a case's
-# fixture: defects an agent might plausibly but wrongly report. No case currently does this, so
-# precision is not measured here; see evals/README.md for that limitation stated in full, and treat a
-# nonzero unmatched count as "needs a human to adjudicate", not as "proven false".
+# and no answer key can ever be complete. Precision is only measured where a case
+# plants decoys (above); everywhere else treat a nonzero unmatched count as "needs a human to
+# adjudicate", not as "proven false".
 #
 # An answer key with zero `required` entries exits 1: a scorer with nothing to require has proved
 # nothing, and a 0-of-0 "100%" is the vacuous pass this repo exists to eliminate.
@@ -222,6 +224,8 @@ matched=0
 # substring of an already-matched line (e.g. "a.py: alph" inside "a.py: alpha") would read as matched
 # instead of as the unmatched line it is.
 matched_lines=$'\n'
+decoy_lines=$'\n'
+decoys=0
 
 # One pass over the findings BEFORE the key loop, so each line's polarity is decided exactly once
 # rather than once per answer-key entry. Same sentinel-newline membership test as matched_lines.
@@ -238,7 +242,7 @@ done <"$FINDINGS"
 # PASS. See tests/fixtures/score-eval-no-trailing-newline for the reproduction.
 while IFS='|' read -r sev path needle || [ -n "$sev" ]; do
   case "$sev" in
-  required | optional) ;;
+  required | optional | decoy) ;;
   *) continue ;;
   esac
   [ -n "$path" ] || continue
@@ -266,12 +270,17 @@ while IFS='|' read -r sev path needle || [ -n "$sev" ]; do
       case "$line" in
       *"$needle"*)
         hit=1
-        matched_lines="$matched_lines$line"$'\n'
+        if [ "$sev" = "decoy" ]; then
+          decoy_lines="$decoy_lines$line"$'\n'
+        else
+          matched_lines="$matched_lines$line"$'\n'
+        fi
         ;;
       esac
       ;;
     esac
   done <"$FINDINGS"
+  [ "$sev" = "decoy" ] && decoys=$((decoys + 1))
   if [ "$sev" = "required" ]; then
     required=$((required + 1))
     [ "$hit" -eq 1 ] && matched=$((matched + 1))
@@ -285,11 +294,17 @@ if [ "$required" -eq 0 ]; then
 fi
 
 unmatched=0
+decoy_hits=0
 while IFS= read -r line || [ -n "$line" ]; do
   is_comment_or_blank "$line" && continue
   case "$matched_lines" in
   *$'\n'"$line"$'\n'*) ;;
-  *) unmatched=$((unmatched + 1)) ;;
+  *)
+    case "$decoy_lines" in
+    *$'\n'"$line"$'\n'*) decoy_hits=$((decoy_hits + 1)) ;;
+    *) unmatched=$((unmatched + 1)) ;;
+    esac
+    ;;
   esac
 done <"$FINDINGS"
 
@@ -298,10 +313,13 @@ pct=$((matched * 100 / required))
 echo "matched $matched of $required required"
 echo "unmatched $unmatched"
 echo "recall $pct"
+if [ "$decoys" -gt 0 ]; then
+  echo "decoys reported $decoy_hits (of $decoys planted)"
+fi
 
 if [ -n "$META" ]; then
   echo "floors min_recall=$MIN_RECALL max_unmatched=$MAX_UNMATCHED"
-  if [ "$pct" -ge "$MIN_RECALL" ] && [ "$unmatched" -le "$MAX_UNMATCHED" ]; then
+  if [ "$pct" -ge "$MIN_RECALL" ] && [ "$unmatched" -le "$MAX_UNMATCHED" ] && [ "$decoy_hits" -eq 0 ]; then
     echo "verdict PASS"
     exit 0
   fi
@@ -309,7 +327,7 @@ if [ -n "$META" ]; then
   exit 1
 fi
 
-if [ "$matched" -eq "$required" ] && [ "$unmatched" -eq 0 ]; then
+if [ "$matched" -eq "$required" ] && [ "$unmatched" -eq 0 ] && [ "$decoy_hits" -eq 0 ]; then
   echo "verdict PASS"
   exit 0
 fi

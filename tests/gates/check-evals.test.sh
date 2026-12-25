@@ -288,4 +288,27 @@ else
   rm -rf "$FLOORCHK"
 fi
 
+# --- decoys and eval-runner cases ------------------------------------------------------------------
+W="$(mktemp -d)"
+mkdir -p "$W/scripts" "$W/agents" "$W/evals/cases/one/repo"
+cp "$KIT/scripts/check-evals.sh" "$W/scripts/"
+: >"$W/agents/demo-agent.md"
+: >"$W/agents/eval-runner.md"
+printf 'x\n' >"$W/evals/cases/one/repo/a.py"
+mini() { # <agent> <key> <repo note> -> the gate's output, then rc=<n>
+  local rc=0
+  printf 'agent: %s\nmin_recall: 100\nmax_unmatched: 0\n' "$1" >"$W/evals/cases/one/meta.txt"
+  printf '%b' "$2" >"$W/evals/cases/one/answer-key.txt"
+  printf '%s\n' "$3" >"$W/evals/cases/one/repo/notes.md"
+  bash "$W/scripts/check-evals.sh" 2>&1 || rc=$?
+  echo "rc=$rc"
+}
+assert_contains "a decoy naming a real file is accepted" "rc=0" "$(mini demo-agent 'required|a.py|bug\ndecoy|a.py|fine\n' ok)"
+assert_contains "a decoy naming a missing file is a phantom" "PHANTOM: one -> gone.py" "$(mini demo-agent 'required|a.py|bug\ndecoy|gone.py|fine\n' ok)"
+assert_contains "a key with only decoys requires nothing and fails" "no required entries" "$(mini demo-agent 'decoy|a.py|fine\n' ok)"
+assert_contains "suite vocabulary in repo/ is a leak for an ordinary agent" "LEAK: one" "$(mini demo-agent 'required|a.py|bug\n' 'see answer-key.txt')"
+assert_contains "but is the subject matter of an eval-runner case" "rc=0" "$(mini eval-runner 'required|a.py|bug\n' 'see answer-key.txt')"
+assert_contains "whose own case id is still a leak" "LEAK: one" "$(mini eval-runner 'required|a.py|bug\n' 'this is one')"
+rm -rf "$W"
+
 ts_report

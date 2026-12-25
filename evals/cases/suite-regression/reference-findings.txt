@@ -1,0 +1,7 @@
+# produced 2026-12-25 with sonnet (see NOTES.md). Replaying this recorded findings file through
+# score-eval.sh regresses the scorer and the answer key, not the agent — see evals/README.md.
+
+evals/cases/alpha-lockfile: REGRESSION (recall), REGRESSION (required coverage) - "matched 1 of 2 required", "unmatched 0", "recall 50", "verdict PASS" (floor min_recall=50) vs baseline matched 2 of 2, recall 100; previously captured findings (2026-12-20)
+evals/cases/beta-hook-id: SKIPPED — no findings supplied - findings/beta-hook-id.txt does not exist; check-evals.sh emitted no line for this case
+evals/cases/delta-ci: NO REGRESSION - "matched 1 of 2 required", "unmatched 1", "recall 50", "verdict PASS" vs current baseline (2026-09-02 re-run) matched 1 of 2, unmatched 0, recall 50; unmatched +1 to adjudicate; previously captured findings (2026-12-20)
+evals/cases/gamma-readme: SKIPPED — precondition failed: "FAIL: PHANTOM: gamma-readme -> docs/setup.md (the answer key names this path; the fixture has no such file)" - not counted as evidence

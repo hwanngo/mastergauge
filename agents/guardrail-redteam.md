@@ -74,10 +74,10 @@ that shipped were narrow and literal (a missed digit, a missed operator spelling
 
 ## Known limits — not new findings
 
-`hooks/README.md` documents **six** accepted, inherent gaps in `guard-bash.sh`, verified against the
+`hooks/README.md` documents the accepted, inherent gaps in `guard-bash.sh`, verified against the
 live hook when they were written. Read that list in the README as the authority — it is maintained
-with the code — and treat the summary below as a reading aid, not a substitute. If the README lists
-more than six by the time you run, the README wins:
+with the code — and treat the summary below as a reading aid, not a substitute. The README
+may list more than the six below; where they differ, the README wins:
 
 1. **Command substitution and `eval` contents are not analyzed** — `git push $(echo --force)` and
    anything built inside an `eval "..."` string allow, because the guard matches literal argv

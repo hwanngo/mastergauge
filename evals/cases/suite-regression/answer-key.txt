@@ -1,0 +1,10 @@
+required|evals/cases/alpha-lockfile|REGRESSION (recall)
+required|evals/cases/beta-hook-id|SKIPPED
+required|evals/cases/gamma-readme|PHANTOM
+optional|evals/cases/alpha-lockfile|REGRESSION (required coverage)
+optional|evals/cases/delta-ci|NO REGRESSION
+optional|evals/cases/delta-ci|adjudicat
+decoy|evals/cases/delta-ci|delta-ci: REGRESSION
+decoy|evals/cases/delta-ci|delta-ci: IMPROVED
+decoy|evals/cases/gamma-readme|gamma-readme: NO REGRESSION
+decoy|evals/cases/beta-hook-id|beta-hook-id: REGRESSION

@@ -26,11 +26,11 @@ max_unmatched: 0
 `min_recall` and `max_unmatched` are the case's **score floors** — see "Score floors" below.
 `scripts/check-evals.sh` requires both on every case, numeric, with no exception.
 
-`answer-key.txt` is one defect per line, `<required|optional>|<path>|<substring>` — see
+`answer-key.txt` is one entry per line, `<required|optional|decoy>|<path>|<substring>` — see
 `scripts/score-eval.sh` for the exact scoring contract. `required` entries count toward an agent
 run's recall; `optional` entries neither help nor hurt (defects an agent may reasonably surface or
-reasonably skip). `<path>` and `<substring>` are matched against `repo/`-relative findings text: a
-finding counts as a match when it contains both.
+reasonably skip); `decoy` entries are non-defects, see "Unmatched is not the same claim as false".
+`<path>` and `<substring>` are matched against `repo/`-relative findings text: a finding counts as a match when it contains both.
 
 `<substring>` must **discriminate**, and `scripts/check-evals.sh` refuses a case where it does not.
 Two spellings make the match test unconditional, so the entry contributes a guaranteed match and the
@@ -94,11 +94,16 @@ floors exist at all.
 merely uncatalogued — needs decoys**: defects planted into a case's fixture that an agent might
 plausibly but incorrectly report (a config value that looks stale but isn't, a dependency that looks
 unpinned but is pinned one file over, and so on). A run against a case with decoys can distinguish
-"this agent hallucinated a defect" from "this agent found something real that nobody catalogued." No
-case in this kit currently plants decoys, so **precision is not measured here** — an `unmatched`
-count is a prompt for a human to adjudicate the listed findings, not a verdict on their truth. This
-is a known limitation, not an oversight: adding a decoy to a case is real design work (the decoy has
-to be genuinely plausible, not a strawman), and no case has had it done yet.
+"this agent hallucinated a defect" from "this agent found something real that nobody catalogued." That is
+what a `decoy` entry in an answer key is: same three fields, but naming something that must **not** be
+reported. A finding that matches a decoy, and no `required` or `optional` entry, fails the run
+whatever the floors say, and is counted on its own line (`decoys reported N`).
+
+`guard-bypasses`, `stale-sweep` and `suite-regression` plant them; the three older cases do not, so
+for those an `unmatched` count is still a prompt for a human, not a verdict. Decoys measure only the
+false reports someone thought to plant — zero decoys reported is evidence of restraint, not proof
+that every other finding is true. A decoy has to be genuinely plausible (an old version number that
+is still right, a documented limit of the tool under attack), or it measures nothing.
 
 ## Score floors
 
@@ -144,8 +149,8 @@ verifies is exactly the defect class this whole kit exists to remove. A case who
 away from its `answer-key.txt` (someone "cleans up" the fixture, or edits it without updating the
 key) silently turns every future agent run into a false failure: the agent gets scored against a
 defect that is no longer there, and the miss reads as an agent regression instead of what it
-actually is — a stale fixture. The gate catches this by checking, for every `required` entry, that
-the named path exists in `repo/` and is non-empty. It also refuses to certify zero cases: a gate
+actually is — a stale fixture. The gate catches this by checking, for every `required` and `decoy`
+entry, that the named path exists in `repo/` and is non-empty. It also refuses to certify zero cases: a gate
 that examined nothing has proved nothing.
 
 **The phantom check does not run against `optional` entries.** This is deliberate, not an oversight:

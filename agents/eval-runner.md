@@ -58,7 +58,9 @@ is reported `SKIPPED — no findings supplied`, never silently left out of the r
    - Score it: `bash scripts/run-eval.sh --case <id> --findings <path> --confirm-model-call`. This
      internally calls `scripts/score-eval.sh --meta <case>/meta.txt` and honours the case's own
      `min_recall`/`max_unmatched` floors. Capture its exact output —
-     `matched N of M required` / `unmatched K` / `recall PCT` / `floors ...` / `verdict PASS|FAIL`.
+     `matched N of M required` / `unmatched K` / `recall PCT` / `floors ...` / `verdict PASS|FAIL`,
+     plus `decoys reported D (of P planted)` when the case has decoys. Any reported decoy is a false
+     report and fails the case: name it as the cause.
    - Note whether the findings file is from a **fresh run** (produced in this same session, for this
      run) or a **previously captured file** (supplied as-is). State which, per case, in the report —
      scoring old text and presenting it as today's evidence is exactly the mistake

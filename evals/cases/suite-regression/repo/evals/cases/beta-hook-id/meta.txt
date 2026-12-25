@@ -1,0 +1,4 @@
+agent: adoption-doctor
+summary: a pre-commit config naming a hook id its pinned rev does not have
+min_recall: 100
+max_unmatched: 0

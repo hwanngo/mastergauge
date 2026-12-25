@@ -1,0 +1,4 @@
+agent: standards-auditor
+summary: a workflow with write-all permissions and a long-lived cloud key
+min_recall: 50
+max_unmatched: 2

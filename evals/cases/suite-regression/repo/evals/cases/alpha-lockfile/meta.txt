@@ -1,0 +1,4 @@
+agent: standards-auditor
+summary: a Python service with no lockfile and an unpinned action
+min_recall: 50
+max_unmatched: 1

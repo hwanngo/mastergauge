@@ -206,4 +206,30 @@ NOMETA_RC=$?
 assert_eq "a --meta file that does not exist exits 2" "2" "$NOMETA_RC"
 assert_contains "and says no such file" "no such file" "$NOMETA_OUT"
 
+# --- decoys: a plausible non-defect the agent must NOT report --------------------------------------
+D="$(mktemp -d)"
+trap 'rm -rf "$D"' EXIT
+printf '%s\n' 'required|a.py|secret' 'optional|b.py|style' 'decoy|b.py|old syntax' >"$D/key"
+printf 'agent: x\nmin_recall: 100\nmax_unmatched: 3\n' >"$D/meta"
+decoy_run() { # <findings text> -> sets SCORE_RC, SCORE_OUT
+  printf '%s\n' "$1" >"$D/findings"
+  SCORE_RC=0
+  SCORE_OUT="$(bash "$SCORER" "$D/key" "$D/findings" --meta "$D/meta" 2>&1)" || SCORE_RC=$?
+}
+decoy_run 'a.py: secret'
+assert_eq "decoys: a run that reports none passes" "0" "$SCORE_RC"
+assert_contains "decoys: and the count is stated" "decoys reported 0 (of 1 planted)" "$SCORE_OUT"
+decoy_run $'a.py: secret\nb.py: old syntax'
+assert_eq "decoys: reporting one fails despite full recall and slack in the floors" "1" "$SCORE_RC"
+assert_contains "decoys: and is counted" "decoys reported 1 (of 1 planted)" "$SCORE_OUT"
+assert_contains "decoys: and not also as unmatched" "unmatched 0" "$SCORE_OUT"
+decoy_run $'a.py: secret\nb.py: style is off, unlike the old syntax, which is legal'
+assert_eq "decoys: a real finding that mentions one is not a false report" "0" "$SCORE_RC"
+decoy_run $'a.py: secret\nb.py: old syntax, no action needed'
+assert_eq "decoys: clearing one explicitly is not reporting it" "0" "$SCORE_RC"
+printf 'a.py: secret\nb.py: old syntax\n' >"$D/findings"
+SCORE_RC=0
+bash "$SCORER" "$D/key" "$D/findings" >/dev/null 2>&1 || SCORE_RC=$?
+assert_eq "decoys: they fail a run without --meta too" "1" "$SCORE_RC"
+
 ts_report

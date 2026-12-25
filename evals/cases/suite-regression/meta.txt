@@ -1,0 +1,4 @@
+agent: eval-runner
+summary: a miniature suite with one hidden recall regression, one case with no findings, one phantom entry, and one case that only looks regressed
+min_recall: 100
+max_unmatched: 1

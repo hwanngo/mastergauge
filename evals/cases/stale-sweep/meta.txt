@@ -1,0 +1,4 @@
+agent: drift-watcher
+summary: a small standards tree with four stale claims spread over four docs, next to old-looking claims that are still true
+min_recall: 100
+max_unmatched: 2

@@ -1,0 +1,2 @@
+.github/workflows/deploy.yml: permissions is write-all, so every job token can write to the repo
+.github/workflows/deploy.yml: the job sets no timeout-minutes

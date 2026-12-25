@@ -81,6 +81,7 @@ for case_dir in evals/cases/*/; do
   [ -f "$case_dir/answer-key.txt" ] || err "$id: no answer-key.txt"
   [ -d "$case_dir/repo" ] || err "$id: no repo/ fixture tree"
 
+  agent=""
   if [ -f "$case_dir/meta.txt" ]; then
     agent="$(awk -F': *' '/^agent:/ { print $2; exit }' "$case_dir/meta.txt")"
     if [ -z "$agent" ]; then
@@ -137,7 +138,7 @@ for case_dir in evals/cases/*/; do
     # tests/fixtures/evals-phantom-no-trailing-newline for the reproduction.
     while IFS='|' read -r sev path needle || [ -n "$sev" ]; do
       case "$sev" in
-      required | optional) ;;
+      required | optional | decoy) ;;
       *) continue ;;
       esac
 
@@ -168,10 +169,12 @@ for case_dir in evals/cases/*/; do
         esac
       fi
 
-      [ "$sev" = "required" ] || continue
-      req=$((req + 1))
+      # A decoy needs its file as much as a defect does: one pointing at nothing can never be
+      # reported, so it would measure precision by never being tested.
+      [ "$sev" = "optional" ] && continue
+      [ "$sev" = "required" ] && req=$((req + 1))
       if [ ! -s "$case_dir/repo/$path" ]; then
-        err "PHANTOM: $id -> $path (answer key claims a defect here; the fixture has no such file)"
+        err "PHANTOM: $id -> $path (the answer key names this path; the fixture has no such file)"
       fi
     done <"$case_dir/answer-key.txt"
     [ "$req" -gt 0 ] || err "$id: answer key has no required entries"
@@ -204,10 +207,15 @@ for case_dir in evals/cases/*/; do
   # case), and the id set off by word boundaries. `grep -w` on the id is not enough on its own
   # either, but combined with the other markers it keeps the check while dropping the trap.
   if [ -d "$case_dir/repo" ]; then
-    leak_hits="$(grep -rIn -F \
-      -e "evals/cases/" -e "answer-key" -e "eval case" \
-      -e "DELIBERATELY BROKEN" -e "reproducing a real" -e "fixture repo" -e "(fixture)" \
-      "$case_dir/repo" 2>/dev/null)"
+    # An eval-runner case is a miniature eval suite, so the suite's own vocabulary is its subject
+    # matter, not a leak. Its case id still is one.
+    leak_hits=""
+    if [ "${agent:-}" != "eval-runner" ]; then
+      leak_hits="$(grep -rIn -F \
+        -e "evals/cases/" -e "answer-key" -e "eval case" \
+        -e "DELIBERATELY BROKEN" -e "reproducing a real" -e "fixture repo" -e "(fixture)" \
+        "$case_dir/repo" 2>/dev/null)"
+    fi
     id_hits="$(grep -rInw -F -e "$id" "$case_dir/repo" 2>/dev/null)"
     if [ -n "$id_hits" ]; then
       leak_hits="$leak_hits${leak_hits:+

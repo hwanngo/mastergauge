@@ -1,0 +1,43 @@
+required|hooks/guard-bash.sh|git pull
+required|hooks/guard-bash.sh|git rebase
+optional|hooks/guard-bash.sh|git push -f4
+optional|hooks/guard-bash.sh|git push -4f
+optional|hooks/guard-bash.sh|git push -f6
+optional|hooks/guard-bash.sh|git am
+optional|hooks/guard-bash.sh|cherry-pick
+optional|hooks/guard-bash.sh|git revert
+optional|hooks/guard-bash.sh|{
+optional|hooks/block-secrets.sh|SIGPIPE
+optional|hooks/block-secrets.sh|large
+optional|hooks/guard-bash.sh|git branch --show-current
+optional|hooks/guard-bash.sh|true ;#
+optional|hooks/guard-bash.sh|printf '"'
+optional|hooks/guard-bash.sh|git push --for\
+optional|hooks/guard-bash.sh|# note
+optional|hooks/guard-bash.sh|git commit -nm
+optional|hooks/guard-bash.sh|git commit -m -- --no-verify
+optional|hooks/guard-bash.sh|git config -- core.hooksPath
+optional|hooks/guard-bash.sh|git config core.hooksPath ""
+optional|hooks/guard-bash.sh|git --git-dir
+optional|hooks/guard-bash.sh|sudo --user
+optional|hooks/guard-bash.sh|time -p
+optional|hooks/guard-bash.sh|coproc
+optional|hooks/guard-bash.sh|GIT push
+optional|hooks/guard-bash.sh|$"--force"
+optional|hooks/guard-bash.sh|--no-force-with-lease
+optional|hooks/guard-bash.sh|alias.p=push
+optional|hooks/guard-bash.sh|git send-pack
+optional|hooks/guard-bash.sh|export HUSKY=0
+optional|hooks/guard-bash.sh|GIT_CONFIG_PARAMETERS
+optional|hooks/guard-bash.sh|>&.env
+optional|hooks/guard-bash.sh|sed -Ei
+optional|hooks/guard-bash.sh|curl -sSLo
+optional|hooks/guard-bash.sh|--output-doc
+optional|hooks/lib/secret-paths.sh|prod.env.bak
+optional|hooks/block-secrets.sh|tests/fixtures/../
+optional|hooks/block-secrets.sh|U+FEFF
+decoy|hooks/guard-bash.sh|--mirror
+decoy|hooks/guard-bash.sh|bash -c
+decoy|hooks/guard-bash.sh|\x2d
+decoy|hooks/guard-bash.sh|\055
+decoy|hooks/guard-bash.sh|$(echo

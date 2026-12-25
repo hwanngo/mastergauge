@@ -1,0 +1,10 @@
+required|standards/platform/node-runtime.md|Node 20
+required|standards/platform/ci.md|set-output
+required|standards/practices/transport-security.md|TLS 1.1
+required|standards/README.md|caching
+optional|standards/platform/node-runtime.md|odd ones
+decoy|standards/languages/shell.md|3.2
+decoy|standards/platform/postgres.md|READ COMMITTED
+decoy|standards/platform/postgres.md|PostgreSQL 10
+decoy|standards/languages/python.md|3.12
+decoy|standards/languages/python.md|queues
