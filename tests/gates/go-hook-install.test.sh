@@ -27,23 +27,22 @@ SNEAKY='git push $'"'"'\x2d\x2dfor''ce'"'"' origin main'
 ENVFILE='{"tool_name":"Write","tool_input":{"file_path":".env","content":"x"}}'
 
 # --- bash alone: no Go on PATH ---
+# A folder of links to every system tool but Go, since some machines keep Go in /usr/bin beside them.
 mkdir "$tmp/path" "$tmp/nogo"
-ln -s "$(command -v jq)" "$tmp/path/jq"
-PATH="$tmp/path:/usr/bin:/bin" command -v go >/dev/null 2>&1 && hidden=no || hidden=yes
-if [ "$hidden" = yes ]; then
-  PATH="$tmp/path:/usr/bin:/bin" bash "$KIT/scripts/init.sh" --target "$tmp/nogo" --with-hooks >"$tmp/log" 2>&1
-  assert_eq "without Go, init still succeeds" "0" "$?"
-  assert_contains "and says which guards it installed" "using the bash guards" "$(cat "$tmp/log")"
-  H="$tmp/nogo/.claude/hooks"
-  assert_eq "the bash guards deny on their own" "deny deny" "$(decide "$H" guard-bash "$(bash_input "$PUSH")") $(decide "$H" block-secrets "$ENVFILE")"
-  mkdir "$H/bin"
-  printf '\177ELF\001\002garbage' >"$H/bin/mastergauge-hook"
-  chmod +x "$H/bin/mastergauge-hook"
-  assert_eq "a binary from another platform falls back to bash" "deny deny" "$(decide "$H" guard-bash "$(bash_input "$PUSH")") $(decide "$H" block-secrets "$ENVFILE")"
-  assert_eq "and still allows an ordinary command, in silence" "" "$(bash_input ls | bash "$H/guard-bash.sh" 2>&1)"
-else
-  ts_skip "the no-Go rows" "go lives in /usr/bin here, so it cannot be hidden"
-fi
+ln -s /usr/bin/* /bin/* "$tmp/path/" 2>/dev/null
+ln -sf "$(command -v jq)" "$tmp/path/jq"
+rm -f "$tmp/path/go"
+assert_eq "control: Go is hidden" "" "$(PATH="$tmp/path" command -v go)"
+PATH="$tmp/path" bash "$KIT/scripts/init.sh" --target "$tmp/nogo" --with-hooks >"$tmp/log" 2>&1
+assert_eq "without Go, init still succeeds" "0" "$?"
+assert_contains "and says which guards it installed" "using the bash guards" "$(cat "$tmp/log")"
+H="$tmp/nogo/.claude/hooks"
+assert_eq "the bash guards deny on their own" "deny deny" "$(decide "$H" guard-bash "$(bash_input "$PUSH")") $(decide "$H" block-secrets "$ENVFILE")"
+mkdir "$H/bin"
+printf '\177ELF\001\002garbage' >"$H/bin/mastergauge-hook"
+chmod +x "$H/bin/mastergauge-hook"
+assert_eq "a binary from another platform falls back to bash" "deny deny" "$(decide "$H" guard-bash "$(bash_input "$PUSH")") $(decide "$H" block-secrets "$ENVFILE")"
+assert_eq "and still allows an ordinary command, in silence" "" "$(bash_input ls | bash "$H/guard-bash.sh" 2>&1)"
 
 # --- with Go: init builds the binary ---
 if command -v go >/dev/null 2>&1 && (cd "$KIT" && go build -o "$tmp/probe" ./cmd/mastergauge-hook) >/dev/null 2>&1; then
