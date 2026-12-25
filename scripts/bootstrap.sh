@@ -91,11 +91,12 @@ if git submodule status -- .mastergauge >/dev/null 2>&1; then
   else
     git -C .mastergauge fetch --tags --quiet || true
     # a branch means the remote's branch; the local one is wherever the first bootstrap left it
-    commit="$(git -C .mastergauge rev-parse --verify --quiet "refs/remotes/origin/$REF^{commit}" ||
-      git -C .mastergauge rev-parse --verify --quiet "$REF^{commit}")" || {
-        echo "error: ref '$REF' does not exist in the vendored kit's remote — the pin was not changed" >&2
-        exit 1
-      }
+    commit="$(git -C .mastergauge rev-parse --verify --quiet "refs/remotes/origin/$REF^{commit}" || true)"
+    [ -n "$commit" ] || commit="$(git -C .mastergauge rev-parse --verify --quiet "$REF^{commit}" || true)"
+    if [ -z "$commit" ]; then
+      echo "error: ref '$REF' does not exist in the vendored kit's remote — the pin was not changed" >&2
+      exit 1
+    fi
     git -C .mastergauge checkout --quiet --detach "$commit"
     git add .mastergauge
     echo "mastergauge: .mastergauge pinned to $REF ($commit)"
