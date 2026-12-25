@@ -40,10 +40,10 @@ while [ $# -gt 0 ]; do
     shift
     ;; # also install the Claude Code skills matching the detected stack
   --skill)
-    [ -f "$KIT/skills/${2:-}/SKILL.md" ] || {
+    if [[ "${2:-}" == */* ]] || [ ! -f "$KIT/skills/${2:-}/SKILL.md" ]; then
       echo "unknown skill: '${2:-}' (see skills/CATALOG.md)" >&2
       exit 2
-    }
+    fi
     SKILLS="$SKILLS $2"
     shift 2
     ;;
@@ -57,6 +57,12 @@ while [ $# -gt 0 ]; do
     ;;
   esac
 done
+
+if [ ! -d "$TARGET" ]; then
+  echo "no such directory: $TARGET" >&2
+  exit 2
+fi
+ROOT="$(cd "$TARGET" && pwd)" # absolute, for what runs from another folder
 
 say() { printf '  %s\n' "$*"; }
 # exists DEST — anything already there, a dangling symlink included (`-e` alone follows the link)
@@ -76,6 +82,10 @@ ready() {
     return 1
     ;;
   esac
+  if [ -d "$TARGET/$1" ] && [ ! -L "$TARGET/$1" ]; then
+    say "skip   $1 (a folder has that name)"
+    return 1
+  fi
   mkdir -p "$(dirname "$TARGET/$1")"
   if [ -L "$TARGET/$1" ]; then rm -f "$TARGET/$1"; fi
 }
@@ -122,7 +132,7 @@ echo "mastergauge v$VERSION → $TARGET"
 
 # kit location relative to the target — normally the vendored `.mastergauge/` submodule. The canonical
 # standards live there, NOT at the target root, so AGENTS.md's standards/ links must point at it.
-KIT_REL="${KIT#"$TARGET"/}"
+KIT_REL="${KIT#"$ROOT"/}"
 case "$KIT_REL" in /* | "$KIT") KIT_REL=".mastergauge" ;; esac
 
 # --- universal ---
@@ -265,7 +275,7 @@ go_guards() {
   if [ "$from" = prebuilt ]; then
     cp "$prebuilt" "$TARGET/$bin"
   elif ! (cd "$KIT" && CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=$VERSION" \
-    -o "$TARGET/$bin" ./cmd/mastergauge-hook) >/dev/null 2>&1; then
+    -o "$ROOT/$bin" ./cmd/mastergauge-hook) >/dev/null 2>&1; then
     say "note   the Go guards did not build, using the bash ones (see: cd $KIT_REL && go build ./cmd/mastergauge-hook)"
     return
   fi
@@ -280,7 +290,7 @@ if [ "$WITH_HOOKS" -eq 1 ]; then
     name="$(basename "$h")"
     dest=".claude/hooks/$name"
     place "hooks/$name" "$dest"
-    [ "$DRY" -eq 0 ] && chmod +x "$TARGET/$dest" 2>/dev/null
+    if [ "$DRY" -eq 0 ]; then chmod +x "$TARGET/$dest" 2>/dev/null || true; fi # absent when skipped
   done
   # hooks/lib/*.sh — shared libraries the hooks above source at runtime (e.g. secret-paths.sh).
   # Without these, a sourced-but-missing library degrades the hook silently.
@@ -288,7 +298,7 @@ if [ "$WITH_HOOKS" -eq 1 ]; then
     [ -e "$h" ] || continue
     dest=".claude/hooks/lib/$(basename "$h")"
     place "hooks/lib/$(basename "$h")" "$dest"
-    [ "$DRY" -eq 0 ] && chmod +x "$TARGET/$dest" 2>/dev/null
+    if [ "$DRY" -eq 0 ]; then chmod +x "$TARGET/$dest" 2>/dev/null || true; fi # absent when skipped
   done
   go_guards
   # never clobber an existing settings file — place if absent, else tell the user to merge

@@ -297,6 +297,19 @@ Found by a blind `guardrail-redteam` run; see "What the Bash guard denies" in `h
   10 s, lowercases every alphabet in an anchor (`## Đo lường` used to be reported as broken), and can check
   any repo rather than only the one it lives in. `just gates` now needs Go.
 
+### Added — `mastergauge init`
+
+- `init` as a Go command, with the same flags and the same result as `scripts/init.sh`, which stays for
+  repos that have neither Go nor the npm package.
+
+### Fixed — `scripts/init.sh`
+
+- `--with-hooks --target .` built the Go guard into the kit instead of the repo and reported it as placed.
+- `--with-hooks` stopped half-way, saying nothing, where a hook could not be placed.
+- `--target` with a mistyped folder created it. It is now refused.
+- `--force` where a folder has a file's name stopped half-way or copied into the folder. It is skipped.
+- `--skill` takes a name only, not a path.
+
 ### Added — prebuilt binaries
 
 - The npm package carries the Go commands for macOS and Linux, on arm64 and amd64.

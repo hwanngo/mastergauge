@@ -94,6 +94,9 @@ assert_eq "it runs here and is this version" "$(cat "$KIT/VERSION")" "$("$H/bin/
 sneaky='git push $'"'"'\x2d\x2dfor''ce'"'"' origin main'
 assert_contains "the installed hook answers from it" '"deny"' \
   "$(jq -nc --arg c "$sneaky" '{tool_input: {command: $c}}' | PATH="$TMP/path" bash "$H/guard-bash.sh")"
+rm "$H/bin/mastergauge-hook"
+(cd "$TMP/nogo" && PATH="$TMP/path" "$TMP/mastergauge" init --with-hooks) >"$TMP/log" 2>&1
+assert_eq "init runs from the package and puts a missing guard back" "$(cat "$KIT/VERSION")" "$("$H/bin/mastergauge-hook" --version 2>&1)"
 assert_contains "check-sync runs from the package and finds the vendored kit" "up to date" "$(cd "$TMP/nogo" && "$TMP/mastergauge" check-sync 2>&1)"
 echo '[x](gone.md)' >"$TMP/a/README.md"
 "$TMP/mastergauge" check-links "$TMP/a" >/dev/null 2>&1

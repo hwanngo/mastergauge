@@ -106,11 +106,10 @@ price of keeping two implementations until prebuilt binaries exist. The order fr
 2. Phase 2 in Go only: the bypasses both guards still share (done, 2026-12-25). The bash guards can go
    once a clone without Go has another way to get the binary. That is the npm package, which has to be
    published first, and the plugin needs an answer of its own.
-3. `check-links` and `check-sync` (done, 2026-12-25), then `init`, one at a time, each against its existing
-   tests. `check-sync.sh` stays until the npm package is published and can take its place in the CI of
-   adopters without Go;
-   every row of its tests compares the two. They are subcommands of a second binary, `cmd/mastergauge`, so that nothing added there can
-   slow down or break a guard.
+3. `check-links`, `check-sync` and `init` (done, 2026-12-25), as subcommands of a second binary,
+   `cmd/mastergauge`, so that nothing added there can slow down or break a guard. `check-sync.sh` and
+   `init.sh` stay until the npm package is published and can take their place for adopters without Go.
+   Until then their tests run both versions and compare them.
 
 Scripts short enough for shell.md §8 stay in bash.
 
