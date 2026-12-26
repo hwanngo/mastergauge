@@ -100,11 +100,14 @@ setup:
 # Gates run STRICTLY for each stack that's present (a real failure fails the recipe → fails `ci`);
 # absent stacks are skipped. A linter that is missing while its stack IS present fails too, on
 # purpose: a gate that could not run has not passed.
+# `lint` checks types too, as golangci-lint and clippy already do for Go and Rust. pyright runs by way of
+# `uv run --with`: under a bare `uvx` it does not see the project's dependencies and reports their imports.
+# Scans for known vulnerabilities are in CI only: their answer changes from day to day with the same code.
 
 # lint every stack present in this repo
 lint:
-    @{{ in_each }} pyproject.toml "uv run ruff check . --extend-exclude .mastergauge && uv run ruff format --check . --extend-exclude .mastergauge"
-    @{{ in_each }} package.json "pnpm biome ci ."
+    @{{ in_each }} pyproject.toml "uv run ruff check . --extend-exclude .mastergauge && uv run ruff format --check . --extend-exclude .mastergauge && uv run --with pyright pyright"
+    @{{ in_each }} package.json "pnpm biome ci . && pnpm typecheck"
     @{{ in_each }} go.mod "golangci-lint run"
     @{{ in_each }} Cargo.toml "cargo fmt --all --check && cargo clippy --workspace --all-targets --all-features -- -D warnings"
 

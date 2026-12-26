@@ -321,7 +321,7 @@ _Source: [languages/shell.md](languages/shell.md)._
 ## How to run the gates
 
 ```bash
-uv run ruff check . && uv run ruff format --check . && uv run pytest -q && uvx pyright   # Python
+uv run ruff check . && uv run ruff format --check . && uv run pytest -q && uv run --with pyright pyright   # Python
 pnpm biome ci . && pnpm typecheck && pnpm test && pnpm build                              # TS/React
 gofumpt -l . && golangci-lint run && go test -race ./... && govulncheck ./...             # Go
 hadolint Dockerfile && docker compose build                                               # Containers

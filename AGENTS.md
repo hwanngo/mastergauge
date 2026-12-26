@@ -43,7 +43,7 @@ Run the gates for whatever you touched, and show the output — evidence before 
 entrypoint. The raw commands below are the fallback for repos without a `justfile`:
 
 ```bash
-# Python:   uv run ruff check . && uv run ruff format --check . && uv run pytest -q  &&  uvx pyright
+# Python:   uv run ruff check . && uv run ruff format --check . && uv run pytest -q && uv run --with pyright pyright
 # TS/React: pnpm biome ci . && pnpm typecheck && pnpm test && pnpm build
 # Go:       gofumpt -l . && golangci-lint run && go test -race ./... && govulncheck ./...
 ```

@@ -5,8 +5,8 @@
 # installs nothing extra and the very first `just lint` dies with `Failed to spawn: ruff` — the
 # gate's own toolchain has to be a declared dependency, not something the adopter infers from an
 # error message. uv installs the `dev` group by default (PEP 735), so `just setup` is enough.
-# pyright and pip-audit stay out on purpose: the CI template runs them via `uvx`, unpinned to the
-# project's resolution.
+# pyright and pip-audit stay out on purpose: `just lint` and the CI template fetch them (`uv run --with
+# pyright`, `uvx pip-audit`). Add pyright here to pin it; `uv run --with pyright` then uses that one.
 [dependency-groups]
 dev = [
     "ruff>=0.16.1",

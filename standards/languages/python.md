@@ -26,7 +26,7 @@ uv run ruff format .          # auto-format
 uv run ruff format --check .  # verify formatting (what CI runs)
 uv run ruff check .           # lint
 uv run ruff check . --fix     # lint + safe autofixes
-uvx pyright                   # type-check (or: uv run mypy)
+uv run --with pyright pyright # type-check (or: uv run mypy); bare uvx misses your dependencies
 ```
 
 Add a dependency with `uv add <pkg>` (runtime) or `uv add --dev <pkg>` (dev). This updates

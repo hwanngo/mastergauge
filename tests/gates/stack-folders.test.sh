@@ -49,6 +49,15 @@ for job in python node go rust; do
     END { print d + 0, w + 0 }' "$KIT/templates/github/workflows/ci.yml")"
 done
 
+# `just ci` passed code with type errors, which CI then failed. And `uvx pyright` runs outside the
+# project's environment, so there it could not resolve any import of a dependency.
+ci_yml="$(cat "$KIT/templates/github/workflows/ci.yml")"
+assert_contains "ci.yml: pyright sees the project's dependencies" "- run: uv run --with pyright pyright" "$ci_yml"
+assert_contains "ci.yml: Node is type-checked" "- run: pnpm typecheck" "$ci_yml"
+assert_contains "ci.yml: Go is scanned for known vulnerabilities" "govulncheck ./..." "$ci_yml"
+assert_eq "ci.yml: setup-go forbids a newer Go, which building a tool at @latest can need" "" \
+  "$(grep 'go install .*@latest' <<<"$ci_yml" | grep -v 'GOTOOLCHAIN=auto')"
+
 # --- the justfile, with tools that only say where they ran ------------------------------------------
 if ! command -v just >/dev/null 2>&1; then
   ts_skip "the justfile runs every folder" "just not available"
@@ -58,7 +67,7 @@ fi
 mkdir "$TMP/bin"
 for t in uv pnpm go golangci-lint gofumpt cargo pre-commit; do
   # shellcheck disable=SC2016 # expands when the stub runs
-  printf '#!/bin/sh\necho "RAN ${PWD#"$REPO"} %s $*"\n[ "$FAIL" != "%s $1" ]\n' "$t" "$t" >"$TMP/bin/$t"
+  printf '#!/bin/sh\necho "RAN ${PWD#"$REPO"} %s $*"\ncase "$FAIL" in "") exit 0 ;; esac\ncase "%s $*" in "$FAIL"*) exit 1 ;; esac\n' "$t" "$t" >"$TMP/bin/$t"
 done
 chmod +x "$TMP/bin/"*
 export PATH="$TMP/bin:$PATH" FAIL=
@@ -76,8 +85,11 @@ assert_eq "so does build" "/web admin pnpm build
 /svc/b go build ./..." "$(ran "$R" build)"
 assert_eq "so does lint" "/api uv run ruff check . --extend-exclude .mastergauge
 /api uv run ruff format --check . --extend-exclude .mastergauge
+/api uv run --with pyright pyright
 /web admin pnpm biome ci .
+/web admin pnpm typecheck
 /web pnpm biome ci .
+/web pnpm typecheck
 /svc/a golangci-lint run
 /svc/b golangci-lint run" "$(ran "$R" lint)"
 assert_contains "so does setup" "/web pnpm install" "$(ran "$R" setup)"
@@ -106,7 +118,7 @@ for want in "dir: [., jobs] for the python" "dir: [., web] for the node" "dir: [
   assert_contains "init names it: $want" "$want" "$log"
 done
 
-for pair in "test:pnpm test" "build:go build" "lint:golangci-lint run" "fmt:pnpm biome" "setup:uv sync"; do
+for pair in "test:pnpm test" "build:go build" "lint:golangci-lint run" "lint:uv run --with pyright pyright" "lint:pnpm typecheck" "fmt:pnpm biome" "setup:uv sync"; do
   got=failed
   if (cd "$R" && REPO="$R" FAIL="${pair#*:}" just "${pair%%:*}") >/dev/null 2>&1; then got=passed; fi
   assert_eq "${pair%%:*}: a failure in a subfolder fails the recipe" "failed" "$got"

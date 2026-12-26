@@ -26,6 +26,10 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 - **`just ci` no longer passes code it did not check.** In `templates/justfile` it now fails, naming the
   file, when the repo has a stack without recipes (Java, C#, Swift, PHP, Ruby and others, or Python without
   a `pyproject.toml`), and warns when it finds no stack at all. `init` says so up front.
+- **`just lint` checks types**: Pyright for Python and `pnpm typecheck` for Node, so `just ci` no longer
+  passes code that CI rejects. Expect new findings after you take the new justfile. A `package.json` without
+  a `typecheck` script fails.
+- **`govulncheck`** runs in the Go job of the CI template, and in the kit's own CI.
 - **Rust** has recipes in `templates/justfile`, a job in the CI template and a Dependabot entry.
 
 ### Changed
@@ -44,6 +48,9 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 - **`guard-bash.sh`** expands every unquoted brace group, nested ones, letter ranges and whole commands
   included. `git push --fo{r,r}c{e,e}`, `{git,push,--force}` and `cat > {a,{b,.env}}` got through the bash
   guard, which is the one the plugin runs; the Go guard already denied them.
+- **Pyright is run as `uv run --with pyright pyright`** in the CI template and the docs. `uvx pyright` does
+  not see the project's dependencies, so it failed on every import of one.
+- **The CI template's Go job** could not install gofumpt when that needed a newer Go than your `go.mod` names.
 - **`bootstrap.sh --dry-run`** added the submodule for real. It now says what it would vendor and stops.
 - **`nudge-ci`** could miss an edit made in the same second as a commit, or remind twice for one edit.
 

@@ -80,7 +80,8 @@ jobs:
       # formats Python inside Markdown fences, so an unscoped run fails on the kit's own docs.
       - run: uv run ruff check . --extend-exclude .mastergauge
       - run: uv run ruff format --check . --extend-exclude .mastergauge
-      - run: uvx pyright
+      # Not `uvx pyright`: that cannot see the project's dependencies, and fails on importing them.
+      - run: uv run --with pyright pyright
       - run: uv run pytest --cov --cov-fail-under=80
       # Audit the lockfile. A bare `uvx pip-audit` audits uvx's own environment and is always clean.
       - run: uv export --frozen --format requirements-txt --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
@@ -130,13 +131,19 @@ jobs:
       # vendored kit. `find -exec … +` runs it zero times when nothing matches.
       - name: gofumpt
         run: |
-          go install mvdan.cc/gofumpt@latest
+          # setup-go sets GOTOOLCHAIN=local, which fails when the tool needs a newer Go than go.mod's
+          GOTOOLCHAIN=auto go install mvdan.cc/gofumpt@latest
           unformatted="$(find . -name '*.go' -not -path './.mastergauge/*' -not -path './vendor/*' -exec gofumpt -l {} +)"
           if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi
       - uses: golangci/golangci-lint-action@v9
         with: { working-directory: "${{ matrix.dir }}" }
       - run: go test -race -covermode=atomic ./...
       - run: go mod tidy && git diff --exit-code go.mod go.sum
+      # Installed, not `go run`: that would scan with the tool's Go and its standard library, not yours.
+      - name: govulncheck
+        run: |
+          GOTOOLCHAIN=auto go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
 
   rust:
     runs-on: ubuntu-latest

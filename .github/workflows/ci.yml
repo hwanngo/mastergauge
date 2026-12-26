@@ -228,6 +228,11 @@ jobs:
       - name: go test
         run: go test ./...
 
+      - name: govulncheck (pinned)
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          "$(go env GOPATH)/bin/govulncheck" ./...
+
       # Same flags and VERSION source as `just build`, so the binary the replays judge is the one
       # the recipe produces. The replays exit nonzero on any divergence and pin their pass counts,
       # so a suite that quietly ran fewer rows fails rather than passing.
