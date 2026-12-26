@@ -3,7 +3,7 @@ name: next-standards
 description: Use when building a Next.js (App Router) app in a mastergauge repo — server/client components, data fetching/caching, Server Actions, routing. Triggers on `next` in package.json, app/ directory, route.ts. Component rules live in the react skill; language rules in the typescript skill.
 license: MIT
 metadata:
-  version: 0.3.0
+  version: 0.4.0
   author: mastergauge
 ---
 

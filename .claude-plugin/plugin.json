@@ -1,6 +1,6 @@
 {
   "name": "mastergauge",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Engineering standards your AI coding agent actually follows: skills for every major stack, hooks that block unsafe commands and leaked secrets, and CI templates.",
   "author": { "name": "hwanngo", "url": "https://github.com/hwanngo" },
   "homepage": "https://github.com/hwanngo/mastergauge",

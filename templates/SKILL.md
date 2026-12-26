@@ -3,7 +3,7 @@ name: example-standards
 description: Use when <triggering situation> in a mastergauge repo — <what it covers>. Triggers on <file globs / deps / signals>. <Boundary: what this is NOT; point to sibling skills>.
 license: MIT
 metadata:
-  version: 0.3.0
+  version: 0.4.0
   author: mastergauge
 ---
 

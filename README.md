@@ -92,14 +92,19 @@ Full index with one-line descriptions: **[standards/README.md](standards/README.
 project, and leaves a `.mastergauge.toml` marker. Nothing to copy by hand:
 
 ```bash
-git clone https://github.com/hwanngo/mastergauge ~/mastergauge       # once, anywhere
 cd my-repo
-~/mastergauge/scripts/bootstrap.sh --ref "$(git -C ~/mastergauge rev-parse HEAD)" --with-hooks
+pnpm dlx mastergauge adopt --with-hooks      # or: npx mastergauge adopt --with-hooks
 ```
 
-`--dry-run` previews and `--force` overwrites. There is no release tag yet, so `--ref` is required. An
-npm package that does the same without the clone is ready but not published.
+Without Node, clone the kit once and run its script, which does the same:
 
+```bash
+git clone https://github.com/hwanngo/mastergauge ~/mastergauge
+cd my-repo
+~/mastergauge/scripts/bootstrap.sh --ref "$(git -C ~/mastergauge describe --tags --abbrev=0)" --with-hooks
+```
+
+`--dry-run` previews and `--force` overwrites. `adopt` pins the release tag of the version you run.
 `--ref` takes any tag, branch or commit SHA; run again with a new one, it moves the pin.
 `--allow-unpinned` vendors the default branch without a pin, which gives up the reproducibility the
 submodule model exists for.
@@ -188,6 +193,7 @@ Pick one of these per repo:
   `copilot plugin install mastergauge@mastergauge`.
 - **Any agent the [skills CLI](https://github.com/vercel-labs/skills) knows**:
   `pnpm dlx skills add hwanngo/mastergauge`.
+- **Gemini CLI**: `gemini extensions install https://github.com/hwanngo/mastergauge`.
 
 The agents and hooks are written for Claude Code. In the other tools, count on the skills only.
 

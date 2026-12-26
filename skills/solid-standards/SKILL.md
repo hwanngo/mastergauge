@@ -3,7 +3,7 @@ name: solid-standards
 description: Use when building a SolidJS app in a mastergauge repo — signals/stores, props, control flow, resources, context, SolidStart SSR/routing/server functions. Triggers on `solid-js`/`@solidjs/start` in package.json, .tsx using Solid (createSignal/createStore), app.config.ts, src/routes. Language-level TS rules live in the typescript skill; for React (VDOM, hooks, re-render) use the react skill.
 license: MIT
 metadata:
-  version: 0.3.0
+  version: 0.4.0
   author: mastergauge
 ---
 

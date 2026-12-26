@@ -8,6 +8,10 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-26
+
+The first tagged release, and the first on npm.
+
 ### Added
 
 - **`.gitignore`**: `init` places one that covers secrets, build output and AI-assistant scratch, and keeps

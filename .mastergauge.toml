@@ -1,6 +1,6 @@
 # mastergauge self-adoption marker — the kit holds itself to its own drift gate.
 # See scripts/check-sync.sh. version is kept in lockstep by scripts/bump-version.sh.
-version = "0.3.0"
+version = "0.4.0"
 stacks = []
 # `level` is a CONFORMANCE CLAIM (standards/self-audit.md, "Maturity levels"): the highest level at
 # which every applicable item passes today. The kit does not reach L1. Known gaps, last checked
