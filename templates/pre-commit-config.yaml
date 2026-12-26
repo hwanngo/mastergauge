@@ -33,24 +33,24 @@ repos:
 
   # --- Python (ruff-check before ruff-format) ---
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.1
+    rev: v0.17.8
     hooks:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.12.0
+    rev: 0.14.0
     hooks:
       - id: uv-lock # fails if uv.lock is stale vs pyproject.toml; not on uv: delete this repo, it writes a uv.lock
 
   # --- TypeScript / React ---
   - repo: https://github.com/biomejs/pre-commit
-    rev: v2.5.6
+    rev: v2.6.12
     hooks:
       - id: biome-check
 
   # --- GitHub Actions workflows ---
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.28.0
+    rev: v1.33.1
     hooks:
       - id: zizmor

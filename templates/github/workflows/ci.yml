@@ -137,7 +137,7 @@ jobs:
           GOTOOLCHAIN=auto go install mvdan.cc/gofumpt@latest
           unformatted="$(find . -name '*.go' -not -path './.mastergauge/*' -not -path './vendor/*' -exec gofumpt -l {} +)"
           if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10.0.0
         with: { working-directory: "${{ matrix.dir }}" }
       - run: go test -race -covermode=atomic ./...
       - run: go mod tidy && git diff --exit-code go.mod go.sum

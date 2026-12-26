@@ -49,7 +49,7 @@ jobs:
           version: 10.34.5
 
       - name: Lint Markdown
-        run: pnpm dlx markdownlint-cli2@0.23.2 "**/*.md"
+        run: pnpm dlx markdownlint-cli2@0.25.0 "**/*.md"
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -130,7 +130,7 @@ jobs:
 
       - name: shfmt (diff-only)
         run: |
-          go install mvdan.cc/sh/v3/cmd/shfmt@v3.13.1
+          go install mvdan.cc/sh/v3/cmd/shfmt@v3.15.0
           find hooks scripts templates tests -name '*.sh' -print0 \
             | xargs -0 "$(go env GOPATH)/bin/shfmt" -d -i 2
 
@@ -151,7 +151,7 @@ jobs:
       #      prints nothing and exits 0. ubuntu-latest ships shellcheck, but "ships it today" is not
       #      a guarantee, so its absence is made a failure rather than a quiet downgrade.
       #   2. Invoked with no file arguments, actionlint scans .github/workflows/ itself and exits 3
-      #      with "no YAML file was found" on an empty or absent directory (verified, v1.7.7) — so
+      #      with "no YAML file was found" on an empty or absent directory (verified, v1.7.12) — so
       #      the scope cannot shrink to nothing and still report green. It is deliberately NOT given
       #      the `workflows` job's $WORKFLOW_FILES list: that list exists to keep the PIN check off
       #      templates/github/workflows/**, a constraint actionlint does not share, and re-using it
@@ -165,7 +165,7 @@ jobs:
             echo "integration and pass without checking a single run: block" >&2
             exit 1
           fi
-          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
           "$(go env GOPATH)/bin/actionlint" -shellcheck shellcheck
 
   tests:
@@ -407,7 +407,7 @@ jobs:
       # below are pointed at the list this step builds, and at nothing else.
       #
       # The empty list is the failure mode that matters here. `pinact run` over zero files exits 0
-      # — verified against pinact v4.1.1 with both an empty and an absent .github/workflows — so a
+      # — verified against pinact v5.0.2 with both an empty and an absent .github/workflows — so a
       # scoped check whose scope stops matching certifies nothing while reporting green. That is
       # strictly worse than no check, so the count guard below and the re-guard in each consumer
       # step turn it into a failure. (zizmor already errors on an empty collection; pinact does
@@ -443,7 +443,7 @@ jobs:
             echo "WORKFLOW_FILES is empty — the enumerate step did not run or matched nothing" >&2
             exit 1
           fi
-          go install github.com/suzuki-shunsuke/pinact/v4/cmd/pinact@v4.1.1
+          go install github.com/suzuki-shunsuke/pinact/v5/cmd/pinact@v5.0.2
           # shellcheck disable=SC2086 # deliberate word-split: WORKFLOW_FILES is a space-joined list
           "$(go env GOPATH)/bin/pinact" run --check --verify $WORKFLOW_FILES
 
@@ -470,7 +470,7 @@ jobs:
             exit 1
           fi
           # shellcheck disable=SC2086 # deliberate word-split: WORKFLOW_FILES is a space-joined list
-          uvx zizmor@1.28.0 --strict-collection $WORKFLOW_FILES .github/dependabot.yml
+          uvx zizmor@1.33.1 --strict-collection $WORKFLOW_FILES .github/dependabot.yml
 
   # The ONE name branch protection requires (ci-cd.md §4, "one stable required-status check").
   # Everything above is deliberately NOT required directly: a job added later would default to

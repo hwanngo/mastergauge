@@ -28,7 +28,7 @@ repos:
   # deliberately malformed test data, and a hook that "fixes" them silently rewrites the evidence
   # the gates are proven against.
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+    rev: v6.0.0
     hooks:
       - id: trailing-whitespace
         # .editorconfig keeps trailing whitespace in markdown (hard line breaks); strip it only
@@ -74,7 +74,7 @@ repos:
         name: markdownlint-cli2 (pinned; same invocation as `just lint`)
         # No filenames: markdownlint-cli2 reads its globs and ignores from
         # .markdownlint-cli2.jsonc, so this runs byte-identically to the justfile recipe.
-        entry: pnpm dlx markdownlint-cli2@0.23.2
+        entry: pnpm dlx markdownlint-cli2@0.25.0
         language: system
         files: \.md$
         pass_filenames: false

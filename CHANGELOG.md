@@ -38,6 +38,7 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
   language, framework and dependency versions its team uses; an upgrade is the team's call, in a PR of its
   own. `init` no longer places `.nvmrc` or `.python-version` in a project that has a lockfile, with `--force`
   or without; it asks you to write the version you run.
+- **Newer tools in the templates**: Biome 2.6, ruff 0.17, zizmor 1.33 and golangci-lint-action 10.
 - **Hard rule 1: an existing project keeps its package manager.** uv and pnpm are for new projects. The recipes
   of `templates/justfile` run on npm, Yarn, Bun, Poetry, PDM, Pipenv or pip where the lockfile says so, and
   `init` names what to change in CI. `standards/practices/dependencies.md` lists the managers and version

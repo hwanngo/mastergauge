@@ -307,7 +307,7 @@ run_case with
 assert_eq "shellcheck present and no findings: exits 0" "rc=0" "$(rc)"
 GREEN_LOG="$(log_text)"
 assert_contains "actionlint is installed from the pinned module path and version" \
-  "go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7" "$GREEN_LOG"
+  "go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12" "$GREEN_LOG"
 assert_contains "actionlint really ran, with the shellcheck integration switched on" \
   "actionlint -shellcheck shellcheck" "$GREEN_LOG"
 

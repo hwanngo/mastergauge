@@ -9,7 +9,7 @@
 # pyright`, `uvx pip-audit`). Add pyright here to pin it; `uv run --with pyright` then uses that one.
 [dependency-groups]
 dev = [
-    "ruff>=0.16.1",
+    "ruff>=0.17.8",
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
 ]

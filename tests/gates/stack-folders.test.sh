@@ -172,6 +172,10 @@ requirements.txt|python3 -m|python3 -m
 E
 assert_contains "init says pip stays, and tells of uv" "app/requirements.txt: this project keeps pip" "$(cat "$TMP/managers.log")"
 assert_contains "and where to read why" "Why a new project gets uv, and how to move: standards/practices/dependencies.md" "$(cat "$TMP/managers.log")"
+mkdir -p "$M/app/.venv/bin"
+cp "$TMP/bin/python3" "$M/app/.venv/bin/python"
+assert_contains "pip in a .venv: pyright is pointed at it, or it resolves no import" \
+  "python3 -m pyright --pythonpath .venv/bin/python" "$(ran "$M" lint)"
 assert_eq "setup installs with it" "/app poetry install" "$(manager poetry.lock pyproject.toml setup | grep app)"
 
 for pair in "test:pnpm test" "build:go build" "lint:golangci-lint run" "lint:uv run --with pyright pyright" "lint:pnpm typecheck" "fmt:pnpm biome" "setup:uv sync"; do

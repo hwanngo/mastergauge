@@ -69,12 +69,13 @@ _in_each manifest cmd:
       elif has "$1" Pipfile.lock; then pm=pipenv install="pipenv install --dev"
       elif has "$1" requirements.txt; then
         pm=python3
-        if [ -x "$1.venv/bin/python" ]; then pm=.venv/bin/python; fi
+        if [ -x "$1.venv/bin/python" ]; then pm=.venv/bin/python; fi # not activated, so name it to pyright
         py="$pm -m" install="$pm -m pip install -r requirements.txt"
       fi
       if [ $pm != uv ]; then
         if [ "$py" = "uv run" ]; then py="$pm run"; fi
         types="$py pyright"
+        if [ $pm = .venv/bin/python ]; then types="$types --pythonpath $pm"; fi
       fi
       cmd="${cmd//@pm/$pm}" cmd="${cmd//@py/$py}" cmd="${cmd//@types/$types}"
       cmd="${cmd//@install/$install}" cmd="${cmd//@bin/$bin}"
