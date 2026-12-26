@@ -1,8 +1,8 @@
 # Templates
 
-Ready-to-copy config files that implement the [standards](../standards/README.md). Copy the ones
-your stack needs into the target repo (paths noted in each file's header) and tune the
-placeholders.
+Config files that implement the [standards](../standards/README.md). `scripts/init.sh` places
+the ones a repo needs, except `codeql.yml`, `release-please.yml`, `renovate.json` and the ADR: copy those
+yourself if you want them (paths noted in each file's header). Then tune the placeholders.
 
 | File | Drop in as | Standard |
 |---|---|---|

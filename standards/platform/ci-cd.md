@@ -20,6 +20,9 @@ Every PR must pass, before merge:
 Install **frozen** (`uv sync --locked`, `pnpm install --frozen-lockfile`, `go mod download`);
 cancel superseded runs with a `concurrency` group.
 
+`init` writes a workflow with these gates for the Python, Node, Go and Rust code it finds, on the package
+manager each project uses. The jobs come from `templates/github/`.
+
 ## 2. Caching correctness
 
 A stale cache hit can **mask dependency drift** — the job reports green but isn't testing what's

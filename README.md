@@ -34,7 +34,7 @@ from a known-good baseline instead of drift.
 |---|---|
 | [`standards/`](standards/README.md) | The standards themselves — one doc per stack/area |
 | [`skills/`](skills/README.md) | AI-agent skill wrappers ([Agent Skills](https://agentskills.io) spec) that surface the right standard at the right time |
-| [`templates/`](templates/) | Config files `init.sh` copies in, each under its conventional destination name — the template is stored undotted: `templates/golangci.yml` → `.golangci.yml`, `templates/gitignore` → `.gitignore`, `templates/pre-commit-config.yaml` → `.pre-commit-config.yaml`, `templates/nvmrc` → `.nvmrc`; `biome.json` and `justfile` keep their name. ruff is configured by merging `templates/pyproject-snippet.toml`, not by a file of its own |
+| [`templates/`](templates/) | Config files `init.sh` copies in, each under its conventional destination name — the template is stored undotted: `templates/golangci.yml` → `.golangci.yml`, `templates/gitignore` → `.gitignore`, `templates/pre-commit-config.yaml` → `.pre-commit-config.yaml`, `templates/nvmrc` → `.nvmrc`; `biome.json` and `justfile` keep their name. ruff is configured by merging `templates/pyproject-snippet.toml`, not by a file of its own. The CI workflow is put together for each project: [see below](#the-ci-workflow) |
 | [`hooks/`](hooks/README.md) | Opt-in Claude Code agent hooks that enforce the standards at runtime (`init.sh --with-hooks`) |
 | [`scripts/`](scripts/README.md) | `bootstrap.sh`/`init.sh` (adopt) and `check-sync.sh` (the drift gate an adopter runs), plus the scripts that release the kit. The gates that check the kit itself are Go commands, listed there too |
 | [`docs/`](docs/adr/0001-go-for-blocking-agent-hooks.md) | ADRs, plus the Go hook port's [design](docs/blocking-hooks-go-design.md), [plan](docs/blocking-hooks-go-plan.md) and [measured decision differential](docs/blocking-hooks-go-phase1-flips.md) — the ledger to read before trusting `cmd/mastergauge-hook` in place of the bash guards |
@@ -86,8 +86,8 @@ Full index with one-line descriptions: **[standards/README.md](standards/README.
 
 **One command**, from inside the target repo. It vendors the kit as a **pinned submodule** and runs
 `init.sh`, which detects your stack, generates the per-tool pointer files
-(Claude/Gemini/Cursor/Copilot/opencode), drops the matching templates + CI, and writes a
-`.mastergauge.toml` marker. Nothing to copy by hand:
+(Claude/Gemini/Cursor/Copilot/opencode), drops the matching templates, writes a CI workflow for the
+project, and leaves a `.mastergauge.toml` marker. Nothing to copy by hand:
 
 ```bash
 git clone https://github.com/hwanngo/mastergauge ~/mastergauge       # once, anywhere
@@ -122,15 +122,41 @@ Then score the repo against the [self-audit checklist](standards/self-audit.md),
 `.mastergauge.toml` to the highest [maturity level](standards/self-audit.md#maturity-levels) every
 applicable item actually passes at — a conformance claim, not an aspiration — and keep closing gaps
 toward the next one. Stay in sync as the
-kit evolves with `./.mastergauge/scripts/check-sync.sh` (wire it into CI); read
+kit evolves with `./.mastergauge/scripts/check-sync.sh` (the CI that `init.sh` writes runs it); read
 [`CHANGELOG.md`](CHANGELOG.md) when bumping the pinned version.
+
+### The CI workflow
+
+`init.sh` writes `.github/workflows/ci.yml` with a job for each stack it finds (Python, Node, Go and Rust), in
+the folders where the code is. An existing project gets jobs for the package manager it uses: npm, Yarn, Bun,
+Poetry, PDM, Pipenv or pip as well as uv and pnpm.
+
+- **You have a `ci.yml` already:** it is not touched, unless you pass `--force`. Declare it as below, or
+  `check-sync.sh` reports it as drift.
+- **You add a stack later:** re-run `init.sh`, which says when the workflow it wrote has no job for it. Delete
+  the file and re-run to have it written again, or add the job by hand.
+- **You edit the workflow, or it is written again:** declare it again, after `pinact run`. Only a new action SHA
+  needs no declaring.
+- **Other stacks** (Java, C#, PHP and so on) have neither a job nor a `just` recipe, so `just ci` fails and names
+  the file: add their commands to the workflow and the `justfile`.
+
+To declare it, run `./.mastergauge/scripts/check-sync.sh --print-diverge .github/workflows/ci.yml` and put the
+line in `.mastergauge.toml`, **in quotes** and in place of any older one for the file. End it with your reason:
+
+```toml
+diverge = [
+  ".github/workflows/ci.yml :: <hash> :: <hash> :: also deploys the docs",
+]
+```
+
+`init.sh` prints what is still yours to do, such as the folders in `.github/dependabot.yml`.
 
 ### Which scripts you run
 
 | From your repo | What it does |
 |---|---|
 | `./.mastergauge/scripts/init.sh` | applies the kit to your repo (idempotent; re-run after bumping the pin) |
-| `./.mastergauge/scripts/check-sync.sh` | is your copy still in sync with the pinned kit? Wire this into CI |
+| `./.mastergauge/scripts/check-sync.sh` | is your copy still in sync with the pinned kit? The CI that `init.sh` writes runs it; add it to a workflow of your own |
 | `just ci` | your repo's own gates, installed by `init.sh` |
 
 The kit's own checks (`mastergauge check-skills`, `check-agents`, `check-standards` and the like) read the

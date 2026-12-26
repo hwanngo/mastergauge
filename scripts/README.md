@@ -9,7 +9,7 @@ own gates are Go, in [`cmd/mastergauge`](../cmd/mastergauge/main.go), as
 | Script | Purpose | Used by |
 |---|---|---|
 | [`bootstrap.sh`](bootstrap.sh) | One-command adoption: vendor the kit as a pinned submodule (`.mastergauge`) then run `init.sh`. Run from a kit clone inside your target repo. `--ref`/`--url`/`--allow-unpinned`; other flags pass through. No `curl\|sh`. | adopters |
-| [`init.sh`](init.sh) | Apply the kit to a repo: detect stack, **generate** per-tool pointer files, drop in matching templates + CI, write `.mastergauge.toml`. `--target`/`--dry-run`/`--force`/`--with-hooks`. `mastergauge init` is the same in Go, and `tests/gates/init-go.test.sh` compares the two. | adopters |
+| [`init.sh`](init.sh) | Apply the kit to a repo: detect stack, **generate** per-tool pointer files, drop in matching templates, write a CI workflow with the jobs the project needs, write `.mastergauge.toml`. `--target`/`--dry-run`/`--force`/`--with-hooks`. `mastergauge init` is the same in Go, and `tests/gates/init-go.test.sh` compares the two. | adopters |
 | [`check-sync.sh`](check-sync.sh) | Drift check: compare a repo's pinned version + managed files against the kit, including declared divergences (`--print-diverge DEST` emits a ready-to-paste entry). The kit self-adopts, so it runs this on itself too. | adopters' CI + this repo's CI + `just gates` |
 | [`bump-version.sh`](bump-version.sh) | Set the kit version everywhere at once (VERSION, all skill `metadata.version`, template, plugin, package.json) so the version-consistency gate stays green. `usage: bump-version.sh X.Y.Z` | releases |
 | [`cli.sh`](cli.sh) | The `mastergauge` command of the npm package: it runs the prebuilt Go command, and `bootstrap.sh` for `adopt` on a platform without one. | adopters |

@@ -20,8 +20,8 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
   four levels down, and `templates/justfile` runs its recipes in each of those folders. Only the root was
   looked at before, so `just ci` passed a repo with its code in `web/` without checking it: expect new
   findings after you take the new justfile. A manifest covers those below it, as in a workspace,
-  except one with a lockfile of its own and a Go module with code: those run by themselves. In
-  `templates/github/workflows/ci.yml` each stack's job has a `dir:` list, and `init` says what to put in it.
+  except one with a lockfile of its own and a Go module with code: those run by themselves. Each job of the
+  CI workflow has a `dir:` list of the folders to run in.
 
 - **`just ci` no longer passes code it did not check.** In `templates/justfile` it now fails, naming the
   file, when the repo has a stack without recipes (Java, C#, Swift, PHP, Ruby and others, or Python without
@@ -44,8 +44,9 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 - **Newer tools in the templates**: Biome 2.6, ruff 0.17, zizmor 1.33 and golangci-lint-action 10.
 - **Hard rule 1: an existing project keeps its package manager.** uv and pnpm are for new projects. The recipes
   of `templates/justfile` run on npm, Yarn, Bun, Poetry, PDM, Pipenv or pip where the lockfile says so, and
-  `init` names what to change in CI. `standards/practices/dependencies.md` lists the managers and version
-  managers (rbenv, SDKMAN, mise and others) of every language, and what uv and pnpm would bring.
+  `init` names what to change in Dependabot and pre-commit. `standards/practices/dependencies.md` lists the
+  managers and version managers (rbenv, SDKMAN, mise and others) of every language, and what uv and pnpm
+  would bring.
 - **The kit's own gates are Go commands.** `check-skills.sh`, `check-agents.sh`, `check-standards.sh`,
   `check-skill-quality.sh`, `check-evals.sh`, `score-eval.sh` and `gen-skill-catalog.sh` are gone; run
   `mastergauge check-skills` and so on, and `mastergauge skill-catalog` for the last. They read the current
@@ -65,9 +66,9 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 - **The drift gate failed after `pinact run`**, the step that `init` asks for next, because the pinned workflow no
   longer matched the template. `init` now declares the workflow it writes, and until it is pinned
   `check-sync` says to run pinact.
-- **The CI template's Go job** failed in a module without a `go.sum`.
 - **`just lint` in a pip project** with a `.venv` that is not activated: Pyright resolved no import.
-- **The CI template's Go job** could not install gofumpt when that needed a newer Go than your `go.mod` names.
+- **The CI template's Go job** could not install gofumpt when that needed a newer Go than your `go.mod` names,
+  and failed in a module without a `go.sum`.
 - **`bootstrap.sh --dry-run`** added the submodule for real. It now says what it would vendor and stops.
 - **`nudge-ci`** could miss an edit made in the same second as a commit, or remind twice for one edit.
 
