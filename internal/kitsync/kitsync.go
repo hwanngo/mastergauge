@@ -110,7 +110,7 @@ func New(kit, repo string, w io.Writer) (*Checker, error) {
 	return c, nil
 }
 
-// PrintDivergence prints the `diverge` entry that would declare file as it is now. It writes nothing to
+// PrintDivergence prints the line of the `diverge` list that would declare file as it is now. It writes nothing to
 // the marker: declaring a difference again is something a person reviews.
 func (c *Checker) PrintDivergence(file string) error {
 	source, isManaged := sourceOf(file)
@@ -125,7 +125,7 @@ func (c *Checker) PrintDivergence(file string) error {
 	if existing := c.marker.declared(file); existing != nil && existing.reason != "" {
 		entry.reason = existing.reason
 	}
-	fmt.Fprintln(c.w, entry)
+	fmt.Fprintf(c.w, "  \"%s\",\n", entry)
 
 	return nil
 }

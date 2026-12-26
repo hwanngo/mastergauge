@@ -63,6 +63,6 @@ const workflowHeader = `%s for this project: %s.
 `
 
 const divergeTemplate = `diverge = [          # files that differ from the kit on purpose, with the content that was reviewed
-  "%s :: %s :: written by init for this project, then pinned with pinact"
+  "%s :: %s :: written by init for this project, then pinned with pinact",
 ]
 `

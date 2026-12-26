@@ -132,7 +132,7 @@ declare_diverge() {
   mv "$marker.new" "$marker"
   {
     printf 'diverge = [\n'
-    printf '  "%s",\n' "$line"
+    printf '%s\n' "$line" # as printed: a line that needed quotes added was ignored without a word
     printf ']\n'
   } >>"$marker"
   printf '%s\n' "$line"
@@ -181,7 +181,7 @@ assert_contains "undeclared drift: names the drifted file" "~ justfile" "$SYNC_O
 
 # --- 4. declaring it, with both hashes pinned, goes green and PRINTS the reason ------------------
 LINE="$(declare_diverge "$T" justfile)"
-assert_contains "--print-diverge: emits a four-field entry for the dest" "justfile :: " "$LINE"
+assert_contains "--print-diverge: emits a four-field entry for the dest" '  "justfile :: ' "$LINE"
 if [ -n "$GO_GATE" ]; then
   assert_eq "--print-diverge: the Go version, left to find the kit itself, prints the same" "$LINE" \
     "$(cd "$T" && "$GO_GATE" check-sync --print-diverge justfile)"

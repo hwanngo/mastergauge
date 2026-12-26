@@ -140,8 +140,8 @@ Poetry, PDM, Pipenv or pip as well as uv and pnpm.
 - **Other stacks** (Java, C#, PHP and so on) have neither a job nor a `just` recipe, so `just ci` fails and names
   the file: add their commands to the workflow and the `justfile`.
 
-To declare it, run `./.mastergauge/scripts/check-sync.sh --print-diverge .github/workflows/ci.yml` and put the
-line in `.mastergauge.toml`, **in quotes** and in place of any older one for the file. End it with your reason:
+To declare it, run `./.mastergauge/scripts/check-sync.sh --print-diverge .github/workflows/ci.yml` and paste
+the line it prints into `.mastergauge.toml`, in place of any older one for the file. End it with your reason:
 
 ```toml
 diverge = [

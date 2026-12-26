@@ -27,10 +27,10 @@ assert_eq "a one-line diverge list does not swallow waivers" "0" "$rc"
 
 echo '# local' >>"$T/.editorconfig"
 line="$(bash "$KIT/scripts/check-sync.sh" --target "$T" --print-diverge .editorconfig)"
-printf 'version = "%s"\ndiverge = [\n  "%s",\n]\n' "$VERSION" "$line" >"$M"
+printf 'version = "%s"\ndiverge = [\n%s\n]\n' "$VERSION" "$line" >"$M"
 sync
 assert_eq "control: a declared divergence passes" "0" "$rc"
-printf 'version = "%s"\ndiverge = [\n  # "%s",\n]\n' "$VERSION" "$line" >"$M"
+printf 'version = "%s"\ndiverge = [\n  # %s\n]\n' "$VERSION" "$line" >"$M"
 sync
 assert_eq "a commented-out declaration declares nothing" "1" "$rc"
 cp "$KIT/.editorconfig" "$T/.editorconfig"

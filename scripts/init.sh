@@ -654,7 +654,7 @@ level = 0            # maturity level you actually conform to today (see ${KIT_R
 waivers = []         # documented, reviewed exceptions
 EOF
   if [ -n "$CI_HASHES" ]; then
-    printf 'diverge = [          # files that differ from the kit on purpose, with the content that was reviewed\n  "%s :: %s :: written by init for this project, then pinned with pinact"\n]\n' "$CI_FILE" "$CI_HASHES" >>"$TARGET/.mastergauge.toml"
+    printf 'diverge = [          # files that differ from the kit on purpose, with the content that was reviewed\n  "%s :: %s :: written by init for this project, then pinned with pinact",\n]\n' "$CI_FILE" "$CI_HASHES" >>"$TARGET/.mastergauge.toml"
     CI_HASHES=""
   fi
   say "place  .mastergauge.toml"

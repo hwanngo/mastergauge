@@ -147,7 +147,7 @@ EOF
   return 0
 }
 
-# --print-diverge: emit one ready-to-paste entry and stop. Nothing is written to the TOML on
+# --print-diverge: emit one line for the diverge list, quotes and comma included, and stop. Nothing is written to the TOML on
 # purpose — re-declaring an intentional divergence is a review step, not an automated refresh.
 if [ -n "$PRINT_DIVERGE" ]; then
   src="$(managed_src "$PRINT_DIVERGE")"
@@ -166,7 +166,7 @@ if [ -n "$PRINT_DIVERGE" ]; then
     rest="${rest#* :: }"
     reason="${rest#* :: }"
   fi
-  printf '%s :: %s :: %s :: %s\n' \
+  printf '  "%s :: %s :: %s :: %s",\n' \
     "$PRINT_DIVERGE" "$(declared_sha "$TARGET/$PRINT_DIVERGE" "$PRINT_DIVERGE")" "$(declared_sha "$KIT/$src" "$PRINT_DIVERGE")" "$reason"
   exit 0
 fi

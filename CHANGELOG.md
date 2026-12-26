@@ -66,6 +66,8 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 - **The drift gate failed after `pinact run`**, the step that `init` asks for next, because the pinned workflow no
   longer matched the template. `init` now declares the workflow it writes, and until it is pinned
   `check-sync` says to run pinact.
+- **`check-sync --print-diverge`** prints a line you can paste as it is. It left out the quotes, and an entry
+  without them was ignored without a word.
 - **`just lint` in a pip project** with a `.venv` that is not activated: Pyright resolved no import.
 - **The CI template's Go job** could not install gofumpt when that needed a newer Go than your `go.mod` names,
   and failed in a module without a `go.sum`.
