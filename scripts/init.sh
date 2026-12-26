@@ -105,6 +105,23 @@ place() {
   say "place  $dest"
 }
 
+# pin SRC DEST LOCKFILE… — place a runtime pin, but only in a new project. The template names the latest
+# version, and a project with a lockfile has a team that runs another: --force does not change that.
+pin() {
+  local src="$1" dest="$2" lock
+  shift 2
+  for lock in "$@"; do
+    if [ ! -e "$TARGET/$lock" ]; then continue; fi
+    if exists "$dest"; then
+      say "skip   $dest (exists)"
+    else
+      say "note   $dest: not placed, since $lock shows an existing project; write the version your team runs in it"
+    fi
+    return 0
+  done
+  place "$src" "$dest"
+}
+
 # write heredoc (stdin) -> TARGET/DEST unless it exists (or --force); honors --dry-run. Used for the
 # generated per-tool pointer files so the kit itself ships no root clutter — only AGENTS.md.
 gen() {
@@ -281,7 +298,8 @@ found() { dirs="$(projects "$@" && echo .)" && dirs="${dirs%.}" && [ -n "$dirs" 
 if found pyproject.toml uv.lock; then
   detect python
   while IFS= read -r dir; do
-    place templates/python-version "$dir.python-version" # uv looks no higher than the project
+    # uv looks no higher than the project
+    pin templates/python-version "$dir.python-version" "${dir}uv.lock" "${dir}poetry.lock" "${dir}pdm.lock" "${dir}Pipfile.lock"
     say "note   merge templates/pyproject-snippet.toml into ${dir}pyproject.toml"
   done <<<"$dirs"
   wire python "$dirs"
@@ -289,7 +307,11 @@ fi
 if found package.json; then
   detect node
   place templates/biome.json biome.json
-  place templates/nvmrc .nvmrc
+  locks=()
+  while IFS= read -r dir; do
+    locks+=("${dir}pnpm-lock.yaml" "${dir}package-lock.json" "${dir}yarn.lock" "${dir}bun.lock")
+  done <<<"$dirs"
+  pin templates/nvmrc .nvmrc "${locks[@]}"
   while IFS= read -r dir; do
     manifest="${dir}package.json"
     grep -qs '"@biomejs/biome"' "$TARGET/$manifest" ||

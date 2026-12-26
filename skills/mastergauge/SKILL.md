@@ -16,7 +16,8 @@ below apply to every task regardless of stack; the per-stack skills carry the de
 1. **uv** (Python) · **pnpm** (Node) · **go modules** (Go). Never pip/npm/yarn. Commit lockfiles; CI installs frozen.
 2. **Format + lint with the standard tool, enforced in CI:** ruff · Biome · gofumpt+golangci-lint.
 3. **Tests self-skip when fixtures are absent** (clean-checkout CI); run Go tests with `-race`.
-4. **Latest stable deps**; treat advisories as priority work.
+4. **New project → latest stable** language, framework and deps. **Existing project → keep the versions it
+   uses**; an upgrade is the team's call, in a PR of its own. Treat advisories as priority work.
 5. **Containers:** small current base images (slim/alpine/distroless), multi-stage, non-root, digest-pinned.
 6. **Never commit** secrets, per-developer AI-assistant scratch/settings, or AI-generated TDD/SDD
    planning docs. Generated artifacts stay out of git too, with one sanctioned exception: a

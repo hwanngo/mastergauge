@@ -214,7 +214,8 @@ does and does not prove about the agent itself.
 
 - **uv** for Python · **pnpm** for Node · **go modules** for Go. Lockfiles committed; CI installs frozen.
 - **ruff** (Python) · **Biome** (TS) · **gofumpt + golangci-lint** (Go) — format + lint, enforced in CI.
-- **Latest stable deps**, kept current; outdated packages are a security liability.
+- **Latest stable** language, framework and deps in a new project; an existing one keeps what its team uses,
+  and upgrades in PRs of their own.
 - **Containers**: small current base images (slim/alpine/distroless), multi-stage, non-root, digest-pinned.
 - **CI is hardened**: Actions pinned to SHA, least-privilege `permissions:`, secrets scanned, OIDC over static keys.
 - **Never commit** secrets, per-developer AI-assistant scratch, or AI planning docs. Generated

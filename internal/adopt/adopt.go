@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -274,6 +275,22 @@ func (in *installer) place(source, file string) error {
 	}
 
 	return in.write(file, content, info.Mode().Perm(), "place  "+file)
+}
+
+// pin places a runtime pin, but only in a new project. The template names the latest version, and a
+// project with a lockfile has a team that runs another: Force does not change that.
+func (in *installer) pin(source, file string, locks []string) error {
+	i := slices.IndexFunc(locks, func(lock string) bool { return exists(in.path(lock)) })
+	switch {
+	case i < 0:
+		return in.place(source, file)
+	case in.has(file):
+		in.say("skip   %s (exists)", file)
+	default:
+		in.say("note   %s: not placed, since %s shows an existing project; write the version your team runs in it", file, locks[i])
+	}
+
+	return nil
 }
 
 // write puts content in file unless something is there already, and reports it with done.

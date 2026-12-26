@@ -42,7 +42,7 @@ _Source: [languages/python.md](languages/python.md)._
 - [ ] **L1** · pytest hardened (`--strict-markers --strict-config`, `xfail_strict`, `filterwarnings=error`)
 - [ ] **L2** · pytest **branch-coverage floor** enforced
 - [ ] **L1** · **Data-dependent tests self-skip** when fixtures absent; deterministic outputs have golden tests
-- [ ] **L3** · `pip-audit` in CI; latest stable Python; deps current
+- [ ] **L3** · `pip-audit` in CI; Python still supported upstream (latest stable in a new project); no dep with an open advisory
 
 ## TypeScript / React (if present)
 

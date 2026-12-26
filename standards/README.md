@@ -12,8 +12,12 @@ language (tooling, types, idioms); in `frameworks/` if it only makes sense once 
 framework (components, routing, DI). Framework docs defer to their language doc and to the
 cross-cutting docs rather than repeat them.
 
-> **Rule of thumb:** if a tool, version, or convention here disagrees with what's in a repo, the
+> **Rule of thumb:** if a tool or convention here disagrees with what's in a repo, the
 > repo is wrong — open a PR to align it, or a PR to change the standard. Don't let them drift.
+>
+> **Except versions.** "Latest stable" in these docs is for a new project. An existing one keeps the
+> language, framework and dependency versions its team uses; see
+> [dependencies.md §2](practices/dependencies.md#2-new-project-latest-stable-existing-project-its-own-versions).
 
 ## Index
 

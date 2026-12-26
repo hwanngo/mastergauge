@@ -25,7 +25,9 @@ working in a repo that follows **mastergauge**. Humans: see [`standards/`](stand
    removing them breaks consumers.
 6. **Containers:** small current base images (slim/alpine/distroless), multi-stage, non-root,
    digest-pinned. Keep any PWA (manifest + service worker) working.
-7. **Use the latest stable dependency versions**; treat advisories as priority work.
+7. **New project → the latest stable** language, framework and dependency versions. **Existing project →
+   keep what it uses**: never upgrade or swap one as a side effect of other work, and add packages in
+   versions that fit. Upgrades are the team's call, in a PR of their own; treat advisories as priority work.
 8. **CI is hardened:** pin Actions to SHA, least-privilege `permissions:`, OIDC over static keys.
 9. **Never commit** secrets, per-developer AI-assistant scratch/settings, or AI-generated
    TDD/SDD planning docs. Generated artifacts stay out of git too, with one sanctioned

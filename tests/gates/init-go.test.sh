@@ -130,9 +130,21 @@ subfolders_done() {
   echo 'dir: [svc/a, svc/b]' >.github/workflows/ci.yml
   touch api/.dockerignore
 }
+existing() {
+  mkdir web api
+  echo '{}' >web/package.json
+  touch web/bun.lock api/pyproject.toml api/pdm.lock
+}
+existing_pinned() {
+  existing
+  echo 20 >.nvmrc
+  ln -s /nowhere/at-all api/.python-version
+}
 folders() { mkdir -p justfile CLAUDE.md .mastergauge.toml; }
 
 same "an empty repo" empty
+same "an existing project" existing
+same "an existing project with its own versions, forced" existing_pinned --force
 same "every stack, with skills" stacks --with-skills --skill zig-standards
 same "a dry run writes nothing" stacks --dry-run --with-hooks --with-skills
 same "a repo with its own files" owned --with-hooks --with-skills

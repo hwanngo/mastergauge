@@ -75,7 +75,8 @@ func (in *installer) rust(dirs []string) error {
 func (in *installer) python(dirs []string) error {
 	for _, dir := range dirs {
 		// uv looks no higher than the project.
-		if err := in.place("templates/python-version", dir+".python-version"); err != nil {
+		locks := []string{dir + "uv.lock", dir + "poetry.lock", dir + "pdm.lock", dir + "Pipfile.lock"}
+		if err := in.pin("templates/python-version", dir+".python-version", locks); err != nil {
 			return err
 		}
 		in.say("note   merge templates/pyproject-snippet.toml into %spyproject.toml", dir)
@@ -86,7 +87,14 @@ func (in *installer) python(dirs []string) error {
 }
 
 func (in *installer) node(dirs []string) error {
-	if err := in.placeAll([][2]string{{"templates/biome.json", "biome.json"}, {"templates/nvmrc", ".nvmrc"}}); err != nil {
+	if err := in.place("templates/biome.json", "biome.json"); err != nil {
+		return err
+	}
+	var locks []string
+	for _, dir := range dirs {
+		locks = append(locks, dir+"pnpm-lock.yaml", dir+"package-lock.json", dir+"yarn.lock", dir+"bun.lock")
+	}
+	if err := in.pin("templates/nvmrc", ".nvmrc", locks); err != nil {
 		return err
 	}
 	for _, dir := range dirs {

@@ -27,31 +27,42 @@ package-manager choice and version policy; supply-chain *scanning*, SBOM, and si
 - Lockfiles are the contract. CI installs frozen; if the lockfile is out of date the build
   fails — regenerate it locally and commit, don't loosen CI.
 
-## 2. Use the latest stable versions — and stay current
+## 2. New project: latest stable. Existing project: its own versions
 
-**Outdated dependencies are a security liability.** The policy is to run **current, stable**
-releases and to keep moving:
+This covers the language, the runtime, frameworks, libraries and tools alike. A project is **existing**
+once it has a lockfile or code that a team runs.
 
-- New dependencies: add the **latest stable** version. Avoid pre-releases unless there's a
-  concrete reason (write it down in the PR).
-- Existing dependencies: bump regularly. Don't let majors fall years behind — small, frequent
-  upgrades are far cheaper and safer than a big-bang migration later.
-- Track the **current** language/runtime release (active LTS where applicable) rather than an
-  old one for inertia's sake.
-- Treat published advisories (CVEs / GHSAs) as **priority work**, not backlog.
-- Before merging an upgrade, the gates must pass (lint, type-check, tests, build) and any
-  container images must still build.
+**New project:** start on the **latest stable** release of each (the active LTS for a runtime that has
+one). Check the current release first; don't take it from memory. No pre-releases without a reason
+written down in the PR.
+
+**Existing project:** **keep what it uses.** The team's code runs on those versions, and other people's
+work breaks when they move.
+
+- Read the versions from the manifest, the lockfile and the runtime pin (`.nvmrc`, `.python-version`,
+  `go.mod`) before writing code, and use only what those versions have.
+- Never upgrade, downgrade or swap a language, framework or dependency as a side effect of a feature, a
+  fix or adopting this kit. The lockfile diff shows only what the task needed.
+- A **new** package goes in at the newest version that works with the ones already there. If it needs one
+  of them upgraded, stop and ask.
+- Upgrade in a PR of its own that the team agreed to, one major at a time, with the gates passing (lint,
+  type-check, tests, build) and the container images building.
+- Suggest an upgrade when it matters: a version past its end of life, or one that blocks the task.
+  Regular small upgrades cost less than one big migration, so propose them; don't slip them in.
+
+**Both:** treat published advisories (CVEs / GHSAs) as **priority work**, not backlog. In an existing
+project, take the smallest upgrade that has the fix, and say so if that is a new major.
 
 ### Checking for outdated / vulnerable packages
 
 ```bash
 # Python
-uv lock --upgrade            # bump the lockfile to latest allowed
+uv lock --upgrade            # upgrade PR only: bump the lockfile to latest allowed
 uv pip list --outdated       # see what's behind
 
 # Node
 pnpm outdated                # see what's behind
-pnpm update --latest         # bump (review the diff!)
+pnpm update --latest         # upgrade PR only: bump (review the diff!)
 pnpm audit                   # known advisories in the dependency tree
 
 # Go
@@ -99,6 +110,7 @@ Projects may raise these; they may only lower them with a documented, reviewed w
 ## Definition of done
 
 - [ ] One manager per ecosystem; manifest **and** lockfile committed together; CI installs frozen and fails on drift
-- [ ] New deps at latest stable; published advisories triaged as priority work
+- [ ] New project: everything at latest stable. Existing project: versions unchanged, except in an upgrade PR the team agreed to
+- [ ] Published advisories triaged as priority work
 - [ ] CI-gating tools pinned to an exact version; base images / Actions pinned by digest/SHA; lifecycle scripts allowlisted
 - [ ] Scheduled updater (Dependabot by default) with a release **cooldown** configured

@@ -59,7 +59,7 @@ installing one** (e.g. `swiftly install latest`, "use the current LTS"). Keep on
 **minimum-version floors** that gate a feature ("requires Python 3.12+ for X", "Java 21+ for virtual
 threads"), **stable facts** (LTS cadence, "Edition 2024", a tool's existence), and **named features**.
 Where an example needs a concrete version, mark it illustrative (`# e.g. 1.x — check for current`).
-This mirrors hard rule #7 (latest stable) and keeps the docs from going stale.
+This mirrors hard rule #7 (latest stable in a new project, an existing one keeps its versions) and keeps the docs from going stale.
 
 **Skills** (`templates/SKILL.md`): frontmatter (`name` == directory; `description` opens with
 "Use when…" and names its triggers + boundary) → `Full standard:` pointer → `## Always` (the

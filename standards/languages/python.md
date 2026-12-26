@@ -9,7 +9,7 @@ and linted with **ruff**, type-checked with **Pyright**, and tested with **pytes
 
 | Concern | Tool | Notes |
 |---|---|---|
-| Python version | **Latest stable** | Declared in `pyproject.toml` (`requires-python`). `uv` installs/pins it. |
+| Python version | **Latest stable** in a new project; an existing one keeps its own | Declared in `pyproject.toml` (`requires-python`). `uv` installs/pins it. |
 | Package / env manager | **uv** | Never `pip`, `poetry`, `pipenv`, or a hand-rolled venv. |
 | Formatter + linter | **ruff** | Config in `pyproject.toml` (`[tool.ruff]`). |
 | Type checker | **Pyright** (default) | mypy only for a plugin you need (§4). Config in `pyrightconfig.json` / `pyproject.toml`. |

@@ -34,6 +34,10 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
 
 ### Changed
 
+- **Hard rule 7: only a new project starts on the latest stable versions.** An existing one keeps the
+  language, framework and dependency versions its team uses; an upgrade is the team's call, in a PR of its
+  own. `init` no longer places `.nvmrc` or `.python-version` in a project that has a lockfile, with `--force`
+  or without; it asks you to write the version you run.
 - **The kit's own gates are Go commands.** `check-skills.sh`, `check-agents.sh`, `check-standards.sh`,
   `check-skill-quality.sh`, `check-evals.sh`, `score-eval.sh` and `gen-skill-catalog.sh` are gone; run
   `mastergauge check-skills` and so on, and `mastergauge skill-catalog` for the last. They read the current

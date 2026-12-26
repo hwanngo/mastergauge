@@ -23,7 +23,7 @@ placeholders.
 | `dependabot.yml` / `renovate.json` | `.github/` | [dependencies.md](../standards/practices/dependencies.md) |
 | `SECURITY.md` | `SECURITY.md` | [security.md](../standards/practices/security.md) |
 | `adr-0000-template.md` | `docs/adr/NNNN-*.md` | [collaboration.md](../standards/practices/collaboration.md) |
-| `nvmrc` / `python-version` | `.nvmrc` / `.python-version` | [dependencies.md](../standards/practices/dependencies.md) |
+| `nvmrc` / `python-version` | `.nvmrc` / `.python-version` (new projects only) | [dependencies.md](../standards/practices/dependencies.md) |
 
 Also copy the repo-root [`.editorconfig`](../.editorconfig) and [`.gitattributes`](../.gitattributes)
 from this kit — they're universal.

@@ -39,6 +39,22 @@ echo '{}' >"$TMP/root/package.json"
 log="$(init "$TMP/root")"
 assert_eq "a manifest at the root asks for no change to CI" "" "$(grep 'dir: ' <<<"$log")"
 
+# --- versions ---------------------------------------------------------------------------------------
+# The pins name the latest Node and Python. In a project that a team already runs, placing them changed
+# the version it runs on.
+V="$TMP/versions"
+mkdir -p "$V/web" "$V/api"
+echo '{}' >"$V/web/package.json"
+touch "$V/web/package-lock.json" "$V/api/pyproject.toml" "$V/api/poetry.lock"
+log="$(init "$V")"
+assert_eq "an existing project gets no version it did not choose" "" "$(cd "$V" && find . -name .nvmrc -o -name .python-version)"
+assert_contains "it is asked for its own Node" ".nvmrc: not placed, since web/package-lock.json shows an existing project" "$log"
+assert_contains "and its own Python" "api/.python-version: not placed, since api/poetry.lock shows an existing project" "$log"
+echo 20 >"$V/.nvmrc"
+echo 3.11 >"$V/api/.python-version"
+bash "$KIT/scripts/init.sh" --target "$V" --force >/dev/null 2>&1
+assert_eq "--force leaves the versions it has" "20 3.11" "$(cat "$V/.nvmrc" "$V/api/.python-version" | paste -sd' ' -)"
+
 # --- the CI template ------------------------------------------------------------------------------
 for job in python node go rust; do
   # shellcheck disable=SC2016 # a GitHub expression
