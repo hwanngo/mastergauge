@@ -75,6 +75,10 @@ declared_sha() {
   esac
 }
 
+# as_pinned_sha <file> — the same hash for a workflow once `pinact run` has pinned it. init declares the
+# workflow it writes with this one, since an action still on a tag is something to fix, not to declare.
+as_pinned_sha() { sed -E 's/(uses:[[:space:]]*[^@[:space:]]+)@[^[:space:]]+([[:space:]]+#.*)?$/\1@SHA/' "$1" | sha256 -; }
+
 # Managed files: "kit/source::repo/dest"
 managed="
 templates/biome.json::biome.json
@@ -236,6 +240,10 @@ while IFS= read -r line; do
     if [ "$(declared_sha "$TARGET/$dest" "$dest")" = "$want_dest" ] && [ "$(declared_sha "$KIT/$src" "$dest")" = "$want_src" ]; then
       echo "  = $dest (declared divergence: $reason)"
       declared=$((declared + 1))
+    elif [ "$(as_pinned_sha "$TARGET/$dest")" = "$want_dest" ] && [ "$(declared_sha "$KIT/$src" "$dest")" = "$want_src" ]; then
+      echo "  ! $dest has actions on a tag, not pinned to a commit SHA — run: pinact run"
+      drift=1
+      rc=1
     else
       echo "  ! $dest declared divergence but content changed since declaration — review and re-run: scripts/check-sync.sh --print-diverge $dest"
       drift=1

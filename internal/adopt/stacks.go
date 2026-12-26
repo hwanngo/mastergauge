@@ -67,7 +67,7 @@ func (in *installer) ungated() []string {
 }
 
 func (in *installer) rust(dirs []string) error {
-	in.wire("rust", dirs)
+	in.ciJob("rust", "", "cargo", dirs)
 
 	return nil
 }
@@ -85,7 +85,7 @@ func (in *installer) python(dirs []string) error {
 			in.say("note   %spyproject.toml: the gates need ruff, pytest and pyright among its %s dependencies", dir, pm)
 		}
 	}
-	in.wire("python", dirs)
+	in.ciJob("python", "pyproject.toml", "uv", dirs)
 
 	return nil
 }
@@ -113,6 +113,9 @@ func (in *installer) node(dirs []string) error {
 		if !bytes.Contains(manifest, []byte(`"@biomejs/biome"`)) {
 			in.say("note   %s: the lint gate needs Biome: %s @biomejs/biome", file, cmp.Or(addDev[pm], addDev["pnpm"]))
 		}
+		if (pm == "" || pm == "pnpm") && !bytes.Contains(manifest, []byte(`"packageManager"`)) {
+			in.say(`note   %s: CI installs the pnpm it names: "packageManager": "pnpm@<version>"`, file)
+		}
 		var missing []string
 		for _, script := range []string{"typecheck", "test", "build"} {
 			if !regexp.MustCompile(`"` + script + `"\s*:`).Match(manifest) {
@@ -123,7 +126,7 @@ func (in *installer) node(dirs []string) error {
 			in.say("note   %s: the gates need these scripts: %s", file, strings.Join(missing, " "))
 		}
 	}
-	in.wire("node", dirs)
+	in.ciJob("node", "package.json", "pnpm", dirs)
 
 	return nil
 }
@@ -132,7 +135,7 @@ func (in *installer) golang(dirs []string) error {
 	if err := in.place("templates/golangci.yml", ".golangci.yml"); err != nil {
 		return err
 	}
-	in.wire("go", dirs)
+	in.ciJob("go", "", "go", dirs)
 
 	return nil
 }
@@ -148,23 +151,6 @@ func (in *installer) docker(dirs []string) error {
 	}
 
 	return nil
-}
-
-// wire says which folders the CI job of a stack outside the repo's root has to run in.
-func (in *installer) wire(job string, dirs []string) {
-	const workflow = ".github/workflows/ci.yml"
-	if len(dirs) == 1 && dirs[0] == "" {
-		return
-	}
-	names := make([]string, len(dirs))
-	for i, dir := range dirs {
-		names[i] = cmp.Or(strings.TrimSuffix(dir, "/"), ".")
-	}
-	list := "dir: [" + strings.Join(names, ", ") + "]"
-	if text, err := os.ReadFile(in.path(workflow)); err == nil && bytes.Contains(text, []byte(list)) {
-		return
-	}
-	in.say("note   set %s for the %s job in %s, and its folders in .github/dependabot.yml", list, job, workflow)
 }
 
 // notProjects are folders of installed, generated and test data. Hidden folders are left out as well.
@@ -247,8 +233,12 @@ func (in *installer) keeps(pm, lock, standard string) {
 	if pm == "" || pm == standard {
 		return
 	}
-	in.say("note   %s: this project keeps %s, and the justfile runs on it; put it in place of %s in CI, Dependabot and pre-commit too. Why a new project gets %s, and how to move: standards/practices/dependencies.md §1",
-		lock, pm, standard, standard)
+	also := "CI, Dependabot"
+	if in.ci.isNew {
+		also = "Dependabot"
+	}
+	in.say("note   %s: this project keeps %s, and the justfile runs on it; put it in place of %s in %s and pre-commit too. Why a new project gets %s, and how to move: standards/practices/dependencies.md §1",
+		lock, pm, standard, also, standard)
 }
 
 // ownProject reports whether a manifest below another is a project of its own: it has a lockfile, or it

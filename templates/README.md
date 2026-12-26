@@ -17,7 +17,7 @@ placeholders.
 | `github/CODEOWNERS` | `.github/CODEOWNERS` | [ci-cd.md](../standards/platform/ci-cd.md) |
 | `github/pull_request_template.md` | `.github/PULL_REQUEST_TEMPLATE.md` | [collaboration.md](../standards/practices/collaboration.md) |
 | `github/ISSUE_TEMPLATE/*` | `.github/ISSUE_TEMPLATE/` | [collaboration.md](../standards/practices/collaboration.md) |
-| `github/workflows/ci.yml` | `.github/workflows/ci.yml` | [ci-cd.md](../standards/platform/ci-cd.md) |
+| `github/workflows/ci.yml` · `github/ci-jobs/` | `.github/workflows/ci.yml`, written by `init` with the jobs the project needs | [ci-cd.md](../standards/platform/ci-cd.md) |
 | `github/workflows/codeql.yml` | `.github/workflows/codeql.yml` | [security.md](../standards/practices/security.md) |
 | `github/workflows/release-please.yml` | `.github/workflows/release-please.yml` | [ci-cd.md](../standards/platform/ci-cd.md) |
 | `dependabot.yml` / `renovate.json` | `.github/` | [dependencies.md](../standards/practices/dependencies.md) |

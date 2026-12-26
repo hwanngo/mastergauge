@@ -1,0 +1,19 @@
+  node:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: step-security/harden-runner@v2 # egress-policy: block in prod (see ci-cd.md)
+        with: { egress-policy: audit }
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, submodules: true }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run biome ci .
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run build

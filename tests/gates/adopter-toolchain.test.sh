@@ -78,7 +78,7 @@ uses_refs="$(awk '
   line ~ /uses:[ \t]*[A-Za-z0-9]/ {
     sub(/^.*uses:[ \t]*/, "", line); gsub(/[ \t]+$/, "", line)
     print line
-  }' "$CI" | LC_ALL=C sort -u)"
+  }' "$CI" "$KIT"/templates/github/ci-jobs/*.yml | LC_ALL=C sort -u)"
 uses_n="$(printf '%s\n' "$uses_refs" | awk 'NF { n++ } END { print n + 0 }')"
 assert_eq "ci.yml: the template really has actions to resolve" "at least 6" \
   "$(if [ "$uses_n" -ge 6 ]; then echo "at least 6"; else echo "only $uses_n"; fi)"

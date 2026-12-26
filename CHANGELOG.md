@@ -30,6 +30,9 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
   passes code that CI rejects. Expect new findings after you take the new justfile. A `package.json` without
   a `typecheck` script fails.
 - **`govulncheck`** runs in the Go job of the CI template, and in the kit's own CI.
+- **`init` writes the CI workflow for the project**: only the jobs of the stacks it has, in their folders, on the
+  package manager each one uses, and one job for each manager when there are several. It used to copy a
+  template with every stack, which failed until it was edited. A workflow that is there is never touched.
 - **Rust** has recipes in `templates/justfile`, a job in the CI template and a Dependabot entry.
 
 ### Changed
@@ -59,6 +62,11 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
   guard, which is the one the plugin runs; the Go guard already denied them.
 - **Pyright is run as `uv run --with pyright pyright`** in the CI template and the docs. `uvx pyright` does
   not see the project's dependencies, so it failed on every import of one.
+- **The drift gate failed after `pinact run`**, the step that `init` asks for next, because the pinned workflow no
+  longer matched the template. `init` now declares the workflow it writes, and until it is pinned
+  `check-sync` says to run pinact.
+- **The CI template's Go job** failed in a module without a `go.sum`.
+- **`just lint` in a pip project** with a `.venv` that is not activated: Pyright resolved no import.
 - **The CI template's Go job** could not install gofumpt when that needed a newer Go than your `go.mod` names.
 - **`bootstrap.sh --dry-run`** added the submodule for real. It now says what it would vendor and stops.
 - **`nudge-ci`** could miss an edit made in the same second as a commit, or remind twice for one edit.

@@ -56,3 +56,13 @@ Next:
   3. Install hooks:  pre-commit install   (and run: pre-commit run --all-files)
   4. Score the repo against %s/standards/self-audit.md and close gaps.
 `
+
+const workflowHeader = `%s for this project: %s.
+# It is yours to edit. To have it written again, say after adding a stack, delete it and re-run init.
+# Before the first commit, pin every action to a commit SHA:  pinact run
+`
+
+const divergeTemplate = `diverge = [          # files that differ from the kit on purpose, with the content that was reviewed
+  "%s :: %s :: written by init for this project, then pinned with pinact"
+]
+`

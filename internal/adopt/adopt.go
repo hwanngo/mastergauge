@@ -39,6 +39,7 @@ type installer struct {
 	kitRel  string // where the kit is, seen from the repo
 	version string
 	stacks  []string
+	ci      workflow
 	w       io.Writer
 }
 
@@ -54,12 +55,15 @@ func Run(opts *Options, w io.Writer) error {
 		fmt.Fprintln(w, "(dry run — no files written)")
 	}
 	steps := []func() error{
-		in.agentFiles, in.repoFiles, in.stackFiles, in.hooks, in.skills, in.marker,
+		in.agentFiles, in.repoFiles, in.stackFiles, in.writeWorkflow, in.hooks, in.skills, in.marker,
 	}
 	for _, step := range steps {
 		if err := step(); err != nil {
 			return err
 		}
+	}
+	if in.ci.hashes != "" {
+		in.say("note   after pinact run, declare %s in %s: %s/scripts/check-sync.sh --print-diverge %s", workflowFile, markerFile, in.kitRel, workflowFile)
 	}
 	in.nextSteps()
 
@@ -94,6 +98,7 @@ func newInstaller(opts Options, w io.Writer) (*installer, error) { //nolint:gocr
 			return nil, fmt.Errorf("unknown skill: '%s' (see skills/CATALOG.md)", skill)
 		}
 	}
+	in.ci.isNew = opts.Force || !in.has(workflowFile)
 	in.kitRel = vendoredKit
 	if rel, err := filepath.Rel(repo, opts.Kit); err == nil && rel != "." && filepath.IsLocal(rel) {
 		in.kitRel = filepath.ToSlash(rel)
@@ -163,7 +168,6 @@ func (in *installer) repoFiles() error {
 		{"templates/github/ISSUE_TEMPLATE/bug_report.yml", ".github/ISSUE_TEMPLATE/bug_report.yml"},
 		{"templates/github/ISSUE_TEMPLATE/feature_request.yml", ".github/ISSUE_TEMPLATE/feature_request.yml"},
 		{"templates/github/ISSUE_TEMPLATE/config.yml", ".github/ISSUE_TEMPLATE/config.yml"},
-		{"templates/github/workflows/ci.yml", ".github/workflows/ci.yml"},
 	})
 }
 
@@ -206,6 +210,10 @@ func (in *installer) marker() error {
 	content := fmt.Sprintf(markerTemplate, in.version, strings.Join(stacks, ","), in.kitRel)
 	if ready, err := in.ready(markerFile); err != nil || !ready {
 		return err
+	}
+	if in.ci.hashes != "" {
+		content += fmt.Sprintf(divergeTemplate, workflowFile, in.ci.hashes)
+		in.ci.hashes = ""
 	}
 	if err := save(in.path(markerFile), []byte(content), regular); err != nil {
 		return err

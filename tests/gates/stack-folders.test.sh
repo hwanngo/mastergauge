@@ -28,11 +28,13 @@ done
 assert_eq "uv reads no .python-version above the project, so none is put there" no "$([ -e "$R/.python-version" ] && echo yes || echo no)"
 assert_contains "the snippet goes in the project's own file" "into api/pyproject.toml" "$log"
 assert_contains "what package.json lacks names the file" "web/package.json: the lint gate needs Biome" "$log"
-assert_contains "the CI job to point at the folder is named" "dir: [svc/a, svc/b] for the go job in .github/workflows/ci.yml" "$log"
+assert_contains "the CI job runs in the folders" "dir: [svc/a, svc/b]" "$(cat "$R/.github/workflows/ci.yml")"
+assert_contains "Dependabot is left to do by hand" "the go job in .github/dependabot.yml: [svc/a, svc/b]" "$log"
 assert_contains "a build in the subfolder needs its own .dockerignore" "copy .dockerignore to api/" "$log"
 
-sed -i.bak 's#dir: \[\.\]\(.*go\.mod\)#dir: [svc/a, svc/b]\1#' "$R/.github/workflows/ci.yml"
 assert_eq "nothing is said once CI has it" "" "$(init "$R" | grep 'the go job')"
+sed -i.bak 's#dir: \[svc/a, svc/b\]#dir: [svc/a]#' "$R/.github/workflows/ci.yml"
+assert_contains "a folder that CI lacks is named" "set dir: [svc/a, svc/b] for the go job in .github/workflows/ci.yml" "$(init "$R")"
 
 mkdir "$TMP/root"
 echo '{}' >"$TMP/root/package.json"
@@ -130,7 +132,8 @@ assert_eq "one with its own lockfile, or a Go module with code, runs by itself; 
 /bin go test -race ./...
  cargo test --workspace --all-features
 /fuzz cargo test --workspace --all-features" "$(ran "$B" test)"
-for want in "dir: [., jobs] for the python" "dir: [., web] for the node" "dir: [., bin] for the go" "dir: [., fuzz] for the rust"; do
+for want in "the python job in .github/dependabot.yml: [., jobs]" "the node job in .github/dependabot.yml: [., web]" \
+  "the go job in .github/dependabot.yml: [., bin]" "the rust job in .github/dependabot.yml: [., fuzz]"; do
   assert_contains "init names it: $want" "$want" "$log"
 done
 

@@ -17,8 +17,8 @@ package-manager choice and version policy; supply-chain *scanning*, SBOM, and si
 | Go | **go modules** | `go.sum` | `go mod download` (build `-mod=readonly`) |
 
 **Existing project: keep the manager its lockfile names.** Never run another one in it: that writes a
-second lockfile, and the two drift apart. `templates/justfile` picks the manager by the lockfile; CI,
-Dependabot and pre-commit you edit yourself:
+second lockfile, and the two drift apart. `templates/justfile` picks the manager by the lockfile, and `init`
+writes a CI workflow that uses it. Dependabot and pre-commit you edit yourself:
 
 | Lockfile | Manager | CI install | Runs a tool | Dependabot |
 |---|---|---|---|---|

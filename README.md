@@ -114,7 +114,7 @@ Then finish the setup:
 
 ```bash
 $EDITOR AGENTS.md                    # fill in the Project block
-pinact run                           # pin GitHub Actions to commit SHA
+pinact run                           # pin the GitHub Actions of the CI that init wrote to commit SHA
 pre-commit install && just ci        # install hooks + run the gates
 ```
 

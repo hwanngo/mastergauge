@@ -1,0 +1,20 @@
+  node:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: step-security/harden-runner@v2 # egress-policy: block in prod (see ci-cd.md)
+        with: { egress-policy: audit }
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, submodules: true }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm, cache-dependency-path: "${{ matrix.dir }}/package-lock.json" }
+      - run: npm ci
+      - run: npm exec --no -- biome ci .
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build

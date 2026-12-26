@@ -56,6 +56,7 @@ bash "$P/scripts/init.sh" --target "$TMP/b" --with-hooks >/dev/null 2>&1
 assert_eq "control: init placed files" "yes" "$([ -f "$TMP/a/.claude/hooks/guard-bash.sh" ] && echo yes)"
 # The Go guard is compared by what it does, below: one is built here and one comes with the package.
 assert_eq "init from the package places what init from the repo does" "" "$(diff -r -x bin "$TMP/a" "$TMP/b" 2>&1)"
+sed -i.bak -E 's/(uses: [^@ ]+)@[^ ]+/\1@1111111111111111111111111111111111111111/' "$TMP/b/.github/workflows/ci.yml" # pinact run
 bash "$P/scripts/check-sync.sh" --target "$TMP/b" >/dev/null 2>&1
 assert_eq "check-sync runs from the package" "0" "$?"
 

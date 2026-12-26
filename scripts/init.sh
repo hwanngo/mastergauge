@@ -242,7 +242,6 @@ place templates/SECURITY.md SECURITY.md
 place templates/github/ISSUE_TEMPLATE/bug_report.yml .github/ISSUE_TEMPLATE/bug_report.yml
 place templates/github/ISSUE_TEMPLATE/feature_request.yml .github/ISSUE_TEMPLATE/feature_request.yml
 place templates/github/ISSUE_TEMPLATE/config.yml .github/ISSUE_TEMPLATE/config.yml
-place templates/github/workflows/ci.yml .github/workflows/ci.yml
 
 STACKS=""
 detect() { STACKS="$STACKS $1"; }
@@ -284,7 +283,9 @@ manager() {
 # keeps STANDARD — say what an existing project on another manager has to do, and what a new one gets
 keeps() {
   if [ -z "$pm" ] || [ "$pm" = "$1" ]; then return 0; fi
-  say "note   $lock: this project keeps $pm, and the justfile runs on it; put it in place of $1 in CI, Dependabot and pre-commit too. Why a new project gets $1, and how to move: standards/practices/dependencies.md §1"
+  local also="CI, Dependabot"
+  if [ "$CI_NEW" -eq 1 ]; then also=Dependabot; fi
+  say "note   $lock: this project keeps $pm, and the justfile runs on it; put it in place of $1 in $also and pre-commit too. Why a new project gets $1, and how to move: standards/practices/dependencies.md §1"
 }
 # own_project NAME DIR — a manifest below another that is a project of its own: it has a lockfile, or it
 # is a Go module with code in it (one without code only pins tools)
@@ -297,13 +298,100 @@ own_project() {
   *) false ;;
   esac
 }
+# --- CI: a workflow with only the jobs of this project ---
+CI_FILE=.github/workflows/ci.yml
+CI_NEW=0
+if ! exists "$CI_FILE" || [ "$FORCE" -eq 1 ]; then CI_NEW=1; fi
+CI_JOBS="" # name|manager|folders, a line each
+CI_HASHES=""
+# ci_job STACK MANIFEST STANDARD — a job for the projects in $dirs, or one for each package manager when
+# they use several. STANDARD is the manager of a project that shows none; no MANIFEST: there is no choice.
+ci_job() {
+  local dir m name list lines="" managers=""
+  while IFS= read -r dir; do
+    if [ -z "$2" ] || ! manager "$2" "$dir"; then pm="$3"; fi
+    lines="$lines$pm $dir
+"
+    case " $managers " in *" $pm "*) ;; *) managers="$managers $pm" ;; esac
+  done <<<"$dirs"
+  for m in $managers; do
+    name="$1"
+    if [ "$managers" != " $m" ]; then name="$1-$m"; fi
+    list="$(sed -n "s/^$m //p" <<<"$lines")"
+    wire "$name" "$list"
+    CI_JOBS="$CI_JOBS$name|$m|$(folders "$list")
+"
+  done
+}
+# folders DIRS — them as a YAML list; a name that YAML could read as something else is quoted
+folders() {
+  local dir list=""
+  while IFS= read -r dir; do
+    dir="${dir%/}"
+    case "${dir:=.}" in
+    [!A-Za-z._]* | *[!A-Za-z0-9\ ._/-]*)
+      dir="${dir//\\/\\\\}"
+      dir="\"${dir//\"/\\\"}\""
+      ;;
+    esac
+    list="$list, $dir"
+  done <<<"$1"
+  printf '[%s]' "${list#, }"
+}
+# template_job NAME — a job of the CI template
+template_job() { awk -v job="  $1:" '/^  [^ ]/ { on = ($0 == job) } on' "$KIT/templates/github/workflows/ci.yml"; }
+ci_yml() {
+  local name m list all="" template="$KIT/templates/github/workflows/ci.yml"
+  while IFS='|' read -r name m list; do if [ -n "$name" ]; then all="$all, $name"; fi; done <<<"$CI_JOBS"
+  echo "# Written by mastergauge init for this project: ${all#, }."
+  echo "# It is yours to edit. To have it written again, say after adding a stack, delete it and re-run init."
+  echo "# Before the first commit, pin every action to a commit SHA:  pinact run"
+  sed -n '/^name:/,/^  python:$/p' "$template" | sed '$d'
+  while IFS='|' read -r name m list; do
+    if [ -z "$name" ]; then continue; fi
+    case "$m" in
+    uv) template_job python ;;
+    pnpm) template_job node ;;
+    go) template_job go ;;
+    cargo) template_job rust ;;
+    *) cat "$KIT/templates/github/ci-jobs/$m.yml" ;;
+    esac | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' | NAME="$name" LIST="$list" awk '
+      NR == 1 { print "  " ENVIRON["NAME"] ":"; next }
+      /^        dir: \[\.\]/ { print "        dir: " ENVIRON["LIST"]; next }
+      { print }'
+    echo
+  done <<<"$CI_JOBS"
+  sed -n '/^  # The ONE required/,$p' "$template" | sed "s/^    needs: .*/    needs: [mastergauge-sync$all]/"
+}
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }
+write_ci() {
+  if [ -z "$CI_JOBS" ]; then
+    place templates/github/workflows/ci.yml "$CI_FILE" # no stack yet: every job, to choose from
+  elif [ "$CI_NEW" -eq 0 ]; then
+    say "skip   $CI_FILE (exists)"
+  elif [ "$DRY" -eq 1 ]; then
+    say "would  $CI_FILE"
+  elif ready "$CI_FILE"; then
+    ci_yml >"$TARGET/$CI_FILE"
+    say "write  $CI_FILE (jobs: $(sed -n 's/|.*//p' <<<"$CI_JOBS" | paste -sd' ' -))"
+    # What check-sync will find once `pinact run` has put a commit SHA in place of every tag.
+    CI_HASHES="$(sed -E 's/(uses:[[:space:]]*[^@[:space:]]+)@[^[:space:]]+([[:space:]]+#.*)?$/\1@SHA/' "$TARGET/$CI_FILE" | sha256) :: $(sha256 <"$KIT/templates/github/workflows/ci.yml")"
+  fi
+}
 # wire JOB DIRS — a stack outside the root: say which folders its CI job has to run in
 wire() {
   local list
+  if [ "$CI_NEW" -eq 0 ] && grep -qs '^# Written by mastergauge init' "$TARGET/$CI_FILE" && ! grep -q "^  $1:" "$TARGET/$CI_FILE"; then
+    say "note   $CI_FILE has no $1 job: delete the file and re-run init to have it written again"
+    return 0
+  fi
   if [ -z "$2" ]; then return 0; fi
-  list="dir: [$(printf '%s\n' "$2" | sed 's#/$##; s#^$#.#' | paste -sd, - | sed 's/,/, /g')]"
-  if grep -qsF "$list" "$TARGET/.github/workflows/ci.yml"; then return 0; fi
-  say "note   set $list for the $1 job in .github/workflows/ci.yml, and its folders in .github/dependabot.yml"
+  list="dir: $(folders "$2")"
+  if [ "$CI_NEW" -eq 1 ]; then
+    say "note   set the folders of the $1 job in .github/dependabot.yml: ${list#dir: }"
+  elif ! grep -qsF "$list" "$TARGET/$CI_FILE"; then
+    say "note   set $list for the $1 job in $CI_FILE, and its folders in .github/dependabot.yml"
+  fi
 }
 # found NAME… — set $dirs to the projects, or fail when there are none
 found() { dirs="$(projects "$@" && echo .)" && dirs="${dirs%.}" && [ -n "$dirs" ] && dirs="${dirs%?}"; }
@@ -318,7 +406,7 @@ if found pyproject.toml uv.lock; then
     keeps uv
     if [ -n "$pm" ] && [ "$pm" != uv ]; then say "note   ${dir}pyproject.toml: the gates need ruff, pytest and pyright among its $pm dependencies"; fi
   done <<<"$dirs"
-  wire python "$dirs"
+  ci_job python pyproject.toml uv
 fi
 if found package.json; then
   detect node
@@ -339,22 +427,25 @@ if found package.json; then
     esac
     grep -qs '"@biomejs/biome"' "$TARGET/$manifest" ||
       say "note   $manifest: the lint gate needs Biome: $add @biomejs/biome"
+    if [ "${pm:-pnpm}" = pnpm ] && ! grep -qs '"packageManager"' "$TARGET/$manifest"; then
+      say "note   $manifest: CI installs the pnpm it names: \"packageManager\": \"pnpm@<version>\""
+    fi
     missing=""
     for script in typecheck test build; do
       grep -qsE "\"$script\"[[:space:]]*:" "$TARGET/$manifest" || missing="$missing $script"
     done
     if [ -n "$missing" ]; then say "note   $manifest: the gates need these scripts:$missing"; fi
   done <<<"$dirs"
-  wire node "$dirs"
+  ci_job node package.json pnpm
 fi
 if found go.mod; then
   detect go
   place templates/golangci.yml .golangci.yml
-  wire go "$dirs"
+  ci_job go "" go
 fi
 if found Cargo.toml; then
   detect rust
-  wire rust "$dirs"
+  ci_job rust "" cargo
 fi
 if found 'Dockerfile*'; then
   detect docker
@@ -385,6 +476,8 @@ ungated() (
 )
 files="$(ungated)"
 if [ -n "$files" ]; then say "note   no gate runs $files: add its commands to justfile and .github/workflows/ci.yml"; fi
+
+write_ci
 
 # keep the machine list (for the TOML marker) separate from the human banner — reusing one var
 # word-split the prose "(none detected…)" into the stacks array.
@@ -560,9 +653,16 @@ stacks = [$(echo "$STACKS" | tr ' ' '\n' | grep -v '^$' | sed 's/.*/"&"/' | past
 level = 0            # maturity level you actually conform to today (see ${KIT_REL}/standards/self-audit.md): 0=none yet, 1=Hygiene .. 4=Scale-up — a claim, not a goal. init.sh scaffolds the config; it does not verify a single item, so 0 is the only honest starting value. Score the checklist yourself and raise it only once every item up to it is genuinely ✅
 waivers = []         # documented, reviewed exceptions
 EOF
+  if [ -n "$CI_HASHES" ]; then
+    printf 'diverge = [          # files that differ from the kit on purpose, with the content that was reviewed\n  "%s :: %s :: written by init for this project, then pinned with pinact"\n]\n' "$CI_FILE" "$CI_HASHES" >>"$TARGET/.mastergauge.toml"
+    CI_HASHES=""
+  fi
   say "place  .mastergauge.toml"
 fi
 
+if [ -n "$CI_HASHES" ]; then
+  say "note   after pinact run, declare $CI_FILE in .mastergauge.toml: ${KIT_REL}/scripts/check-sync.sh --print-diverge $CI_FILE"
+fi
 cat <<EOF
 
 Detected stacks: $STACKS_DISPLAY

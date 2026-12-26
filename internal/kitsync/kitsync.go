@@ -211,6 +211,12 @@ func (c *Checker) checkFiles() (compared int, err error) {
 
 				continue
 			}
+			if now.kitHash == entry.kitHash && c.asPinned(pair.file) == entry.hash {
+				c.fail("  ! %s has actions on a tag, not pinned to a commit SHA — run: pinact run", pair.file)
+				drifted = true
+
+				continue
+			}
 			c.fail("  ! %s declared divergence but content changed since declaration — review and re-run: "+
 				"scripts/check-sync.sh --print-diverge %s", pair.file, pair.file)
 		}
@@ -298,6 +304,17 @@ func (c *Checker) hashes(source, file string) (divergence, error) {
 	}
 
 	return entry, nil
+}
+
+var actionRef = regexp.MustCompile(`(?m)(uses:[ \t]*[^@\s]+)@\S+([ \t]+#.*)?$`)
+
+// asPinned returns the hash a workflow will have once `pinact run` has pinned it. init declares the
+// workflow it writes with this one, since an action still on a tag is something to fix, not to declare.
+func (c *Checker) asPinned(file string) string {
+	text, _ := os.ReadFile(c.path(file)) // hashes has just read it
+	sum := sha256.Sum256(actionRef.ReplaceAll(text, []byte("$1@SHA")))
+
+	return hex.EncodeToString(sum[:])
 }
 
 func (c *Checker) path(file string) string { return filepath.Join(c.repo, filepath.FromSlash(file)) }

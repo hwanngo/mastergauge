@@ -146,11 +146,29 @@ managers() {
   touch npm/package-lock.json yarn/yarn.lock bun/bun.lockb pnpm/pnpm-lock.yaml poetry/pyproject.toml poetry/poetry.lock \
     pip/pyproject.toml pip/requirements.txt pip/below/pyproject.toml pip/below/requirements.txt uv/pyproject.toml uv/uv.lock
 }
+owned_node() {
+  owned
+  echo '{}' >package.json
+}
+odd_names() {
+  mkdir 1.10 'a "b"' 'c, d' web
+  echo '{}' | tee 1.10/package.json 'a "b"/package.json' 'c, d/package.json' >web/package.json
+  touch web/yarn.lock
+}
+ci_lacks_a_job() {
+  mkdir -p .github/workflows
+  printf '%s\njobs:\n  python:\n' '# Written by mastergauge init for this project: python.' >.github/workflows/ci.yml
+  touch go.mod pyproject.toml
+}
 folders() { mkdir -p justfile CLAUDE.md .mastergauge.toml; }
 
 same "an empty repo" empty
 same "an existing project" existing
 same "a project on each package manager" managers
+same "folders whose names YAML could misread" odd_names
+same "a workflow from an earlier run that lacks a job" ci_lacks_a_job
+same "a workflow to replace" ci_lacks_a_job --force
+same "a workflow next to a marker that is there already" owned_node
 same "an existing project with its own versions, forced" existing_pinned --force
 same "every stack, with skills" stacks --with-skills --skill zig-standards
 same "a dry run writes nothing" stacks --dry-run --with-hooks --with-skills
