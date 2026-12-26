@@ -462,7 +462,7 @@ fi
 ungated() (
   set -f # the names are patterns for find
   local list="$TARGET/justfile" names=() name found
-  [ -e "$list" ] || list="$KIT/templates/justfile"
+  [ -f "$list" ] || list="$KIT/templates/justfile"
   # shellcheck disable=SC2013 # words are what is wanted
   for name in $(sed -n 's/^ungated := "\(.*\)"$/\1/p' "$list"); do
     case "$name" in requirements.txt | setup.py) if (found pyproject.toml); then continue; fi ;; esac
