@@ -28,7 +28,7 @@ standards-compliant repo for exactly as long as nobody checked. It now reports a
 
 ### How format-touched finds a formatter
 
-Hard rule 1 mandates `uv` and `pnpm`, which install formatters **into the project**, not onto
+`uv`, `pnpm` and the other package managers install formatters **into the project**, not onto
 `PATH`. A `command -v ruff` check therefore finds nothing in a compliant repo — which is what the
 first version of this hook did, so it formatted nothing and said nothing. Resolution is now
 project-local first, and every outcome is reported:

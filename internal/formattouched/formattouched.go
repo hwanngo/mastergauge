@@ -135,7 +135,7 @@ func ruff(p project) (*formatter, missing) {
 	case runnable("ruff"):
 		f.name, f.command = "ruff (on PATH)", []string{"ruff"}
 	default:
-		return nil, missing{"py", "no ruff available, so %s was NOT formatted. Install it the standard way: uv add --dev ruff, or uv sync if the project already lists it (hard rule 1 — ruff is the Python formatter/linter this repo's justfile and CI run)."}
+		return nil, missing{"py", "no ruff available, so %s was NOT formatted. Install it the standard way: uv add --dev ruff, or uv sync if the project already lists it; on another package manager, the same with that one (hard rule 2 — ruff is the Python formatter/linter this repo's justfile and CI run)."}
 	}
 
 	return f, missing{}
@@ -156,7 +156,7 @@ func biome(p project) (*formatter, missing) {
 	case root == "":
 		return nil, missing{} // a stray JSON or JS file, not a Node project
 	default:
-		return nil, missing{"node", "no Biome available, so %s was NOT formatted. Install it the standard way: pnpm add -D @biomejs/biome (hard rule 1 — Biome is the TS/JS formatter/linter this repo's justfile and CI run)."}
+		return nil, missing{"node", "no Biome available, so %s was NOT formatted. Install it the standard way: pnpm add -D @biomejs/biome, or the same with the package manager this project uses (hard rule 2 — Biome is the TS/JS formatter/linter this repo's justfile and CI run)."}
 	}
 
 	return f, missing{}

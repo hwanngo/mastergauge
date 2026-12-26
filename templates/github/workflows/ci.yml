@@ -2,7 +2,9 @@
 # See standards/platform/ci-cd.md. BEFORE relying on this:
 #   1. Pin every action to a commit SHA:  pinact run
 #   2. Delete the jobs for stacks you don't use, and update `needs:` in `ci-required`.
-#   3. A stack that is not at the root: list its folders in the `dir:` of its job.
+#   3. An existing project keeps its package manager: put it in place of uv or pnpm in the jobs below.
+#      The commands are in standards/practices/dependencies.md §1.
+#   4. A stack that is not at the root: list its folders in the `dir:` of its job.
 #
 # Step 1 is not optional and it is not deferrable: the zizmor hook in .pre-commit-config.yaml
 # reports every tag-pinned `uses:` here as `unpinned-uses`, so the FIRST `git commit` after

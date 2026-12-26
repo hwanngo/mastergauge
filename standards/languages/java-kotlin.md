@@ -19,14 +19,14 @@ default.
 
 | Concern | Tool | Notes |
 |---|---|---|
-| JDK distribution | **Eclipse Temurin** via **SDKMAN!** | LTS only for prod: **21** or **25**. Never the OS JDK. |
+| JDK distribution | **Eclipse Temurin** via **SDKMAN!** | LTS only for prod: **21** or **25**. Never the OS JDK. Commit `.sdkmanrc` (`sdk env init`); `setup-java` reads it through `java-version-file`. |
 | Version pin | **Gradle toolchains** | `java.toolchain.languageVersion` — Gradle *provisions* the JDK; build is independent of `JAVA_HOME`. |
 | Build tool | **Gradle + Kotlin DSL** (`build.gradle.kts`) | `settings.gradle.kts`, `gradle/libs.versions.toml`. Groovy DSL is legacy. |
 | Dependency declaration | **Version catalog** (`libs.versions.toml`) | One typed, central place for versions; `libs.foo` accessors. |
 | Java format/lint | **Spotless** (google-java-format) + **Error Prone / NullAway** | Format is mechanical; Error Prone is compile-time bug-finding. |
 | Kotlin format/lint | **Spotless** (ktlint) + **Detekt** | ktlint = official style; Detekt = static analysis. |
 | Test stack | **JUnit + AssertJ + Testcontainers** | MockK (Kotlin) / Mockito (Java) only where a real collaborator is impractical. |
-| Build escape hatch | **Maven** | Only for ecosystems that mandate it (some plugins, legacy orgs). Same gates apply. |
+| Build escape hatch | **Maven** | For ecosystems that mandate it, and any project already on it. Same gates apply; commit `mvnw`. |
 
 - **Commit the Gradle Wrapper** (`gradlew`, `gradle/wrapper/`) and pin its distribution with a
   **SHA-256** (`distributionSha256Sum`) so a tampered wrapper jar can't run on CI.

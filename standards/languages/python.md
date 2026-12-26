@@ -10,7 +10,7 @@ and linted with **ruff**, type-checked with **Pyright**, and tested with **pytes
 | Concern | Tool | Notes |
 |---|---|---|
 | Python version | **Latest stable** in a new project; an existing one keeps its own | Declared in `pyproject.toml` (`requires-python`). `uv` installs/pins it. |
-| Package / env manager | **uv** | Never `pip`, `poetry`, `pipenv`, or a hand-rolled venv. |
+| Package / env manager | **uv** | For a new project; one on Poetry, PDM, Pipenv or pip [keeps it](../practices/dependencies.md#1-one-manager-per-project). |
 | Formatter + linter | **ruff** | Config in `pyproject.toml` (`[tool.ruff]`). |
 | Type checker | **Pyright** (default) | mypy only for a plugin you need (§4). Config in `pyrightconfig.json` / `pyproject.toml`. |
 | Test runner | **pytest** | Tests under `tests/`. |

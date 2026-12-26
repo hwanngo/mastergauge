@@ -3,7 +3,7 @@
 # SAME formatter the justfile runs. Never blocks; always exits 0.
 #
 # Why this was rewritten. The previous version resolved formatters with `command -v ruff` /
-# `command -v biome`. Hard rule 1 mandates uv and pnpm, i.e. PROJECT-LOCAL tools: after
+# `command -v biome`. uv and pnpm install PROJECT-LOCAL tools: after
 # `uv add --dev ruff` and `pnpm add -D @biomejs/biome` neither binary is on PATH, so in a
 # standards-compliant repo — the only kind mastergauge produces — the hook found nothing, formatted
 # nothing, and said nothing. A hook that silently does nothing is the same defect class as a gate
@@ -148,7 +148,7 @@ case "$path" in
     fmt ruff format "$path" --force-exclude
     fix ruff check --fix "$path" --force-exclude
   elif once py; then
-    sys="mastergauge: no ruff available, so $path was NOT formatted. Install it the standard way: uv add --dev ruff, or uv sync if the project already lists it (hard rule 1 — ruff is the Python formatter/linter this repo's justfile and CI run)."
+    sys="mastergauge: no ruff available, so $path was NOT formatted. Install it the standard way: uv add --dev ruff, or uv sync if the project already lists it; on another package manager, the same with that one (hard rule 2 — ruff is the Python formatter/linter this repo's justfile and CI run)."
   fi
   ;;
 *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs | *.json | *.jsonc)
@@ -167,7 +167,7 @@ case "$path" in
     fmt biome format --write "$path"
     fix biome check --write "$path"
   elif [ -n "$root" ] && once node; then
-    sys="mastergauge: no Biome available, so $path was NOT formatted. Install it the standard way: pnpm add -D @biomejs/biome (hard rule 1 — Biome is the TS/JS formatter/linter this repo's justfile and CI run)."
+    sys="mastergauge: no Biome available, so $path was NOT formatted. Install it the standard way: pnpm add -D @biomejs/biome, or the same with the package manager this project uses (hard rule 2 — Biome is the TS/JS formatter/linter this repo's justfile and CI run)."
   fi
   ;;
 *.go)

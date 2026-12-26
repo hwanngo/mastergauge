@@ -26,6 +26,9 @@ test philosophy to [testing-strategy.md](../practices/testing-strategy.md), time
 - **Declare the platform floor** in `Package.swift` (`platforms: [.macOS(.v15), .iOS(.v18)]`); it is
   the minimum you support and what `availability` checks key off — set it deliberately, raise it
   knowingly (a SemVer-minor event for a library).
+- **SwiftPM for new dependencies.** The CocoaPods registry has been read-only since 2026-12-02: pods still
+  install, but get no new versions, fixes included. An app on CocoaPods keeps building; tell its team, and
+  plan the move to SwiftPM as work of its own.
 - One job per tool: **swift** / **xcodebuild** drive everything — never invoke `swiftc` directly.
   ```swift
   // swift-tools-version: 6.0

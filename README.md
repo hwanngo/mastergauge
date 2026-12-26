@@ -212,7 +212,8 @@ does and does not prove about the agent itself.
 
 ## Non-negotiables (the 60-second version)
 
-- **uv** for Python · **pnpm** for Node · **go modules** for Go. Lockfiles committed; CI installs frozen.
+- **uv** for Python · **pnpm** for Node · **go modules** for Go in a new project; an existing one keeps its
+  package manager. Lockfiles committed; CI installs frozen.
 - **ruff** (Python) · **Biome** (TS) · **gofumpt + golangci-lint** (Go) — format + lint, enforced in CI.
 - **Latest stable** language, framework and deps in a new project; an existing one keeps what its team uses,
   and upgrades in PRs of their own.

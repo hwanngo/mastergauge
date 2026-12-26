@@ -81,7 +81,7 @@ if ! command -v just >/dev/null 2>&1; then
   exit 0
 fi
 mkdir "$TMP/bin"
-for t in uv pnpm go golangci-lint gofumpt cargo pre-commit; do
+for t in uv pnpm npm yarn bun poetry pdm pipenv python3 go golangci-lint gofumpt cargo pre-commit; do
   # shellcheck disable=SC2016 # expands when the stub runs
   printf '#!/bin/sh\necho "RAN ${PWD#"$REPO"} %s $*"\ncase "$FAIL" in "") exit 0 ;; esac\ncase "%s $*" in "$FAIL"*) exit 1 ;; esac\n' "$t" "$t" >"$TMP/bin/$t"
 done
@@ -133,6 +133,46 @@ assert_eq "one with its own lockfile, or a Go module with code, runs by itself; 
 for want in "dir: [., jobs] for the python" "dir: [., web] for the node" "dir: [., bin] for the go" "dir: [., fuzz] for the rust"; do
   assert_contains "init names it: $want" "$want" "$log"
 done
+
+# --- a project's own package manager ---------------------------------------------------------------------
+# The gates ran uv and pnpm whatever the project used. In a team's npm or Poetry project that made a
+# second environment and lockfile, or failed.
+M="$TMP/managers"
+manager() { # <lockfile> <manifest> <recipe> — what runs in a project with that lockfile
+  rm -rf "$M"
+  mkdir -p "$M/app"
+  echo '{}' >"$M/app/$2"
+  touch "$M/app/$1"
+  init "$M" >"$TMP/managers.log"
+  ran "$M" "$3"
+}
+js_ran() { printf '/app %s biome ci .\n/app %s typecheck\n/app %s test\n/app %s build' "$1" "$2" "$2" "$2"; }
+py_ran() {
+  printf '/app %s ruff check . --extend-exclude .mastergauge\n/app %s ruff format --check . --extend-exclude .mastergauge\n' "$1" "$1"
+  printf '/app %s pyright\n/app %s pytest -q --ignore=.mastergauge' "$2" "$1"
+}
+while IFS='|' read -r lock bin run add; do
+  assert_eq "$lock: the gates run on it" "$(js_ran "$bin" "$run")" "$(manager "$lock" package.json ci)"
+  assert_contains "$lock: and Biome is added with it" "$add @biomejs/biome" "$(cat "$TMP/managers.log")"
+done <<'E'
+pnpm-lock.yaml|pnpm|pnpm|pnpm add -D -E
+package-lock.json|npm exec --no --|npm run|npm install -D -E
+yarn.lock|yarn run|yarn run|yarn add -D -E
+bun.lock|bun run|bun run|bun add -d -E
+E
+assert_eq "pnpm is what a new project gets, so nothing is said" "" "$(manager pnpm-lock.yaml package.json ci >/dev/null && grep keeps "$TMP/managers.log")"
+while IFS='|' read -r lock py types; do
+  assert_eq "$lock: the gates run on it" "$(py_ran "$py" "$types")" "$(manager "$lock" pyproject.toml ci)"
+done <<'E'
+uv.lock|uv run|uv run --with pyright
+poetry.lock|poetry run|poetry run
+pdm.lock|pdm run|pdm run
+Pipfile.lock|pipenv run|pipenv run
+requirements.txt|python3 -m|python3 -m
+E
+assert_contains "init says pip stays, and tells of uv" "app/requirements.txt: this project keeps pip" "$(cat "$TMP/managers.log")"
+assert_contains "and where to read why" "Why a new project gets uv, and how to move: standards/practices/dependencies.md" "$(cat "$TMP/managers.log")"
+assert_eq "setup installs with it" "/app poetry install" "$(manager poetry.lock pyproject.toml setup | grep app)"
 
 for pair in "test:pnpm test" "build:go build" "lint:golangci-lint run" "lint:uv run --with pyright pyright" "lint:pnpm typecheck" "fmt:pnpm biome" "setup:uv sync"; do
   got=failed

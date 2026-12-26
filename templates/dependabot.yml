@@ -12,12 +12,12 @@ updates:
     schedule: { interval: "weekly" }
     cooldown: { default-days: 7 }
 
-  - package-ecosystem: "uv"
+  - package-ecosystem: "uv" # Poetry, Pipenv, pip: "pip"
     directory: "/"
     schedule: { interval: "weekly" }
     cooldown: { default-days: 7 }
 
-  - package-ecosystem: "npm" # pnpm
+  - package-ecosystem: "npm" # pnpm, npm and Yarn; Bun: "bun"
     directory: "/"
     schedule: { interval: "weekly" }
     cooldown: { default-days: 7 }

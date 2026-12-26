@@ -74,12 +74,16 @@ func (in *installer) rust(dirs []string) error {
 
 func (in *installer) python(dirs []string) error {
 	for _, dir := range dirs {
+		pm, lock := in.manager("pyproject.toml", dir)
 		// uv looks no higher than the project.
-		locks := []string{dir + "uv.lock", dir + "poetry.lock", dir + "pdm.lock", dir + "Pipfile.lock"}
-		if err := in.pin("templates/python-version", dir+".python-version", locks); err != nil {
+		if err := in.pin("templates/python-version", dir+".python-version", lock); err != nil {
 			return err
 		}
 		in.say("note   merge templates/pyproject-snippet.toml into %spyproject.toml", dir)
+		in.keeps(pm, lock, "uv")
+		if pm != "" && pm != "uv" {
+			in.say("note   %spyproject.toml: the gates need ruff, pytest and pyright among its %s dependencies", dir, pm)
+		}
 	}
 	in.wire("python", dirs)
 
@@ -90,18 +94,24 @@ func (in *installer) node(dirs []string) error {
 	if err := in.place("templates/biome.json", "biome.json"); err != nil {
 		return err
 	}
-	var locks []string
+	first := ""
 	for _, dir := range dirs {
-		locks = append(locks, dir+"pnpm-lock.yaml", dir+"package-lock.json", dir+"yarn.lock", dir+"bun.lock")
+		if _, lock := in.manager("package.json", dir); lock != "" {
+			first = lock
+
+			break
+		}
 	}
-	if err := in.pin("templates/nvmrc", ".nvmrc", locks); err != nil {
+	if err := in.pin("templates/nvmrc", ".nvmrc", first); err != nil {
 		return err
 	}
 	for _, dir := range dirs {
 		file := dir + "package.json"
 		manifest, _ := os.ReadFile(in.path(file)) // unreadable: everything is missing
+		pm, lock := in.manager("package.json", dir)
+		in.keeps(pm, lock, "pnpm")
 		if !bytes.Contains(manifest, []byte(`"@biomejs/biome"`)) {
-			in.say("note   %s: the lint gate needs Biome: pnpm add -D -E @biomejs/biome", file)
+			in.say("note   %s: the lint gate needs Biome: %s @biomejs/biome", file, cmp.Or(addDev[pm], addDev["pnpm"]))
 		}
 		var missing []string
 		for _, script := range []string{"typecheck", "test", "build"} {
@@ -203,17 +213,51 @@ func (in *installer) projects(patterns ...string) []string {
 	return found
 }
 
-var lockfiles = map[string][]string{
-	"pyproject.toml": {"uv.lock"},
-	"package.json":   {"pnpm-lock.yaml", "package-lock.json", "yarn.lock"},
-	"Cargo.toml":     {"Cargo.lock"},
+// lockfile is a file that shows which package manager a project uses.
+type lockfile struct{ name, manager string }
+
+// lockfiles has them by manifest, the kit's own choice first. The justfile tells them apart the same way.
+var lockfiles = map[string][]lockfile{
+	"pyproject.toml": {
+		{"uv.lock", "uv"}, {"poetry.lock", "poetry"}, {"pdm.lock", "pdm"}, {"Pipfile.lock", "pipenv"}, {"requirements.txt", "pip"},
+	},
+	"package.json": {
+		{"pnpm-lock.yaml", "pnpm"}, {"package-lock.json", "npm"}, {"yarn.lock", "yarn"}, {"bun.lock", "bun"}, {"bun.lockb", "bun"},
+	},
+	"Cargo.toml": {{"Cargo.lock", "cargo"}},
+}
+
+var addDev = map[string]string{
+	"pnpm": "pnpm add -D -E", "npm": "npm install -D -E", "yarn": "yarn add -D -E", "bun": "bun add -d -E",
+}
+
+// manager returns the package manager a project uses and the file that shows it, or nothing.
+func (in *installer) manager(manifest, dir string) (string, string) {
+	for _, lock := range lockfiles[manifest] {
+		if exists(in.path(dir + lock.name)) {
+			return lock.manager, dir + lock.name
+		}
+	}
+
+	return "", ""
+}
+
+// keeps says what an existing project on another manager has to do, and what a new one gets.
+func (in *installer) keeps(pm, lock, standard string) {
+	if pm == "" || pm == standard {
+		return
+	}
+	in.say("note   %s: this project keeps %s, and the justfile runs on it; put it in place of %s in CI, Dependabot and pre-commit too. Why a new project gets %s, and how to move: standards/practices/dependencies.md §1",
+		lock, pm, standard, standard)
 }
 
 // ownProject reports whether a manifest below another is a project of its own: it has a lockfile, or it
 // is a Go module with code in it. One without code only pins tools.
 func (in *installer) ownProject(manifest, dir string) bool {
 	if manifest != "go.mod" {
-		return slices.ContainsFunc(lockfiles[manifest], func(lock string) bool { return exists(in.path(dir + lock)) })
+		pm, _ := in.manager(manifest, dir)
+
+		return pm != "" && pm != "pip" // requirements.txt is no lockfile
 	}
 	hasCode := false
 	walk := func(name string, _ fs.DirEntry, err error) error {

@@ -1,5 +1,5 @@
 # Pre-commit hooks — see standards/platform/ci-cd.md §5 and standards/practices/security.md §1.
-# Install: `uv tool install pre-commit && pre-commit install` — hard rule 1 is Python → `uv`.
+# Install: `uv tool install pre-commit && pre-commit install`.
 # Place at repo root as .pre-commit-config.yaml. Keep `rev`s current (`pre-commit autoupdate`).
 #
 # Every `id:` below MUST exist in that repo AT THAT `rev`. pre-commit resolves ids at run time and
@@ -41,7 +41,7 @@ repos:
   - repo: https://github.com/astral-sh/uv-pre-commit
     rev: 0.12.0
     hooks:
-      - id: uv-lock # fails if uv.lock is stale vs pyproject.toml
+      - id: uv-lock # fails if uv.lock is stale vs pyproject.toml; not on uv: delete this repo, it writes a uv.lock
 
   # --- TypeScript / React ---
   - repo: https://github.com/biomejs/pre-commit

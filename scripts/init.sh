@@ -105,21 +105,16 @@ place() {
   say "place  $dest"
 }
 
-# pin SRC DEST LOCKFILE… — place a runtime pin, but only in a new project. The template names the latest
+# pin SRC DEST LOCKFILE — place a runtime pin, but only in a new project. The template names the latest
 # version, and a project with a lockfile has a team that runs another: --force does not change that.
 pin() {
-  local src="$1" dest="$2" lock
-  shift 2
-  for lock in "$@"; do
-    if [ ! -e "$TARGET/$lock" ]; then continue; fi
-    if exists "$dest"; then
-      say "skip   $dest (exists)"
-    else
-      say "note   $dest: not placed, since $lock shows an existing project; write the version your team runs in it"
-    fi
-    return 0
-  done
-  place "$src" "$dest"
+  if [ -z "$3" ]; then
+    place "$1" "$2"
+  elif exists "$2"; then
+    say "skip   $2 (exists)"
+  else
+    say "note   $2: not placed, since $3 shows an existing project; write the version your team runs in it"
+  fi
 }
 
 # write heredoc (stdin) -> TARGET/DEST unless it exists (or --force); honors --dry-run. Used for the
@@ -272,13 +267,31 @@ projects() {
       printf '%s\n' "${dir#./}"
     done
 }
+# manager NAME DIR — set $pm to the package manager a project uses and $lock to the file that shows it, or
+# fail. The justfile tells them apart the same way.
+manager() {
+  local entry files="uv.lock:uv poetry.lock:poetry pdm.lock:pdm Pipfile.lock:pipenv requirements.txt:pip"
+  if [ "$1" = package.json ]; then files="pnpm-lock.yaml:pnpm package-lock.json:npm yarn.lock:yarn bun.lock:bun bun.lockb:bun"; fi
+  pm="" lock=""
+  for entry in $files; do
+    if [ -e "$TARGET/$2${entry%:*}" ]; then
+      pm="${entry#*:}" lock="$2${entry%:*}"
+      return 0
+    fi
+  done
+  return 1
+}
+# keeps STANDARD — say what an existing project on another manager has to do, and what a new one gets
+keeps() {
+  if [ -z "$pm" ] || [ "$pm" = "$1" ]; then return 0; fi
+  say "note   $lock: this project keeps $pm, and the justfile runs on it; put it in place of $1 in CI, Dependabot and pre-commit too. Why a new project gets $1, and how to move: standards/practices/dependencies.md §1"
+}
 # own_project NAME DIR — a manifest below another that is a project of its own: it has a lockfile, or it
 # is a Go module with code in it (one without code only pins tools)
 own_project() {
   local dir="$TARGET/$2"
   case "$1" in
-  pyproject.toml) [ -e "${dir}uv.lock" ] ;;
-  package.json) [ -e "${dir}pnpm-lock.yaml" ] || [ -e "${dir}package-lock.json" ] || [ -e "${dir}yarn.lock" ] ;;
+  pyproject.toml | package.json) manager "$1" "$2" && [ "$pm" != pip ] ;;
   Cargo.toml) [ -e "${dir}Cargo.lock" ] ;;
   go.mod) [ -n "$(find "$dir" -name '*.go' -print 2>/dev/null | head -n 1)" ] ;;
   *) false ;;
@@ -298,24 +311,34 @@ found() { dirs="$(projects "$@" && echo .)" && dirs="${dirs%.}" && [ -n "$dirs" 
 if found pyproject.toml uv.lock; then
   detect python
   while IFS= read -r dir; do
+    manager pyproject.toml "$dir" || :
     # uv looks no higher than the project
-    pin templates/python-version "$dir.python-version" "${dir}uv.lock" "${dir}poetry.lock" "${dir}pdm.lock" "${dir}Pipfile.lock"
+    pin templates/python-version "$dir.python-version" "$lock"
     say "note   merge templates/pyproject-snippet.toml into ${dir}pyproject.toml"
+    keeps uv
+    if [ -n "$pm" ] && [ "$pm" != uv ]; then say "note   ${dir}pyproject.toml: the gates need ruff, pytest and pyright among its $pm dependencies"; fi
   done <<<"$dirs"
   wire python "$dirs"
 fi
 if found package.json; then
   detect node
   place templates/biome.json biome.json
-  locks=()
   while IFS= read -r dir; do
-    locks+=("${dir}pnpm-lock.yaml" "${dir}package-lock.json" "${dir}yarn.lock" "${dir}bun.lock")
+    if manager package.json "$dir"; then break; fi
   done <<<"$dirs"
-  pin templates/nvmrc .nvmrc "${locks[@]}"
+  pin templates/nvmrc .nvmrc "$lock"
   while IFS= read -r dir; do
     manifest="${dir}package.json"
+    manager package.json "$dir" || :
+    keeps pnpm
+    case "$pm" in
+    npm) add="npm install -D -E" ;;
+    yarn) add="yarn add -D -E" ;;
+    bun) add="bun add -d -E" ;;
+    *) add="pnpm add -D -E" ;;
+    esac
     grep -qs '"@biomejs/biome"' "$TARGET/$manifest" ||
-      say "note   $manifest: the lint gate needs Biome: pnpm add -D -E @biomejs/biome"
+      say "note   $manifest: the lint gate needs Biome: $add @biomejs/biome"
     missing=""
     for script in typecheck test build; do
       grep -qsE "\"$script\"[[:space:]]*:" "$TARGET/$manifest" || missing="$missing $script"

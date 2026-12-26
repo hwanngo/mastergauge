@@ -18,7 +18,7 @@ Managed with **pnpm**, linted/formatted with **Biome**, type-checked with **tsc*
 | Concern | Tool | Notes |
 |---|---|---|
 | Runtime | **Node, current LTS** | Pinned via `package.json` `engines` + `engineStrict: true` (§3) and CI. |
-| Package manager | **pnpm** | Never `npm` or `yarn`. `pnpm-lock.yaml` is committed; pinned via `packageManager` (§3). |
+| Package manager | **pnpm** | For a new project; one on npm, Yarn or Bun [keeps it](../practices/dependencies.md#1-one-manager-per-project). `pnpm-lock.yaml` is committed; pinned via `packageManager` (§3). |
 | Language | **TypeScript** (`strict`) | Strict family on (§4). `tsc --noEmit` is the gate. |
 | Run a `.ts` file | **tsx** | `tsx script.ts` / `tsx watch` — ESM-native, no `ts-node` loader flags. Dev/scripts only; bundle for prod. |
 | Lint + format | **Biome** (v2) | Config in `biome.json`. No Prettier; ESLint only per-framework where Biome can't express a rule (§5). |

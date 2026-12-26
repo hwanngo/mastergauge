@@ -2,7 +2,7 @@
 # Gate: hooks/format-touched.sh must never be a silent no-op.
 #
 # The defect, invisible from inside the kit: the hook resolved formatters with `command -v ruff` /
-# `command -v biome`. Hard rule 1 mandates uv and pnpm, which install those tools INTO THE PROJECT —
+# `command -v biome`. uv and pnpm install those tools INTO THE PROJECT —
 # after `uv add --dev ruff` neither binary is on PATH. So in a standards-compliant repo (the only
 # kind mastergauge produces) the hook found nothing, formatted nothing, and printed nothing, while
 # hooks/README.md claimed it "runs the same formatters as the justfile". A hook that silently does

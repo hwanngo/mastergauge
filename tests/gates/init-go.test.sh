@@ -140,10 +140,17 @@ existing_pinned() {
   echo 20 >.nvmrc
   ln -s /nowhere/at-all api/.python-version
 }
+managers() {
+  mkdir npm yarn bun pnpm poetry pip pip/below uv
+  for d in npm yarn bun pnpm; do echo '{}' >"$d/package.json"; done
+  touch npm/package-lock.json yarn/yarn.lock bun/bun.lockb pnpm/pnpm-lock.yaml poetry/pyproject.toml poetry/poetry.lock \
+    pip/pyproject.toml pip/requirements.txt pip/below/pyproject.toml pip/below/requirements.txt uv/pyproject.toml uv/uv.lock
+}
 folders() { mkdir -p justfile CLAUDE.md .mastergauge.toml; }
 
 same "an empty repo" empty
 same "an existing project" existing
+same "a project on each package manager" managers
 same "an existing project with its own versions, forced" existing_pinned --force
 same "every stack, with skills" stacks --with-skills --skill zig-standards
 same "a dry run writes nothing" stacks --dry-run --with-hooks --with-skills

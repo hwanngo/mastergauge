@@ -35,7 +35,7 @@ cannot join an untagged tail.
 ## Python (if present)
 
 _Source: [languages/python.md](languages/python.md)._
-- [ ] **L1** · Managed with **uv**; `uv.lock` committed; CI runs `uv sync --locked` + `uv lock --check`
+- [ ] **L1** · Managed with **uv** (an existing project: its own manager, and only that one); lockfile committed; CI installs from it (`uv sync --locked` + `uv lock --check`)
 - [ ] **L1** · **ruff** with the expanded rule set (`B`/`S`/`UP`/`SIM`/`PTH`/`DTZ`…); CI runs `ruff check` + `ruff format --check`
 - [ ] **L1** · Intentional lint exceptions are documented `per-file-ignores`, not scattered `# noqa`
 - [ ] **L1** · Type checker configured (Pyright/mypy) with correct import roots
@@ -47,7 +47,7 @@ _Source: [languages/python.md](languages/python.md)._
 ## TypeScript / React (if present)
 
 _Source: [languages/typescript.md](languages/typescript.md) · [frameworks/react.md](frameworks/react.md)._
-- [ ] **L1** · **pnpm** (pinned `packageManager`); `pnpm-lock.yaml` committed; `--frozen-lockfile`; lifecycle scripts allowlisted
+- [ ] **L1** · **pnpm** (an existing project: its own manager, and only that one), pinned in `packageManager`; lockfile committed; CI installs frozen; lifecycle scripts allowlisted
 - [ ] **L1** · **Biome** (no ESLint/Prettier) with `react`/`test` domains + a11y; CI runs **`biome ci`**
 - [ ] **L1** · TS `strict` + `noUncheckedIndexedAccess`/`verbatimModuleSyntax`; `tsc` green in CI
 - [ ] **L1** · **Vitest** green; API boundaries validated with Zod

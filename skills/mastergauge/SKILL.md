@@ -13,7 +13,9 @@ This repo follows **mastergauge**. Read `AGENTS.md` and the relevant `standards/
 below apply to every task regardless of stack; the per-stack skills carry the details.
 
 ## Hard rules (always)
-1. **uv** (Python) · **pnpm** (Node) · **go modules** (Go). Never pip/npm/yarn. Commit lockfiles; CI installs frozen.
+1. **New project: uv** (Python) · **pnpm** (Node) · **go modules** (Go). An **existing project keeps its
+   manager**, the one its lockfile names: never add a second; mention uv/pnpm once as an option. Commit
+   lockfiles; CI installs frozen.
 2. **Format + lint with the standard tool, enforced in CI:** ruff · Biome · gofumpt+golangci-lint.
 3. **Tests self-skip when fixtures are absent** (clean-checkout CI); run Go tests with `-race`.
 4. **New project → latest stable** language, framework and deps. **Existing project → keep the versions it

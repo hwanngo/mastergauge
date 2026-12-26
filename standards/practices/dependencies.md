@@ -6,7 +6,9 @@ package-manager choice and version policy; supply-chain *scanning*, SBOM, and si
 
 ---
 
-## 1. One manager per ecosystem — no exceptions
+## 1. One manager per project
+
+**New project:**
 
 | Ecosystem | Manager | Lockfile (committed) | CI install |
 |---|---|---|---|
@@ -14,8 +16,68 @@ package-manager choice and version policy; supply-chain *scanning*, SBOM, and si
 | Node | **pnpm** | `pnpm-lock.yaml` | `pnpm install --frozen-lockfile` |
 | Go | **go modules** | `go.sum` | `go mod download` (build `-mod=readonly`) |
 
-- **Never** use `pip`, `poetry`, `pipenv`, `conda`, `npm`, or `yarn`. Mixing managers
-  corrupts the lockfile and breaks reproducibility.
+**Existing project: keep the manager its lockfile names.** Never run another one in it: that writes a
+second lockfile, and the two drift apart. `templates/justfile` picks the manager by the lockfile; CI,
+Dependabot and pre-commit you edit yourself:
+
+| Lockfile | Manager | CI install | Runs a tool | Dependabot |
+|---|---|---|---|---|
+| `package-lock.json` | npm | `npm ci` | `npm exec --no -- <tool>` | `npm` |
+| `yarn.lock` | Yarn | `yarn install --immutable` (Yarn 1: `--frozen-lockfile`) | `yarn run <tool>` | `npm` |
+| `bun.lock` | Bun | `bun install --frozen-lockfile` | `bun run <tool>` | `bun` |
+| `poetry.lock` | Poetry | `poetry check --lock && poetry install` | `poetry run <tool>` | `pip` |
+| `pdm.lock` | PDM | `pdm install --frozen-lockfile` | `pdm run <tool>` | none: use Renovate |
+| `Pipfile.lock` | Pipenv | `pipenv sync --dev` | `pipenv run <tool>` | `pip` |
+| `requirements.txt` | pip | `pip install -r requirements.txt` | `python -m <tool>` | `pip` |
+
+Drop the `uv-lock` hook from `.pre-commit-config.yaml` in a project that is not on uv: it writes a `uv.lock`.
+
+**Tell the team what they could have**, once, and leave the choice to them. The move is a PR of its own:
+
+- **uv** is one tool for the Python version, the environment, the lockfile and the tools, and installs much
+  faster. From pip: [the uv guide](https://docs.astral.sh/uv/guides/migration/pip-to-project/). From
+  Poetry, Pipenv or pip-tools: `uvx migrate-to-uv`, a third-party tool, so review what it writes.
+- **pnpm** keeps one copy of each package per machine, does not let code import a package it never declared,
+  and blocks install scripts by default. `pnpm import` turns an npm or Yarn lockfile into `pnpm-lock.yaml`.
+
+### Other ecosystems
+
+Most have one manager that everyone uses, so there is nothing to choose:
+
+| Ecosystem | Manager | Worth knowing |
+|---|---|---|
+| Rust · Elixir · Dart/Flutter · Zig | Cargo · Mix/Hex · pub · `build.zig.zon` | Part of the toolchain |
+| PHP | Composer | The faster rewrites are not a full replacement yet |
+| .NET | NuGet, by the `dotnet` CLI | Paket: keep it where a project has it |
+| Ruby | Bundler | **rv** is the uv of Ruby, before 1.0; see [ruby.md](../languages/ruby.md) |
+| JVM | Gradle (Kotlin DSL) | Maven is as well supported: keep it. JetBrains archived Amper in 2026 |
+| Swift | SwiftPM | The CocoaPods registry is read-only; see [swift.md](../languages/swift.md) |
+| Solidity | Foundry with Soldeer | Keep Hardhat with npm where a project has it |
+
+### Version managers
+
+rbenv, SDKMAN, nvm, fnm, pyenv, mise and asdf install the **language**, not the packages. Which one is on a
+laptop is each developer's choice. What the team shares is the **committed pin file**, and CI reads the same
+one:
+
+| Language | Pin file | Read by |
+|---|---|---|
+| Python | `.python-version` | uv, pyenv, mise\* |
+| Node | `.nvmrc` | nvm, fnm, mise\* |
+| Ruby | `.ruby-version` | rbenv, rv, mise\* |
+| Java | `.sdkmanrc` | SDKMAN, mise\* |
+| Go · Rust | `go.mod` · `rust-toolchain.toml` | the toolchain itself |
+| Swift · Flutter | `.swift-version` · `.fvmrc` | swiftly · FVM |
+| Several at once, and Elixir | `.tool-versions` | asdf, mise |
+
+\* mise reads a language's own file only once you allow it:
+`mise settings add idiomatic_version_file_enable_tools <language>`.
+
+New project with no preference: uv for Python, **mise** for the rest. Existing project: keep the pin file it
+has, and do not add a second one that can disagree with it.
+
+### Working with the lockfile
+
 - Add/remove deps through the manager so the manifest **and** lockfile update together, and
   commit both in the same change:
 
@@ -109,7 +171,8 @@ Projects may raise these; they may only lower them with a documented, reviewed w
 
 ## Definition of done
 
-- [ ] One manager per ecosystem; manifest **and** lockfile committed together; CI installs frozen and fails on drift
+- [ ] One manager per project, the one it already had if it is not new; one version pin per language
+- [ ] Manifest **and** lockfile committed together; CI installs frozen and fails on drift
 - [ ] New project: everything at latest stable. Existing project: versions unchanged, except in an upgrade PR the team agreed to
 - [ ] Published advisories triaged as priority work
 - [ ] CI-gating tools pinned to an exact version; base images / Actions pinned by digest/SHA; lifecycle scripts allowlisted

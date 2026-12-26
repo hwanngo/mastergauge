@@ -38,6 +38,10 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
   language, framework and dependency versions its team uses; an upgrade is the team's call, in a PR of its
   own. `init` no longer places `.nvmrc` or `.python-version` in a project that has a lockfile, with `--force`
   or without; it asks you to write the version you run.
+- **Hard rule 1: an existing project keeps its package manager.** uv and pnpm are for new projects. The recipes
+  of `templates/justfile` run on npm, Yarn, Bun, Poetry, PDM, Pipenv or pip where the lockfile says so, and
+  `init` names what to change in CI. `standards/practices/dependencies.md` lists the managers and version
+  managers (rbenv, SDKMAN, mise and others) of every language, and what uv and pnpm would bring.
 - **The kit's own gates are Go commands.** `check-skills.sh`, `check-agents.sh`, `check-standards.sh`,
   `check-skill-quality.sh`, `check-evals.sh`, `score-eval.sh` and `gen-skill-catalog.sh` are gone; run
   `mastergauge check-skills` and so on, and `mastergauge skill-catalog` for the last. They read the current

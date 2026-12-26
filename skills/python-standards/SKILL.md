@@ -13,7 +13,7 @@ Full standard: **`standards/languages/python.md`** in the mastergauge repo. This
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always
-- **uv only** (`uv add`/`sync`/`run`). Never pip. Commit `uv.lock` with `pyproject.toml`; CI runs `uv lock --check`.
+- **uv** (`uv add`/`sync`/`run`), never pip; a project already on Poetry, PDM, Pipenv or pip keeps it. Commit `uv.lock` with `pyproject.toml`; CI runs `uv lock --check`.
 - Format + lint with **ruff** (expanded rule set incl. `B`/`S`/`UP`/`SIM`/`PTH`/`DTZ`); CI enforces `ruff check` + `ruff format --check`.
 - Type-check (**Pyright**/mypy). "Could not be resolved" → fix the import-root config, not the code.
 

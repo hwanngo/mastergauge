@@ -20,8 +20,8 @@ manager + `.ruby-version`**, dependencies locked with **Bundler**, formatted and
 | Concern | Tool | Notes |
 |---|---|---|
 | Ruby version | **Current stable (3.3 floor)** | Pin in `.ruby-version` (and `required_ruby_version` for gems). Same string CI installs. |
-| Version manager | **mise** (default) or rbenv | Reads `.ruby-version`. Never the system Ruby; never a hand-built install. |
-| Dependencies | **Bundler** | `Gemfile` + **`Gemfile.lock` committed** — for apps *and* gems. |
+| Version manager | **mise** (default) or rbenv | Both read `.ruby-version`; mise only after `mise settings add idiomatic_version_file_enable_tools ruby`. Never the system Ruby; never a hand-built install. |
+| Dependencies | **Bundler** | `Gemfile` + **`Gemfile.lock` committed** — for apps *and* gems. [rv](https://github.com/spinel-coop/rv) does for Ruby what uv does for Python and installs from the same `Gemfile.lock`, but is before 1.0: fine on a laptop, not yet in CI. |
 | Formatter + linter | **RuboCop** | `+ rubocop-performance + rubocop-rspec`. Config in `.rubocop.yml`. |
 | Type checker | **RBS + Steep** (default) | Sorbet only where you need its inline strictness (§4). |
 | Test runner | **RSpec** (default) | Minitest for gems/stdlib-style suites. Specs under `spec/`. |

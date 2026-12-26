@@ -15,7 +15,9 @@ working in a repo that follows **mastergauge**. Humans: see [`standards/`](stand
 
 ## Hard rules (do not violate)
 
-1. **Python → `uv`. Node → `pnpm`. Go → modules.** Never `pip`/`npm`/`yarn`. Commit lockfiles.
+1. **New project: Python → `uv`, Node → `pnpm`, Go → modules.** An **existing project keeps its package
+   manager**, the one its lockfile names: run that one, never add a second, and mention `uv`/`pnpm` once as
+   an option. Commit lockfiles.
 2. **Format + lint with the standard tool and let CI enforce it:** ruff (Python), Biome (TS),
    gofumpt + golangci-lint (Go).
 3. **Type-check** (Pyright/mypy · `tsc` · the Go compiler) and keep it green.
