@@ -9,7 +9,7 @@ metadata:
 
 # React (framework)
 
-Full standard: **`standards/frameworks/react.md`** (layers on `standards/languages/typescript.md`).
+Full standard: **`standards/frameworks/react.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/react.md)) (layers on `standards/languages/typescript.md`).
 Load-bearing rules:
 
 ## Always

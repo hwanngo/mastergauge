@@ -14,6 +14,7 @@ own gates are Go, in [`cmd/mastergauge`](../cmd/mastergauge/main.go), as
 | [`bump-version.sh`](bump-version.sh) | Set the kit version everywhere at once (VERSION, all skill `metadata.version`, template, plugin, package.json) so the version-consistency gate stays green. `usage: bump-version.sh X.Y.Z` | releases |
 | [`cli.sh`](cli.sh) | The `mastergauge` command of the npm package: it runs the prebuilt Go command, and `bootstrap.sh` for `adopt` on a platform without one. | adopters |
 | [`build-binaries.sh`](build-binaries.sh) | Build the Go commands into `prebuilt/` for macOS and Linux, arm64 and amd64. The same commit gives the same bytes anywhere. | `npm pack` and `npm publish` |
+| [`build-gemini-extension.sh`](build-gemini-extension.sh) | Pack the skills and standards as a Gemini CLI extension, which the release attaches. | the release workflow |
 | [`build-plugin-branch.sh`](build-plugin-branch.sh) | Commit the npm package's files, less the binaries, on top of the `plugin` branch and print the commit. Pushes nothing. | the release workflow |
 
 ## The kit's own gates

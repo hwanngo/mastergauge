@@ -9,7 +9,7 @@ metadata:
 
 # Caching (platform)
 
-Full standard: **`standards/platform/caching.md`** in the mastergauge repo. Load-bearing rules inlined
+Full standard: **`standards/platform/caching.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/platform/caching.md)) in the mastergauge repo. Load-bearing rules inlined
 so this stays useful standalone:
 
 ## Always

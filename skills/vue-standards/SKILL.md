@@ -9,7 +9,7 @@ metadata:
 
 # Vue 3 (framework)
 
-Full standard: **`standards/frameworks/vue.md`** (layers on `standards/languages/typescript.md`).
+Full standard: **`standards/frameworks/vue.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/vue.md)) (layers on `standards/languages/typescript.md`).
 Load-bearing rules inlined so this stays useful installed standalone:
 
 ## Always

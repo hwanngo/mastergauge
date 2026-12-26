@@ -9,7 +9,7 @@ metadata:
 
 # Testing Strategy
 
-Full standard: **`standards/practices/testing-strategy.md`** in the mastergauge repo. Load-bearing rules:
+Full standard: **`standards/practices/testing-strategy.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/testing-strategy.md)) in the mastergauge repo. Load-bearing rules:
 
 ## Always
 - **Pyramid**: many fast unit + a solid integration layer + few e2e. Test **behaviour, not implementation**.

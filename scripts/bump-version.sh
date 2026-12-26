@@ -32,11 +32,12 @@ for f in skills/*/SKILL.md; do
   bump_frontmatter "$f"
 done
 
-# the template + the plugin manifest
+# the template + the manifests of the plugin, its Agent Plugins twin, the Gemini extension and npm
 [ -f templates/SKILL.md ] && bump_frontmatter templates/SKILL.md
-[ -f .claude-plugin/plugin.json ] && { sed -i.bak -E "s/(\"version\":[[:space:]]*\")[^\"]*(\")/\1$new\2/" .claude-plugin/plugin.json && rm -f .claude-plugin/plugin.json.bak; }
-
-[ -f package.json ] && { sed -i.bak -E "s/^(  \"version\":[[:space:]]*\")[^\"]*(\")/\1$new\2/" package.json && rm -f package.json.bak; }
+for f in .claude-plugin/plugin.json plugin.json gemini-extension.json package.json; do
+  [ -f "$f" ] || continue
+  sed -i.bak -E "s/^(  \"version\":[[:space:]]*\")[^\"]*(\")/\1$new\2/" "$f" && rm -f "$f.bak"
+done
 
 # .mastergauge.toml is the self-adoption marker check-sync.sh keys on, and its own comment promises
 # this script keeps the version in lockstep. Until this line existed that promise was false, and the
@@ -60,5 +61,5 @@ else
   catalog_note=""
 fi
 
-echo "bumped $old -> $new (VERSION, $(find skills -name SKILL.md | wc -l | tr -d ' ') skills, template, plugin, package.json$catalog_note)"
+echo "bumped $old -> $new (VERSION, $(find skills -name SKILL.md | wc -l | tr -d ' ') skills, template, plugin manifests, package.json$catalog_note)"
 echo "next: add a CHANGELOG [$new] section, run the gates, commit, tag v$new."

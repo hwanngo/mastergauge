@@ -9,7 +9,7 @@ metadata:
 
 # Next.js (meta-framework)
 
-Full standard: **`standards/frameworks/next.md`** (builds on `../../standards/frameworks/react.md` + `standards/languages/typescript.md`).
+Full standard: **`standards/frameworks/next.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/next.md)) (builds on `../../standards/frameworks/react.md` + `standards/languages/typescript.md`).
 Choose Next over a Vite SPA when you need SSR/SSG/streaming/SEO/edge. Rules:
 
 ## Always

@@ -9,7 +9,7 @@ metadata:
 
 # Containerization & Runtime Standards
 
-Full standard: **`standards/platform/docker.md`** in the mastergauge repo. This skill inlines the
+Full standard: **`standards/platform/docker.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/platform/docker.md)) in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

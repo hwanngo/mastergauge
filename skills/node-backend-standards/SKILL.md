@@ -9,7 +9,7 @@ metadata:
 
 # Node.js Backend (framework)
 
-Full standard: **`standards/frameworks/node-backend.md`** (layers on `standards/languages/typescript.md`).
+Full standard: **`standards/frameworks/node-backend.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/node-backend.md)) (layers on `standards/languages/typescript.md`).
 Load-bearing rules, inlined so this stays useful installed standalone in `~/.claude/skills/`:
 
 ## Always

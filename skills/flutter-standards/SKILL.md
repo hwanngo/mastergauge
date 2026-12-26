@@ -9,7 +9,7 @@ metadata:
 
 # Flutter & Dart (framework + language)
 
-Full standard: **`standards/frameworks/flutter.md`** (carries the Dart language layer inline —
+Full standard: **`standards/frameworks/flutter.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/flutter.md)) (carries the Dart language layer inline —
 there is no separate Dart language standard). This skill inlines the load-bearing rules so it stays useful
 when installed standalone in `~/.claude/skills/`:
 

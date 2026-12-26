@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mastergauge",
+  "version": "0.3.0",
+  "description": "Engineering standards your AI coding agent actually follows: skills for every major stack, hooks that block unsafe commands and leaked secrets, and CI templates.",
+  "author": {
+    "name": "hwanngo",
+    "url": "https://github.com/hwanngo"
+  },
+  "homepage": "https://github.com/hwanngo/mastergauge",
+  "repository": "https://github.com/hwanngo/mastergauge",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "ai-agents",
+    "claude-code",
+    "claude-code-plugin",
+    "code-quality",
+    "engineering-standards",
+    "guardrails",
+    "pre-commit"
+  ]
+}

@@ -9,7 +9,7 @@ metadata:
 
 # React Native (framework)
 
-Full standard: **`standards/frameworks/react-native.md`** (layers on `standards/frameworks/react.md` +
+Full standard: **`standards/frameworks/react-native.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/react-native.md)) (layers on `standards/frameworks/react.md` +
 `standards/languages/typescript.md`). The `standards/frameworks/react.md` state/component/forms rules
 still hold; this covers what's native. Load-bearing rules:
 

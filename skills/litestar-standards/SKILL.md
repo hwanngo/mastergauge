@@ -9,7 +9,7 @@ metadata:
 
 # Litestar (framework)
 
-Full standard: **`standards/frameworks/litestar.md`** (layers on `standards/languages/python.md`). Rules:
+Full standard: **`standards/frameworks/litestar.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/litestar.md)) (layers on `standards/languages/python.md`). Rules:
 
 ## Always
 - **Domain-driven structure** (`domain/<ctx>/{controllers,services,schemas,deps,guards}`); app composed via plugins (`InitPluginProtocol`).

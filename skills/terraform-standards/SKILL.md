@@ -9,7 +9,7 @@ metadata:
 
 # Terraform / OpenTofu (IaC)
 
-Full standard: **`standards/platform/terraform.md`** in the mastergauge repo ([standards/platform/devops.md](../../standards/platform/devops.md)
+Full standard: **`standards/platform/terraform.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/platform/terraform.md)) in the mastergauge repo ([standards/platform/devops.md](../../standards/platform/devops.md)
 summarizes IaC and defers the depth here). This skill inlines the load-bearing rules so it stays
 useful even when installed standalone in `~/.claude/skills/`:
 

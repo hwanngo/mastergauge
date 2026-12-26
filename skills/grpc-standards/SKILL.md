@@ -9,7 +9,7 @@ metadata:
 
 # gRPC & Protobuf (design)
 
-Full standard: **`standards/design/grpc.md`** in the mastergauge repo. Defers general API-contract and
+Full standard: **`standards/design/grpc.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/design/grpc.md)) in the mastergauge repo. Defers general API-contract and
 versioning rules to [standards/design/api-design.md](../../standards/design/api-design.md), failure mechanics
 (timeouts, retries, breakers) to [standards/design/resilience.md](../../standards/design/resilience.md),
 streaming-as-messaging to [standards/design/event-driven.md](../../standards/design/event-driven.md), and authN/authZ

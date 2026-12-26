@@ -9,7 +9,7 @@ metadata:
 
 # Observability Standards
 
-Full standard: **`standards/platform/observability.md`** in the mastergauge repo (canonical home for
+Full standard: **`standards/platform/observability.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/platform/observability.md)) in the mastergauge repo (canonical home for
 telemetry; infra wiring lives in `standards/platform/devops.md`). This skill inlines the
 load-bearing rules so it stays useful standalone in `~/.claude/skills/`:
 

@@ -9,7 +9,7 @@ metadata:
 
 # Git Workflow & Release Management Standards
 
-Full standard: **`standards/practices/git-workflow.md`** in the mastergauge repo (defers commit
+Full standard: **`standards/practices/git-workflow.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/git-workflow.md)) in the mastergauge repo (defers commit
 conventions to `standards/practices/collaboration.md`, CI/branch-protection wiring to `standards/platform/ci-cd.md`). This skill
 inlines the load-bearing rules so it stays useful when installed standalone in `~/.claude/skills/`:
 

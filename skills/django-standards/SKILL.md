@@ -9,7 +9,7 @@ metadata:
 
 # Django (framework)
 
-Full standard: **`standards/frameworks/django.md`** (layers on `standards/languages/python.md`). Rules:
+Full standard: **`standards/frameworks/django.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/django.md)) (layers on `standards/languages/python.md`). Rules:
 
 ## Always
 - **Apps by domain** (`orders/`, `billing/`), thin views/tasks, business logic in a **service/selector layer** — not in views or fat serializers.

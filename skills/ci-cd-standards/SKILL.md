@@ -9,7 +9,8 @@ metadata:
 
 # CI/CD & Pipeline Standards
 
-Full standards: **`standards/platform/ci-cd.md`** and **`standards/practices/dependencies.md`** in the mastergauge repo.
+Full standards: **`standards/platform/ci-cd.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/platform/ci-cd.md)) and
+**`standards/practices/dependencies.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/dependencies.md)) in the mastergauge repo.
 This skill inlines the load-bearing rules so it stays useful when installed standalone:
 
 ## Always

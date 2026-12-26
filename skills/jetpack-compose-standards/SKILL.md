@@ -9,7 +9,7 @@ metadata:
 
 # Jetpack Compose (framework)
 
-Full standard: **`standards/frameworks/jetpack-compose.md`** (layers on
+Full standard: **`standards/frameworks/jetpack-compose.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/jetpack-compose.md)) (layers on
 `standards/languages/java-kotlin.md`). The Kotlin rules there still hold — null-safety (no `!!`),
 coroutines + structured concurrency, sealed types, the Gradle/version-catalog toolchain. This skill
 inlines the load-bearing Compose rules so it stays useful installed standalone in `~/.claude/skills/`:

@@ -9,7 +9,7 @@ metadata:
 
 # ASP.NET Core (framework)
 
-Full standard: **`standards/frameworks/aspnet-core.md`** (layers on `standards/languages/csharp.md`).
+Full standard: **`standards/frameworks/aspnet-core.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/aspnet-core.md)) (layers on `standards/languages/csharp.md`).
 This skill inlines the load-bearing rules so it stays useful when installed standalone in
 `~/.claude/skills/`:
 

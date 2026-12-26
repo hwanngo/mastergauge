@@ -9,7 +9,7 @@ metadata:
 
 # Gin (framework)
 
-Full standard: **`standards/frameworks/gin.md`** (layers on `standards/languages/golang.md`). Note: Gin is a
+Full standard: **`standards/frameworks/gin.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/gin.md)) (layers on `standards/languages/golang.md`). Note: Gin is a
 choice — stdlib `net/http` (1.22+ ServeMux) is the default; reach for Gin for routing/middleware
 ergonomics. Rules:
 

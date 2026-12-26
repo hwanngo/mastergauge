@@ -9,7 +9,7 @@ metadata:
 
 # Laravel (framework)
 
-Full standard: **`standards/frameworks/laravel.md`** (layers on `standards/languages/php.md`). Rules:
+Full standard: **`standards/frameworks/laravel.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/laravel.md)) (layers on `standards/languages/php.md`). Rules:
 
 ## Always
 - **Thin controllers** (prefer single-action `__invoke`); business logic in `app/Services`/`app/Actions`; **avoid fat models** (casts/relations/scopes only). Configure in `bootstrap/app.php` — no resurrected kernels.

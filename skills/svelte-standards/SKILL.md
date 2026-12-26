@@ -9,7 +9,7 @@ metadata:
 
 # Svelte & SvelteKit (framework)
 
-Full standard: **`standards/frameworks/svelte.md`** (layers on `standards/languages/typescript.md`).
+Full standard: **`standards/frameworks/svelte.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/svelte.md)) (layers on `standards/languages/typescript.md`).
 Load-bearing rules:
 
 ## Always

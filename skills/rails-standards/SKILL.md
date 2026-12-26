@@ -9,7 +9,7 @@ metadata:
 
 # Ruby on Rails (framework)
 
-Full standard: **`standards/frameworks/rails.md`** (layers on `standards/languages/ruby.md`). Rules:
+Full standard: **`standards/frameworks/rails.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/rails.md)) (layers on `standards/languages/ruby.md`). Rules:
 
 ## Always
 - **Thin controllers** (authenticate → strong-params → one service/model call → respond); multi-step business logic in **service objects / POROs** under `app/services`, not fat models.

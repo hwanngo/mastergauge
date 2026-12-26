@@ -9,7 +9,7 @@ metadata:
 
 # Phoenix (framework)
 
-Full standard: **`standards/frameworks/phoenix.md`** (layers on `standards/languages/elixir.md`). Rules:
+Full standard: **`standards/frameworks/phoenix.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/phoenix.md)) (layers on `standards/languages/elixir.md`). Rules:
 
 ## Always
 - **Contexts are the boundary** — Ecto/`Repo` never leaks past a context; the web layer calls context functions returning `{:ok, _}`/`{:error, changeset}`, never queries the schema itself.

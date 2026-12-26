@@ -9,7 +9,7 @@ metadata:
 
 # Axum (Rust Backend framework)
 
-Full standard: **`standards/frameworks/axum.md`** (layers on `standards/languages/rust.md`). This
+Full standard: **`standards/frameworks/axum.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/axum.md)) (layers on `standards/languages/rust.md`). This
 skill inlines the load-bearing rules so it stays useful when installed standalone in
 `~/.claude/skills/`:
 

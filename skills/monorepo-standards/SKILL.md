@@ -9,7 +9,7 @@ metadata:
 
 # Monorepo Tooling Standards
 
-Full standard: **`standards/platform/monorepo.md`** in the mastergauge repo (defers the
+Full standard: **`standards/platform/monorepo.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/platform/monorepo.md)) in the mastergauge repo (defers the
 monorepo-vs-polyrepo topology call to `standards/practices/git-workflow.md` §6, CI wiring to
 `standards/platform/ci-cd.md`, package/version policy to `standards/practices/dependencies.md`). This skill inlines the
 load-bearing rules so it stays useful when installed standalone in `~/.claude/skills/`:

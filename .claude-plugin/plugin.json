@@ -6,6 +6,9 @@
   "homepage": "https://github.com/hwanngo/mastergauge",
   "repository": "https://github.com/hwanngo/mastergauge",
   "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/hwanngo/mastergauge#readme",
+  "supportUrl": "https://github.com/hwanngo/mastergauge/issues",
   "agents": [
     "./agents/adoption-doctor.md",
     "./agents/currency-researcher.md",

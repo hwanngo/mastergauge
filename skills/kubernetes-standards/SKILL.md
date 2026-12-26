@@ -9,7 +9,7 @@ metadata:
 
 # Kubernetes (platform)
 
-Full standard: **`standards/platform/kubernetes.md`** in the mastergauge repo (the canonical k8s depth;
+Full standard: **`standards/platform/kubernetes.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/platform/kubernetes.md)) in the mastergauge repo (the canonical k8s depth;
 `standards/platform/devops.md` summarises and defers here). This skill inlines the load-bearing
 rules so it stays useful when installed standalone in `~/.claude/skills/`:
 

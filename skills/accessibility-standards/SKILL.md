@@ -9,7 +9,7 @@ metadata:
 
 # Accessibility (practice)
 
-Full standard: **`standards/practices/accessibility.md`** (framework wiring layers on
+Full standard: **`standards/practices/accessibility.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/accessibility.md)) (framework wiring layers on
 `standards/frameworks/react.md` and `standards/frameworks/next.md`). Load-bearing rules inlined so this stays useful
 standalone in `~/.claude/skills/`:
 

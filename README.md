@@ -1,7 +1,4 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-  <img src="assets/logo.svg" alt="" width="96" height="96">
-</picture>
+![mastergauge logo](assets/logo.svg)
 
 # mastergauge
 
@@ -185,9 +182,14 @@ Pick one of these per repo:
   That is every skill in the catalog. Claude Code gives the skill listing 1% of the context and drops
   descriptions past it, so prefer the first option if skills stop triggering.
 
-GitHub Copilot CLI reads the same marketplace file (`copilot plugin marketplace add
-hwanngo/mastergauge`), and `pnpm dlx skills add hwanngo/mastergauge` installs just the skills into any
-agent the [skills CLI](https://github.com/vercel-labs/skills) knows. Neither has been tested here.
+### Other tools: the skills
+
+- **GitHub Copilot CLI**: `copilot plugin marketplace add hwanngo/mastergauge`, then
+  `copilot plugin install mastergauge@mastergauge`.
+- **Any agent the [skills CLI](https://github.com/vercel-labs/skills) knows**:
+  `pnpm dlx skills add hwanngo/mastergauge`.
+
+The agents and hooks are written for Claude Code. In the other tools, count on the skills only.
 
 ## Using mastergauge with other AI tools
 

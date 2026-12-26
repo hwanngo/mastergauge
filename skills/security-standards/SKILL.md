@@ -9,7 +9,7 @@ metadata:
 
 # Security & Supply-Chain Standards
 
-Full standard: **`standards/practices/security.md`** in the mastergauge repo. This skill inlines the
+Full standard: **`standards/practices/security.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/security.md)) in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

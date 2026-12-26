@@ -9,7 +9,7 @@ metadata:
 
 # Nuxt (Vue 3 meta-framework)
 
-Full standard: **`standards/frameworks/nuxt.md`** (layers on `standards/languages/typescript.md`; carries
+Full standard: **`standards/frameworks/nuxt.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/nuxt.md)) (layers on `standards/languages/typescript.md`; carries
 condensed Vue 3 essentials inline — the full Vue rules live in `standards/frameworks/vue.md`). Rules:
 
 ## Always

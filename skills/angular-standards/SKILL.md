@@ -9,7 +9,7 @@ metadata:
 
 # Angular (framework)
 
-Full standard: **`standards/frameworks/angular.md`** (layers on `standards/languages/typescript.md`).
+Full standard: **`standards/frameworks/angular.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/angular.md)) (layers on `standards/languages/typescript.md`).
 Load-bearing rules:
 
 ## Always

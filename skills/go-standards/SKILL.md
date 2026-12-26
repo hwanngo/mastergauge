@@ -9,7 +9,7 @@ metadata:
 
 # Go Standards
 
-Full standard: **`standards/languages/golang.md`** in the mastergauge repo. This skill inlines the
+Full standard: **`standards/languages/golang.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/languages/golang.md)) in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always

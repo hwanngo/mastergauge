@@ -9,7 +9,7 @@ metadata:
 
 # FastAPI (framework)
 
-Full standard: **`standards/frameworks/fastapi.md`** (layers on `standards/languages/python.md`). Rules:
+Full standard: **`standards/frameworks/fastapi.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/fastapi.md)) (layers on `standards/languages/python.md`). Rules:
 
 ## Always
 - **Domain/module structure** (`src/<domain>/{router,schemas,service,deps}`), NOT file-type folders.

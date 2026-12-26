@@ -9,9 +9,11 @@ DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$DIR/../lib/assert.sh"
 KIT="$(cd -P "$DIR/../.." && pwd)"
 
-assert_eq "package.json carries the kit's version" "$(cat "$KIT/VERSION")" "$(jq -r .version "$KIT/package.json")"
-assert_eq "package.json, plugin.json and marketplace.json describe it alike" "1" \
-  "$(jq -r '.description, (.plugins[0].description // empty)' "$KIT/package.json" "$KIT"/.claude-plugin/{plugin,marketplace}.json | sort -u | wc -l | tr -d ' ')"
+for f in package.json .claude-plugin/plugin.json plugin.json gemini-extension.json; do
+  assert_eq "$f carries the kit's version" "$(cat "$KIT/VERSION")" "$(jq -r .version "$KIT/$f")"
+done
+assert_eq "every manifest describes it alike" "1" \
+  "$(jq -r '.description, (.plugins[0].description // empty)' "$KIT"/{package,plugin,gemini-extension}.json "$KIT"/.claude-plugin/{plugin,marketplace}.json | sort -u | wc -l | tr -d ' ')"
 # shellcheck disable=SC2016 # a literal ${...} to look for
 assert_eq "hook commands use no variable but the plugin root" "" \
   "$(grep -oE '\$\{[A-Z_]+\}' "$KIT/hooks/hooks.json" | grep -vF '${CLAUDE_PLUGIN_ROOT}')"
@@ -48,6 +50,13 @@ for f in $(cd "$KIT" && git ls-files -co --exclude-standard skills standards tem
   [ -e "$P/$f" ] || missing="$missing $f"
 done
 assert_eq "npm drops none of the skills, standards, templates or hooks" "" "$missing"
+
+assert_eq "the listing's icon is in the package" "yes" "$([ -f "$P/$(jq -r .icon "$P/.claude-plugin/plugin.json")" ] && echo yes)"
+bash "$KIT/scripts/build-gemini-extension.sh" "$TMP/gemini.tar.gz"
+gemini="$(tar -tzf "$TMP/gemini.tar.gz")"
+assert_contains "the Gemini extension has its manifest at the root" $'\ngemini-extension.json\n' $'\n'"$gemini"$'\n'
+assert_eq "and every skill" "$(find "$KIT/skills" -name SKILL.md | wc -l | tr -d ' ')" "$(grep -c '/SKILL\.md$' <<<"$gemini")"
+assert_eq "but none of the agents and hooks, which Gemini cannot load" "" "$(grep -E '^(agents|hooks)/' <<<"$gemini")"
 
 mkdir "$TMP/a" "$TMP/b"
 echo '{}' | tee "$TMP/a/package.json" >"$TMP/b/package.json"

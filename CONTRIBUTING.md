@@ -87,6 +87,11 @@ short migration note. Cutting a release: move `[Unreleased]` → `[X.Y.Z]`, bump
 [release workflow](.github/workflows/release.yml) then runs the tests, publishes to npm, updates the
 `plugin` branch and creates the GitHub release.
 
+The kit has a manifest for each place that lists it, and `bump-version.sh` keeps their versions equal:
+`package.json` (npm), `.claude-plugin/` (Claude Code), `plugin.json` ([Agent Plugins](https://agent-plugins.org):
+Copilot and Cursor, skills only) and `gemini-extension.json` (Gemini CLI, skills only). Gemini installs the
+archive attached to the release, so attach nothing else to it.
+
 What ships is `files` in [`package.json`](package.json), for npm and for the `plugin` branch, which leaves out
 the binaries. `npm pack` and `npm publish` build those first, so they need Go.
 The branch exists because the Claude plugin directory takes at most 512 files. Check it with

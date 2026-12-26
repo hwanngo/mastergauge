@@ -9,7 +9,7 @@ metadata:
 
 # AI / LLM Engineering
 
-Full standard: **`standards/practices/ai-engineering.md`** in the mastergauge repo. It defers the
+Full standard: **`standards/practices/ai-engineering.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/ai-engineering.md)) in the mastergauge repo. It defers the
 cross-cutting machinery to siblings (api-design, resilience, observability, testing-strategy,
 data-privacy, security) and defers Claude API specifics to the `claude-api` skill. This skill
 inlines the load-bearing rules so it stays useful standalone in `~/.claude/skills/`:

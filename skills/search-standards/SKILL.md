@@ -9,7 +9,7 @@ metadata:
 
 # Search & Retrieval (platform)
 
-Full standard: **`standards/platform/search.md`** in the mastergauge repo. It defers RAG specifics
+Full standard: **`standards/platform/search.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/platform/search.md)) in the mastergauge repo. It defers RAG specifics
 (chunking, reranking, grounding, eval) to `ai-engineering-standards`, the source-of-truth DB and
 alias-swap analog to `database-standards`, and latency SLOs to `observability-standards`. Load-bearing
 rules inlined so this stays useful standalone in `~/.claude/skills/`:

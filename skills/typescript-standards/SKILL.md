@@ -9,7 +9,7 @@ metadata:
 
 # TypeScript (language)
 
-Full standard: **`standards/languages/typescript.md`**. For framework specifics see `frameworks/`.
+Full standard: **`standards/languages/typescript.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/languages/typescript.md)). For framework specifics see `frameworks/`.
 Load-bearing rules:
 
 ## Always

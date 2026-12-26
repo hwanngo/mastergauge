@@ -9,7 +9,7 @@ metadata:
 
 # Application Security
 
-Full standard: **`standards/practices/app-security.md`** in the mastergauge repo. (Supply-chain/secrets/
+Full standard: **`standards/practices/app-security.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/app-security.md)) in the mastergauge repo. (Supply-chain/secrets/
 CI live in `standards/practices/security.md`.) Load-bearing rules:
 
 ## Always

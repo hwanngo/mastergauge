@@ -9,7 +9,7 @@ metadata:
 
 # Event-Driven & Messaging
 
-Full standard: **`standards/design/event-driven.md`** in the mastergauge repo. Layers on
+Full standard: **`standards/design/event-driven.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/design/event-driven.md)) in the mastergauge repo. Layers on
 [standards/design/architecture.md](../../standards/design/architecture.md) (sync vs async) and defers failure mechanics
 to [standards/design/resilience.md](../../standards/design/resilience.md). Load-bearing rules:
 

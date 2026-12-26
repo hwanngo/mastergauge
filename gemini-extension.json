@@ -1,0 +1,5 @@
+{
+  "name": "mastergauge",
+  "version": "0.3.0",
+  "description": "Engineering standards your AI coding agent actually follows: skills for every major stack, hooks that block unsafe commands and leaked secrets, and CI templates."
+}

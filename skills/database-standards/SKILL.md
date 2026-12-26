@@ -9,7 +9,7 @@ metadata:
 
 # Database & Data
 
-Full standard: **`standards/platform/database.md`** in the mastergauge repo. Load-bearing rules:
+Full standard: **`standards/platform/database.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/platform/database.md)) in the mastergauge repo. Load-bearing rules:
 
 ## Always
 - **Migrations forward-only + reviewed + run in CI**; one `migrations/` home; lint destructive changes (e.g. `atlas migrate lint`).

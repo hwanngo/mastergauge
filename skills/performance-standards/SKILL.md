@@ -9,7 +9,7 @@ metadata:
 
 # Performance
 
-Full standard: **`standards/practices/performance.md`** in the mastergauge repo. Load-bearing rules:
+Full standard: **`standards/practices/performance.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/performance.md)) in the mastergauge repo. Load-bearing rules:
 
 ## Always
 - **Measure, don't guess** — profile production-shaped traffic before optimizing; keep a change only if a before/after number moved past noise. Optimize the dominant cost (Amdahl), not the function you assume is slow.

@@ -9,7 +9,7 @@ metadata:
 
 # Code Quality (practice)
 
-Full standard: **`standards/practices/code-quality.md`** in the mastergauge repo. This skill inlines the
+Full standard: **`standards/practices/code-quality.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/code-quality.md)) in the mastergauge repo. This skill inlines the
 load-bearing, language-agnostic rules so it stays useful when installed standalone in
 `~/.claude/skills/`:
 

@@ -98,4 +98,6 @@ jobs:
         run: |
           version="$(cat VERSION)"
           awk -v h="## [$version]" 'index($0, h) == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md >"$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          # The only asset, or Gemini CLI cannot tell which one to install.
+          bash scripts/build-gemini-extension.sh "$RUNNER_TEMP/mastergauge-gemini-extension.tar.gz"
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/mastergauge-gemini-extension.tar.gz" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

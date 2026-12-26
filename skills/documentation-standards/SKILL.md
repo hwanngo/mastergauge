@@ -9,7 +9,7 @@ metadata:
 
 # Documentation
 
-Full standard: **`standards/practices/documentation.md`** in the mastergauge repo.
+Full standard: **`standards/practices/documentation.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/documentation.md)) in the mastergauge repo.
 This skill inlines the load-bearing rules so it stays useful when installed standalone in
 `~/.claude/skills/`:
 

@@ -9,7 +9,7 @@ metadata:
 
 # SolidJS (framework)
 
-Full standard: **`standards/frameworks/solid.md`** (layers on `standards/languages/typescript.md`).
+Full standard: **`standards/frameworks/solid.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/solid.md)) (layers on `standards/languages/typescript.md`).
 Load-bearing rules, in 1.x names:
 
 ## Always

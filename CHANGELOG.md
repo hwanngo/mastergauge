@@ -34,6 +34,10 @@ Consumers pin a version (`mastergauge@vX.Y.Z`) and read this file when re-syncin
   package manager each one uses, and one job for each manager when there are several. It used to copy a
   template with every stack, which failed until it was edited. A workflow that is there is never touched.
 - **Rust** has recipes in `templates/justfile`, a job in the CI template and a Dependabot entry.
+- **Manifests for other tools**: `plugin.json` ([Agent Plugins](https://agent-plugins.org), read by Copilot and
+  Cursor) and `gemini-extension.json`. Each release has the skills and standards attached as a Gemini CLI extension.
+- **Each skill links to its full standard online**, for those who install a skill without the kit.
+- **A logo.**
 
 ### Changed
 

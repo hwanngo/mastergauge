@@ -9,7 +9,7 @@ metadata:
 
 # API Design
 
-Full standard: **`standards/design/api-design.md`** in the mastergauge repo. Load-bearing rules:
+Full standard: **`standards/design/api-design.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/design/api-design.md)) in the mastergauge repo. Load-bearing rules:
 
 ## Always
 - **Contract-first**: OpenAPI 3.1 (REST) / protobuf (gRPC) / SDL (GraphQL) is the source of truth,

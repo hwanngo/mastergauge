@@ -9,7 +9,7 @@ metadata:
 
 # Shell / Bash (language)
 
-Full standard: **`standards/languages/shell.md`**. Shell is glue, not software — keep it small.
+Full standard: **`standards/languages/shell.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/languages/shell.md)). Shell is glue, not software — keep it small.
 Load-bearing rules:
 
 ## Always

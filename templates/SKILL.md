@@ -13,7 +13,7 @@ metadata:
      keep the spine: Full standard pointer -> ## Always -> one domain section -> ## Done.
      Validated by `mastergauge check-skills`. See CONTRIBUTING.md "Authoring conventions". -->
 
-Full standard: **`standards/<domain>/<file>.md`** (layers on `standards/languages/<lang>.md`).
+Full standard: **`standards/<domain>/<file>.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/<domain>/<file>.md)) (layers on `standards/languages/<lang>.md`).
 This skill inlines the load-bearing rules so it stays useful when installed standalone in
 `~/.claude/skills/`:
 

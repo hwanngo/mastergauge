@@ -9,7 +9,7 @@ metadata:
 
 # SwiftUI (framework)
 
-Full standard: **`standards/frameworks/swiftui.md`** (layers on `standards/languages/swift.md`).
+Full standard: **`standards/frameworks/swiftui.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/swiftui.md)) (layers on `standards/languages/swift.md`).
 This skill inlines the load-bearing rules so it stays useful when installed standalone in
 `~/.claude/skills/`:
 

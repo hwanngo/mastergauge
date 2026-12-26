@@ -9,7 +9,7 @@ metadata:
 
 # Spring Boot (framework)
 
-Full standard: **`standards/frameworks/spring-boot.md`** (layers on `standards/languages/java-kotlin.md`). This
+Full standard: **`standards/frameworks/spring-boot.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/frameworks/spring-boot.md)) (layers on `standards/languages/java-kotlin.md`). This
 skill inlines the load-bearing rules so it stays useful standalone in `~/.claude/skills/`:
 
 ## Always

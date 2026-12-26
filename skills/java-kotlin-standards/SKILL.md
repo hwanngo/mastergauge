@@ -9,7 +9,7 @@ metadata:
 
 # Java & Kotlin (JVM) Standards
 
-Full standard: **`standards/languages/java-kotlin.md`** in the mastergauge repo. This skill inlines the
+Full standard: **`standards/languages/java-kotlin.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/languages/java-kotlin.md)) in the mastergauge repo. This skill inlines the
 load-bearing rules so it stays useful even when installed standalone in `~/.claude/skills/`:
 
 ## Always
