@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo.svg" alt="" width="96" height="96">
+</picture>
+
 # mastergauge
 
 [![CI](https://github.com/hwanngo/mastergauge/actions/workflows/ci.yml/badge.svg)](https://github.com/hwanngo/mastergauge/actions/workflows/ci.yml)

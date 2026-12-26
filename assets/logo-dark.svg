@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="mastergauge">
+  <!-- An M that is a gauge: its legs are the jaws, with the part to check between them -->
+  <path fill="#F2F5F7" d="M6 6h13l13 15L45 6h13v52H45V35H19v23H6z"/>
+  <circle cx="32" cy="48" r="10" fill="#2F7DE1"/>
+</svg>
