@@ -58,6 +58,9 @@ assert_contains "the Gemini extension has its manifest at the root" $'\ngemini-e
 assert_eq "and every skill" "$(find "$KIT/skills" -name SKILL.md | wc -l | tr -d ' ')" "$(grep -c '/SKILL\.md$' <<<"$gemini")"
 assert_eq "but none of the agents and hooks, which Gemini cannot load" "" "$(grep -E '^(agents|hooks)/' <<<"$gemini")"
 
+# awesome-copilot's linter rejects such a link, and it is dead where only the skill was installed.
+assert_eq "no skill links to a file outside its folder" "" "$(grep -rnF '](../' "$KIT/skills" --include=SKILL.md)"
+
 mkdir "$TMP/a" "$TMP/b"
 echo '{}' | tee "$TMP/a/package.json" >"$TMP/b/package.json"
 bash "$KIT/scripts/init.sh" --target "$TMP/a" --with-hooks >/dev/null 2>&1

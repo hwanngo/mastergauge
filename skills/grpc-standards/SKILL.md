@@ -10,10 +10,10 @@ metadata:
 # gRPC & Protobuf (design)
 
 Full standard: **`standards/design/grpc.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/design/grpc.md)) in the mastergauge repo. Defers general API-contract and
-versioning rules to [standards/design/api-design.md](../../standards/design/api-design.md), failure mechanics
-(timeouts, retries, breakers) to [standards/design/resilience.md](../../standards/design/resilience.md),
-streaming-as-messaging to [standards/design/event-driven.md](../../standards/design/event-driven.md), and authN/authZ
-to [standards/practices/app-security.md](../../standards/practices/app-security.md). Load-bearing rules:
+versioning rules to [standards/design/api-design.md](https://github.com/hwanngo/mastergauge/blob/main/standards/design/api-design.md), failure mechanics
+(timeouts, retries, breakers) to [standards/design/resilience.md](https://github.com/hwanngo/mastergauge/blob/main/standards/design/resilience.md),
+streaming-as-messaging to [standards/design/event-driven.md](https://github.com/hwanngo/mastergauge/blob/main/standards/design/event-driven.md), and authN/authZ
+to [standards/practices/app-security.md](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/app-security.md). Load-bearing rules:
 
 ## Always
 - **The `.proto` is the contract — field numbers are forever.** Add fields freely; never reuse, renumber, or repurpose a tag. `reserve` retired numbers **and** names so they can't be recycled.

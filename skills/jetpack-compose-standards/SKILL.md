@@ -36,7 +36,7 @@ inlines the load-bearing Compose rules so it stays useful installed standalone i
   reads into `Modifier`/lambda. Check the Compose compiler metrics on perf PRs.
 - **No side effects in a composable body** — it runs on every recomposition. Suspend work →
   `LaunchedEffect(key)`; callback-driven work → `rememberCoroutineScope()`; subscribe/cleanup →
-  `DisposableEffect` with `onDispose`. Bound suspend work with timeouts ([resilience](../../standards/design/resilience.md)).
+  `DisposableEffect` with `onDispose`. Bound suspend work with timeouts ([resilience](https://github.com/hwanngo/mastergauge/blob/main/standards/design/resilience.md)).
 - **Navigation Compose with type-safe `@Serializable` routes** (≥ 2.8) — pass an ID, not a fat object;
   scope `ViewModel`s to the nav entry (`hiltViewModel()`).
 - **Accessibility**: `contentDescription` on meaningful images (`null` on decorative), fix the

@@ -3,7 +3,7 @@
        one file reads on a light page and on a dark one -->
   <rect width="96" height="96" rx="20" fill="#17212B"/>
   <g transform="translate(16 16)">
-    <path fill="#F2F5F7" d="M6 6h13l13 15L45 6h13v52H45V35H19v23H6z"/>
+    <path fill="#F2F5F7" d="M6 11Q6 6 11 6L15 6Q19 6 21.6 9L29.4 18Q32 21 34.6 18L42.4 9Q45 6 49 6L53 6Q58 6 58 11L58 53Q58 58 53 58L50 58Q45 58 45 53L45 40Q45 35 40 35L24 35Q19 35 19 40L19 53Q19 58 14 58L11 58Q6 58 6 53z"/>
     <circle cx="32" cy="48" r="10" fill="#2F7DE1"/>
   </g>
 </svg>

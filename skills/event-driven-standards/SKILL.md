@@ -10,8 +10,8 @@ metadata:
 # Event-Driven & Messaging
 
 Full standard: **`standards/design/event-driven.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/design/event-driven.md)) in the mastergauge repo. Layers on
-[standards/design/architecture.md](../../standards/design/architecture.md) (sync vs async) and defers failure mechanics
-to [standards/design/resilience.md](../../standards/design/resilience.md). Load-bearing rules:
+[standards/design/architecture.md](https://github.com/hwanngo/mastergauge/blob/main/standards/design/architecture.md) (sync vs async) and defers failure mechanics
+to [standards/design/resilience.md](https://github.com/hwanngo/mastergauge/blob/main/standards/design/resilience.md). Load-bearing rules:
 
 ## Always
 - **Assume at-least-once delivery; make every consumer idempotent** — stable message id + dedup store (TTL), commit offsets *after* the effect. Exactly-once across a network is a myth; you get effectively-once via dedup.

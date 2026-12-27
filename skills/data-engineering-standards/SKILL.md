@@ -10,9 +10,9 @@ metadata:
 # Data Engineering
 
 Full standard: **`standards/platform/data-engineering.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/platform/data-engineering.md)) in the mastergauge repo. Defers async
-*architecture* to [standards/design/event-driven.md](../../standards/design/event-driven.md), pipeline instrumentation to
-[standards/platform/observability.md](../../standards/platform/observability.md), and PII rules to
-[standards/practices/data-privacy.md](../../standards/practices/data-privacy.md). Load-bearing rules:
+*architecture* to [standards/design/event-driven.md](https://github.com/hwanngo/mastergauge/blob/main/standards/design/event-driven.md), pipeline instrumentation to
+[standards/platform/observability.md](https://github.com/hwanngo/mastergauge/blob/main/standards/platform/observability.md), and PII rules to
+[standards/practices/data-privacy.md](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/data-privacy.md). Load-bearing rules:
 
 ## Always
 - **Reproducible or it isn't a pipeline** — idempotent writes (`MERGE`/partition-overwrite, never blind `INSERT`), deterministic transforms (no `now()`/`random()`), backfillable from append-only Bronze.

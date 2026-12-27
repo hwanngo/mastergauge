@@ -10,9 +10,9 @@ metadata:
 # GraphQL (design)
 
 Full standard: **`standards/design/graphql.md`** ([online](https://github.com/hwanngo/mastergauge/blob/main/standards/design/graphql.md)) in the mastergauge repo. Defers general API-contract
-rules to [standards/design/api-design.md](../../standards/design/api-design.md), failure mechanics to
-[standards/design/resilience.md](../../standards/design/resilience.md), and authN/authZ to
-[standards/practices/app-security.md](../../standards/practices/app-security.md). Load-bearing rules:
+rules to [standards/design/api-design.md](https://github.com/hwanngo/mastergauge/blob/main/standards/design/api-design.md), failure mechanics to
+[standards/design/resilience.md](https://github.com/hwanngo/mastergauge/blob/main/standards/design/resilience.md), and authN/authZ to
+[standards/practices/app-security.md](https://github.com/hwanngo/mastergauge/blob/main/standards/practices/app-security.md). Load-bearing rules:
 
 ## Always
 - **SDL is the source of truth** — commit the `.graphql`, generate resolver + client types from it, lint and schema-diff in CI. Code-first only if it emits a CI-diffed SDL snapshot.
