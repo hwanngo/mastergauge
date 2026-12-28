@@ -1,0 +1,182 @@
+# mastergauge CI starter. init writes a .github/workflows/ci.yml for the project from this file and
+# ../ci-jobs/, with only the jobs it needs; what follows is for a copy made by hand.
+# See standards/platform/ci-cd.md. BEFORE relying on this:
+#   1. Pin every action to a commit SHA:  pinact run
+#   2. Delete the jobs for stacks you don't use, and update `needs:` in `ci-required`.
+#   3. An existing project keeps its package manager: take its job from ../ci-jobs/.
+#   4. A stack that is not at the root: list its folders in the `dir:` of its job.
+#
+# Step 1 is not optional and it is not deferrable: the zizmor hook in .pre-commit-config.yaml
+# reports every tag-pinned `uses:` here as `unpinned-uses`, so the FIRST `git commit` after
+# adoption fails until `pinact run` has been run. That is the gate working — hard rule 8 requires
+# SHA pins and this file ships tag-pinned so `pinact` can resolve the tags against YOUR repo — but
+# it is a step, not a surprise. `git commit --no-verify` is not the way out (hard rule 10, and the
+# kit's own guard-bash.sh denies it); `pinact run` is, and it takes one command.
+#
+# Every action below is tag-pinned at a MAJOR TAG THAT EXISTS. `pinact` stops at the first
+# unresolvable ref, so one wrong major (`astral-sh/setup-uv@v8`, which has never existed) leaves
+# the rest of the file unpinned and the adopter still unable to commit. Verified against the live
+# tag list by tests/gates/adopter-toolchain.test.sh.
+#
+# EVERY checkout below sets `submodules: true`. The kit is vendored at .mastergauge/ as a pinned
+# submodule; without this, .mastergauge/ does not exist in CI, the mastergauge-sync job cannot run,
+# and — worse — the stack gates walk a different tree in CI than on a developer's machine, so CI
+# goes green on exactly the paths that fail locally. That is the vacuous-green failure mode this
+# whole file exists to prevent. It is a no-op in a repo with no submodules.
+# `persist-credentials: false` is kept: it is compatible with public submodules over https. A
+# PRIVATE submodule needs a token instead — use `submodules: true` with a scoped
+# `token: ${{ secrets.<PAT> }}` rather than re-enabling credential persistence.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read # least-privilege floor; elevate per-job only where needed
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Drift gate for the adopted kit: fails if a managed file was edited locally without being
+  # declared in .mastergauge.toml. Skips itself only when this repo has not adopted the kit.
+  mastergauge-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: step-security/harden-runner@v2
+        with: { egress-policy: audit }
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, submodules: true }
+      - name: check-sync
+        run: |
+          if [ ! -x ./.mastergauge/scripts/check-sync.sh ]; then
+            echo "::error::.mastergauge/scripts/check-sync.sh is missing — the submodule was not checked out (needs 'submodules: true') or this repo has not adopted mastergauge."
+            exit 1
+          fi
+          ./.mastergauge/scripts/check-sync.sh
+
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.] # the folders holding a pyproject.toml
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: step-security/harden-runner@v2 # egress-policy: block in prod (see ci-cd.md)
+        with: { egress-policy: audit }
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, submodules: true }
+      # Full semver tag, not a floating major: setup-uv stopped publishing major aliases after v7,
+      # so `@v8`/`@v9` do not resolve even though v8.x and v9.0.0 exist as releases. Hard rule 7
+      # wants the latest stable, and the kit's own ci.yml pins this same v9.0.0.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with: { enable-cache: true }
+      - run: uv sync --locked
+      - run: uv lock --check
+      # --extend-exclude matches `just lint`: the vendored kit is gated by its own CI, and ruff
+      # formats Python inside Markdown fences, so an unscoped run fails on the kit's own docs.
+      - run: uv run ruff check . --extend-exclude .mastergauge
+      - run: uv run ruff format --check . --extend-exclude .mastergauge
+      # Not `uvx pyright`: that cannot see the project's dependencies, and fails on importing them.
+      - run: uv run --with pyright pyright
+      - run: uv run pytest --cov --cov-fail-under=80
+      # Audit the lockfile. A bare `uvx pip-audit` audits uvx's own environment and is always clean.
+      - run: uv export --frozen --format requirements-txt --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
+      - run: uvx pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+
+  node:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.] # the folders holding a package.json
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: step-security/harden-runner@v2
+        with: { egress-policy: audit }
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, submodules: true }
+      - uses: pnpm/action-setup@v6
+        with: { package_json_file: "${{ matrix.dir }}/package.json" }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: pnpm, cache-dependency-path: "${{ matrix.dir }}/pnpm-lock.yaml" }
+      - run: pnpm install --frozen-lockfile
+      # .mastergauge/ is excluded via biome.json `files.includes` — Biome has no CLI exclude flag,
+      # and it aborts outright ("nested root configuration") if it walks the kit's templates/.
+      - run: pnpm biome ci .
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  go:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.] # the folders holding a go.mod
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: step-security/harden-runner@v2
+        with: { egress-policy: audit }
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, submodules: true }
+      - uses: actions/setup-go@v7
+        with: { go-version-file: "${{ matrix.dir }}/go.mod", cache-dependency-path: "${{ matrix.dir }}/go.sum" }
+      # explicit file list, not `gofumpt -l .`: gofumpt has no exclude flag and would report the
+      # vendored kit. `find -exec … +` runs it zero times when nothing matches.
+      - name: gofumpt
+        run: |
+          # setup-go sets GOTOOLCHAIN=local, which fails when the tool needs a newer Go than go.mod's
+          GOTOOLCHAIN=auto go install mvdan.cc/gofumpt@latest
+          unformatted="$(find . -name '*.go' -not -path './.mastergauge/*' -not -path './vendor/*' -exec gofumpt -l {} +)"
+          if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi
+      - uses: golangci/golangci-lint-action@v10.0.0
+        with: { working-directory: "${{ matrix.dir }}" }
+      - run: go test -race -covermode=atomic ./...
+      - run: go mod tidy && git diff --exit-code -- go.mod go.sum
+      # Installed, not `go run`: that would scan with the tool's Go and its standard library, not yours.
+      - name: govulncheck
+        run: |
+          GOTOOLCHAIN=auto go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+
+  rust:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.] # the folders holding a Cargo.toml
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: step-security/harden-runner@v2
+        with: { egress-policy: audit }
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, submodules: true }
+      # The runner has rustup, which installs what rust-toolchain.toml pins. --locked: a stale
+      # Cargo.lock fails instead of being resolved again.
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --workspace --all-features
+
+  # The ONE required status check — branch protection requires this name (see ci-cd.md §2).
+  # A skipped required job reports "success", so gate on the actual results instead.
+  ci-required:
+    needs: [mastergauge-sync, python, node, go, rust]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all gates passed
+        run: |
+          if ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}; then
+            echo "A required gate failed or was cancelled."; exit 1
+          fi
+          echo "All required gates passed."

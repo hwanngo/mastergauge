@@ -1,0 +1,22 @@
+  node:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: step-security/harden-runner@v2 # egress-policy: block in prod (see ci-cd.md)
+        with: { egress-policy: audit }
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, submodules: true }
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc }
+      # Corepack runs the Yarn that package.json names, or Yarn 1. Node 25 and later come without it.
+      - run: npm install -g corepack && corepack enable
+      - run: if [ -f .yarnrc.yml ]; then yarn install --immutable; else yarn install --frozen-lockfile; fi
+      - run: yarn run biome ci .
+      - run: yarn run typecheck
+      - run: yarn run test
+      - run: yarn run build

@@ -1,0 +1,14 @@
+{
+  "name": "mastergauge",
+  "description": "Engineering standards your AI coding agent actually follows: skills for every major stack, hooks that block unsafe commands and leaked secrets, and CI templates.",
+  "owner": {
+    "name": "mastergauge"
+  },
+  "plugins": [
+    {
+      "name": "mastergauge",
+      "source": "./",
+      "description": "Engineering standards your AI coding agent actually follows: skills for every major stack, hooks that block unsafe commands and leaked secrets, and CI templates."
+    }
+  ]
+}

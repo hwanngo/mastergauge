@@ -1,0 +1,44 @@
+# Single .dockerignore at each build-context root — see standards/platform/docker.md.
+# Prune to your stack; secret/VCS/test entries are universal.
+.git
+.github
+**/*.md
+!README.md
+
+# build inputs the image never needs
+Dockerfile*
+.dockerignore
+docker-compose*.y*ml
+compose*.y*ml
+# never ship source maps into an image. (The comment is on its own line on purpose: .dockerignore
+# has no inline comments — a trailing `# ...` becomes part of the pattern, which then matches
+# nothing and silently ships the very files the line claims to exclude.)
+**/*.map
+
+# deps / build output (stack-specific)
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+coverage
+# NOTE: only ignore dist/build if the image builds them ITSELF (multi-stage).
+# If you COPY a host-built bundle into the image, REMOVE these two lines.
+dist
+build
+
+# secrets — never in an image layer. `**/` is what makes a pattern match below the context root;
+# a bare `.env` leaves apps/api/.env in the image.
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/.npmrc
+**/.aws
+**/secrets
+
+# editor / local
+.vscode
+.idea
+.DS_Store

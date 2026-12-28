@@ -1,0 +1,24 @@
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [.]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: step-security/harden-runner@v2 # egress-policy: block in prod (see ci-cd.md)
+        with: { egress-policy: audit }
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, submodules: true }
+      - uses: actions/setup-python@v7
+        with: { python-version-file: "${{ matrix.dir }}/.python-version" }
+      - run: pipx install pdm
+      - run: pdm lock --check
+      - run: pdm install --frozen-lockfile
+      - run: pdm run ruff check . --extend-exclude .mastergauge
+      - run: pdm run ruff format --check . --extend-exclude .mastergauge
+      - run: pdm run pyright
+      - run: pdm run pytest -q --ignore=.mastergauge
+      # Audits what was installed: without --path, pip-audit looks at its own environment, always clean.
+      - run: pipx run pip-audit --path "$(pdm run python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
